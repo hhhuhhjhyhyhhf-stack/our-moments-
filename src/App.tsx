@@ -1,0 +1,1224 @@
+import { AnimatePresence, motion } from 'framer-motion'
+import {
+  ArrowDown, ArrowLeft, ArrowRight, Bell, Bookmark, CalendarDays, Check,
+  ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Compass, FileText, FolderPlus,
+  Gamepad2, Heart, Image, Images, LogOut, MapPin, Menu, MessageCircle, Plus, Search, Shuffle,
+  Send, Settings, Shield, Sparkles, Sun, Moon, Upload, UserRound, Users,
+  X, ZoomIn,
+} from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { FormEvent, ReactNode } from 'react'
+import type { FaceBox } from './lib/faceDetection'
+import { supabase } from './lib/supabase'
+import { getMedia, saveMedia } from './lib/localMedia'
+import './App.css'
+
+type View = 'Home' | 'Explore' | 'My Gallery' | 'Albums' | 'Memories' | 'Games' | 'Friends' | 'Messages' | 'Profile' | 'Settings'
+type Post = {
+  id: string
+  title: string
+  date: string
+  author: string
+  avatar: string
+  album: string
+  location?: string
+  createdAt?: string
+  memoryDate?: string
+  image?: string
+  art?: string
+  people?: string[]
+  likes: number
+  liked: boolean
+  saved: boolean
+  comments: number
+}
+type MemoryCollection = { id: string; title: string; postIds: string[] }
+
+const views: { name: View; icon: typeof Image }[] = [
+  { name: 'Home', icon: Images }, { name: 'Explore', icon: Compass },
+  { name: 'My Gallery', icon: Image }, { name: 'Albums', icon: Bookmark },
+  { name: 'Memories', icon: CalendarDays }, { name: 'Friends', icon: Users },
+  { name: 'Messages', icon: MessageCircle },
+]
+const gameLibrary: { id: string; name: string; category: string; description: string; icon: typeof Gamepad2 }[] = [
+  { id: 'laabati', name: 'لعبتي', category: 'MULTIPLAYER TEAM QUIZ', description: 'Challenge your friends to guess the most popular answers. Create a room and let every player join from their phone.', icon: Gamepad2 },
+]
+const settingItems: { title: string; detail: string; icon: typeof Shield }[] = [
+  { title: 'Your privacy', detail: 'Only invited people can see your shared space.', icon: Shield },
+  { title: 'Appearance', detail: 'A little light or a little darker.', icon: Sun },
+  { title: 'Help & feedback', detail: 'Need a hand? We’re here.', icon: CircleHelp },
+]
+const isLocalMediaPending = (image?: string) => image === 'indexeddb:' || image === 'video:indexeddb:'
+const normalizePeople = (value: unknown) => Array.isArray(value)
+  ? value.filter((name): name is string => typeof name === 'string').map((name) => name.trim().slice(0, 60)).filter(Boolean).slice(0, 20)
+  : []
+const localDateValue = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+const readLocalNotes = (): Record<string, string> => {
+  try {
+    const stored: unknown = JSON.parse(localStorage.getItem('our-moments-memory-notes') ?? '{}')
+    return stored !== null && typeof stored === 'object' && !Array.isArray(stored)
+      ? Object.fromEntries(Object.entries(stored).filter((entry): entry is [string, string] => typeof entry[1] === 'string'))
+      : {}
+  } catch {
+    return {}
+  }
+}
+const readLocalCollections = (): MemoryCollection[] => {
+  try {
+    const stored: unknown = JSON.parse(localStorage.getItem('our-moments-memory-collections') ?? '[]')
+    if (!Array.isArray(stored)) return []
+    return stored.flatMap((item): MemoryCollection[] =>
+      item && typeof item.id === 'string' && typeof item.title === 'string' && Array.isArray(item.postIds)
+        ? [{ id: item.id, title: item.title.slice(0, 60), postIds: item.postIds.filter((id: unknown): id is string => typeof id === 'string') }]
+        : [],
+    )
+  } catch {
+    return []
+  }
+}
+const formatMemoryDate = (value?: string) => value
+  ? new Date(value).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })
+  : 'Date not recorded'
+const initialPosts: Post[] = [
+  { id: 'm1', title: 'Somewhere the day slowed down', date: 'Today, 10:42 am', author: 'You', avatar: 'Y', album: 'Little escapes', art: 'coast', likes: 8, liked: false, saved: false, comments: 0, location: 'The coast' },
+  { id: 'm2', title: 'A table made for staying', date: 'Yesterday', author: 'Maya Chen', avatar: 'M', album: 'Around the table', art: 'flowers', likes: 12, liked: false, saved: false, comments: 0, location: 'Sunday lunch' },
+  { id: 'm3', title: 'Golden hour, no plans', date: '2 days ago', author: 'Leo Park', avatar: 'L', album: 'Little escapes', art: 'desert', likes: 6, liked: false, saved: false, comments: 0, location: 'Out of town' },
+  { id: 'm4', title: 'The last one to leave', date: 'June 12', author: 'Iris Woods', avatar: 'I', album: 'Good nights', art: 'night', likes: 17, liked: false, saved: false, comments: 0, location: 'The garden' },
+]
+const isSamplePost = (post: Post) => initialPosts.some((item) => item.id === post.id)
+
+const readStored = (): Post[] => {
+  try {
+    const stored = localStorage.getItem('our-moments-posts')
+    return stored ? [...(JSON.parse(stored) as Post[]).map((post) => ({ ...post, people: normalizePeople(post.people) })), ...initialPosts] : initialPosts
+  } catch {
+    return initialPosts
+  }
+}
+
+function App() {
+  const [activeView, setActiveView] = useState<View>('Home')
+  const [posts, setPosts] = useState<Post[]>(readStored)
+  const [memoryNotes, setMemoryNotes] = useState<Record<string, string>>(readLocalNotes)
+  const [memoryCollections, setMemoryCollections] = useState<MemoryCollection[]>(readLocalCollections)
+  const [query, setQuery] = useState('')
+  const [selectedAlbum, setSelectedAlbum] = useState('All moments')
+  const [selectedMemoryYear, setSelectedMemoryYear] = useState('all')
+  const [selectedMemoryMonth, setSelectedMemoryMonth] = useState('all')
+  const [selectedMemoryCollection, setSelectedMemoryCollection] = useState('all')
+  const [savedMemoriesOnly, setSavedMemoriesOnly] = useState(false)
+  const [isDark, setIsDark] = useState(() => localStorage.getItem('our-moments-theme') === 'dark')
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [gameOpen, setGameOpen] = useState(false)
+  const [uploadOpen, setUploadOpen] = useState(false)
+  const [selectedUploadFile, setSelectedUploadFile] = useState<File | null>(null)
+  const [uploadMemoryDate, setUploadMemoryDate] = useState(() => localDateValue(new Date()))
+  const [faceTags, setFaceTags] = useState<string[]>([])
+  const [authOpen, setAuthOpen] = useState(false)
+  const [viewer, setViewer] = useState<Post | null>(null)
+  const [viewerPosts, setViewerPosts] = useState<Post[]>([])
+  const [notice, setNotice] = useState('')
+  const [sessionEmail, setSessionEmail] = useState<string | null>(null)
+  const [passwordRecovery, setPasswordRecovery] = useState(false)
+  const [commentsFor, setCommentsFor] = useState<Post | null>(null)
+  const [noteFor, setNoteFor] = useState<Post | null>(null)
+  const [noteDraft, setNoteDraft] = useState('')
+  const [noteSaving, setNoteSaving] = useState(false)
+  const [collectionFor, setCollectionFor] = useState<Post | null>(null)
+  const [collectionManagerOpen, setCollectionManagerOpen] = useState(false)
+  const [newCollectionTitle, setNewCollectionTitle] = useState('')
+  const [collectionSaving, setCollectionSaving] = useState(false)
+  const [uploading, setUploading] = useState(false)
+  const searchRef = useRef<HTMLInputElement>(null)
+  const mediaToRestore = useRef(posts.filter((post) => post.image?.startsWith('indexeddb:') || post.image?.startsWith('video:indexeddb:')))
+  const [todayDate] = useState(() => new Date())
+  const todayLabel = todayDate.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }).toUpperCase()
+
+  const cloudReady = Boolean(supabase)
+  useEffect(() => {
+    document.documentElement.dataset.theme = isDark ? 'dark' : 'light'
+    localStorage.setItem('our-moments-theme', isDark ? 'dark' : 'light')
+  }, [isDark])
+
+  useEffect(() => {
+    if (!supabase) return
+    let active = true
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (error) setNotice(`Couldn't check your session: ${error.message}`)
+      if (active) setSessionEmail(data.session?.user.email ?? null)
+    })
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      setSessionEmail(session?.user.email ?? null)
+      if (event === 'PASSWORD_RECOVERY') {
+        setPasswordRecovery(true)
+        setAuthOpen(true)
+      }
+    })
+    return () => { active = false; subscription.unsubscribe() }
+  }, [])
+
+  const loadCloudPosts = useCallback(async () => {
+    if (!supabase || !sessionEmail) return
+    const { data: userData, error: userError } = await supabase.auth.getUser()
+    if (userError || !userData.user) {
+      setNotice(`Couldn't confirm your account: ${userError?.message ?? 'Please sign in again.'}`)
+      return
+    }
+    const { data, error } = await supabase.from('posts').select('id, caption, created_at, taken_at, album, location, media_type, face_tags, user_id, profiles!posts_user_id_fkey(display_name), likes(count), comments(count)').order('created_at', { ascending: false }).limit(250)
+    if (error) {
+      setNotice(`Couldn't load your shared moments: ${error.message}`)
+      return
+    }
+    if (!data) return
+    const [likedResult, savedResult] = await Promise.all([
+      supabase.from('likes').select('post_id').eq('user_id', userData.user.id),
+      supabase.from('saved_posts').select('post_id').eq('user_id', userData.user.id),
+    ])
+    if (likedResult.error) { setNotice(`Couldn't load your reactions: ${likedResult.error.message}`); return }
+    if (savedResult.error) { setNotice(`Couldn't load saved moments: ${savedResult.error.message}`); return }
+    const likedIds = new Set(likedResult.data.map((item) => item.post_id))
+    const savedIds = new Set(savedResult.data.map((item) => item.post_id))
+    const [notesResult, collectionsResult] = await Promise.all([
+      supabase.from('memory_notes').select('post_id,body').eq('user_id', userData.user.id),
+      supabase.from('memory_collections').select('id,title').eq('owner_id', userData.user.id).order('created_at', { ascending: false }),
+    ])
+    let collectionItems: { collection_id: string; post_id: string }[] = []
+    if (notesResult.error) setNotice(`Private memory notes are unavailable. Apply the memory features migration: ${notesResult.error.message}`)
+    else setMemoryNotes(Object.fromEntries(notesResult.data.map((note) => [note.post_id, note.body])))
+    if (collectionsResult.error) {
+      setNotice(`Private collections are unavailable. Apply the memory features migration: ${collectionsResult.error.message}`)
+      setMemoryCollections([])
+    } else if (collectionsResult.data.length > 0) {
+      const { data: itemData, error: itemError } = await supabase.from('memory_collection_items').select('collection_id,post_id').in('collection_id', collectionsResult.data.map((item) => item.id))
+      if (itemError) setNotice(`Couldn't load private collection items: ${itemError.message}`)
+      else collectionItems = itemData ?? []
+      setMemoryCollections(collectionsResult.data.map((collection) => ({
+        ...collection,
+        postIds: collectionItems.filter((item) => item.collection_id === collection.id).map((item) => item.post_id),
+      })))
+    } else setMemoryCollections([])
+    const mapped: Post[] = await Promise.all(data.map(async (row) => {
+      const { data: photo, error: photoError } = await supabase!.storage.from('moments').createSignedUrl(`${row.user_id}/${row.id}`, 3600)
+      if (photoError) setNotice(`Couldn't open a shared photo: ${photoError.message}`)
+      const authorName = row.profiles?.[0]?.display_name || (row.user_id === userData.user.id ? 'You' : 'Friend')
+      return {
+        id: row.id, title: row.caption || 'A moment worth keeping',
+        date: new Date(row.taken_at || row.created_at).toLocaleDateString(undefined, { month: 'long', day: 'numeric' }),
+        createdAt: row.created_at, memoryDate: row.taken_at || row.created_at,
+        author: authorName, avatar: authorName.slice(0, 1).toUpperCase(), album: row.album || 'All moments',
+        location: row.location || undefined, image: row.media_type === 'video' && photo?.signedUrl ? `video:${photo.signedUrl}` : photo?.signedUrl,
+        people: normalizePeople(row.face_tags),
+        likes: row.likes?.[0]?.count ?? 0, liked: likedIds.has(row.id), saved: savedIds.has(row.id), comments: row.comments?.[0]?.count ?? 0,
+      }
+    }))
+    setPosts([...mapped, ...initialPosts])
+  }, [sessionEmail])
+
+  // Hydrate the private feed after the auth session is available.
+  // oxlint-disable-next-line react/set-state-in-effect
+  useEffect(() => { void loadCloudPosts() }, [loadCloudPosts])
+
+  useEffect(() => {
+    let mounted = true
+    Promise.all(mediaToRestore.current.map(async (post) => {
+      const blob = await getMedia(post.id)
+      return blob ? { id: post.id, url: `${post.image?.startsWith('video:') ? 'video:' : ''}${URL.createObjectURL(blob)}` } : null
+    })).then((resolved) => {
+      if (!mounted) {
+        resolved.forEach((item) => item && URL.revokeObjectURL(item.url.replace(/^video:/, '')))
+        return
+      }
+      if (resolved.some((item) => item === null)) setNotice('Some local media could not be restored. The original files may have been removed from this device.')
+      const imageMap = new Map(resolved.filter((item): item is { id: string; url: string } => item !== null).map((item) => [item.id, item.url]))
+      setPosts((current) => current.map((post) => imageMap.has(post.id) ? { ...post, image: imageMap.get(post.id) } : post))
+    }).catch((error: unknown) => {
+      if (mounted) setNotice(`Couldn't restore local uploads: ${error instanceof Error ? error.message : 'Local storage is unavailable.'}`)
+    })
+    return () => { mounted = false }
+  }, [])
+
+  useEffect(() => {
+    if (cloudReady) return
+    localStorage.setItem('our-moments-posts', JSON.stringify(posts.filter((post) => post.image?.startsWith('blob:') || post.image?.startsWith('video:blob:') || post.image?.startsWith('indexeddb:') || post.image?.startsWith('video:indexeddb:')).map((post) => ({ ...post, image: post.image?.startsWith('video:') ? 'video:indexeddb:' : 'indexeddb:' }))))
+  }, [posts, cloudReady])
+
+  useEffect(() => {
+    if (cloudReady) return
+    localStorage.setItem('our-moments-memory-notes', JSON.stringify(memoryNotes))
+    localStorage.setItem('our-moments-memory-collections', JSON.stringify(memoryCollections))
+  }, [cloudReady, memoryCollections, memoryNotes])
+
+  useEffect(() => {
+    const handleSearchShortcut = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        searchRef.current?.focus()
+      }
+    }
+    window.addEventListener('keydown', handleSearchShortcut)
+    return () => window.removeEventListener('keydown', handleSearchShortcut)
+  }, [])
+
+  const visiblePosts = useMemo(() => posts.filter((post) => {
+    const memoryDate = post.memoryDate ?? post.createdAt
+    const parsedDate = memoryDate ? new Date(memoryDate) : null
+    const matchesText = `${post.title} ${post.album} ${post.author} ${post.location ?? ''} ${memoryNotes[post.id] ?? ''} ${memoryDate ?? ''}`.toLowerCase().includes(query.toLowerCase())
+    const matchesAlbum = selectedAlbum === 'All moments' || post.album === selectedAlbum
+    const matchesView = activeView !== 'My Gallery' || post.author === 'You'
+    const matchesExplore = activeView !== 'Explore' || post.author !== 'You'
+    const matchesYear = activeView !== 'Memories' || selectedMemoryYear === 'all' || (parsedDate?.getFullYear().toString() === selectedMemoryYear)
+    const matchesMonth = activeView !== 'Memories' || selectedMemoryMonth === 'all' || (parsedDate && (parsedDate.getMonth() + 1).toString() === selectedMemoryMonth)
+    const matchesCollection = activeView !== 'Memories' || selectedMemoryCollection === 'all' || Boolean(memoryCollections.find((collection) => collection.id === selectedMemoryCollection)?.postIds.includes(post.id))
+    const matchesSaved = activeView !== 'Memories' || !savedMemoriesOnly || post.saved
+    return matchesText && matchesAlbum && matchesView && matchesExplore && matchesYear && matchesMonth && matchesCollection && matchesSaved
+  }), [activeView, memoryCollections, memoryNotes, posts, query, savedMemoriesOnly, selectedAlbum, selectedMemoryCollection, selectedMemoryMonth, selectedMemoryYear])
+
+  const memoryYears = useMemo(() => [...new Set(posts.flatMap((post) => {
+    const value = post.memoryDate ?? post.createdAt
+    if (!value) return []
+    const date = new Date(value)
+    return Number.isNaN(date.getTime()) ? [] : [date.getFullYear()]
+  }))].sort((a, b) => b - a), [posts])
+
+  const onThisDayPosts = useMemo(() => {
+    return posts.filter((post) => {
+      const value = post.memoryDate ?? post.createdAt
+      if (!value) return false
+      const date = new Date(value)
+      return !Number.isNaN(date.getTime()) && date.getFullYear() < todayDate.getFullYear()
+        && date.getMonth() === todayDate.getMonth() && date.getDate() === todayDate.getDate()
+    }).sort((a, b) => new Date(b.memoryDate ?? b.createdAt ?? 0).getTime() - new Date(a.memoryDate ?? a.createdAt ?? 0).getTime())
+  }, [posts, todayDate])
+
+  const recentMemory = useMemo(() => {
+    const year = todayDate.getFullYear()
+    return posts.filter((post) => {
+      const value = post.createdAt
+      return Boolean(value && !Number.isNaN(new Date(value).getTime()) && new Date(value).getFullYear() === year && post.image && !isLocalMediaPending(post.image))
+    }).sort((a, b) => new Date(b.createdAt ?? b.memoryDate ?? 0).getTime() - new Date(a.createdAt ?? a.memoryDate ?? 0).getTime())[0]
+  }, [posts, todayDate])
+
+  const openViewer = (post: Post, sequence = visiblePosts) => {
+    setViewerPosts(sequence.length > 0 ? sequence : [post])
+    setViewer(post)
+  }
+
+  const surpriseMe = () => {
+    const photoMemories = posts.filter((post) => Boolean(post.image && !isLocalMediaPending(post.image)))
+    if (photoMemories.length === 0) {
+      setNotice('Add a photo or video to your gallery first, and Surprise Me will pick one.')
+      return
+    }
+    const selected = photoMemories[Math.floor(Math.random() * photoMemories.length)]
+    if (selected) openViewer(selected, photoMemories)
+  }
+
+  const toggleLike = async (post: Post) => {
+    if (supabase && sessionEmail && !initialPosts.some((item) => item.id === post.id)) {
+      const { data: user, error: userError } = await supabase.auth.getUser()
+      if (userError || !user.user) { setNotice(`Please sign in again to react: ${userError?.message ?? 'Your session has ended.'}`); setAuthOpen(true); return }
+      const next = !post.liked
+      const result = next
+        ? await supabase.from('likes').insert({ post_id: post.id, user_id: user.user.id })
+        : await supabase.from('likes').delete().eq('post_id', post.id).eq('user_id', user.user.id)
+      if (result.error) { setNotice(`Couldn't update your reaction: ${result.error.message}`); return }
+    }
+    setPosts((current) => current.map((item) => item.id === post.id ? { ...item, liked: !item.liked, likes: item.likes + (item.liked ? -1 : 1) } : item))
+  }
+
+  const savePost = async (post: Post) => {
+    if (supabase && !initialPosts.some((item) => item.id === post.id)) {
+      const { data: user, error: userError } = await supabase.auth.getUser()
+      if (userError || !user.user) { setNotice(`Please sign in again to save moments: ${userError?.message ?? 'Your session has ended.'}`); setAuthOpen(true); return }
+      const result = post.saved
+        ? await supabase.from('saved_posts').delete().eq('post_id', post.id).eq('user_id', user.user.id)
+        : await supabase.from('saved_posts').insert({ post_id: post.id, user_id: user.user.id })
+      if (result.error) { setNotice(`Couldn't update saved moments: ${result.error.message}`); return }
+    }
+    setPosts((current) => current.map((item) => item.id === post.id ? { ...item, saved: !item.saved } : item))
+  }
+
+  const openMemoryNote = (post: Post) => {
+    setNoteFor(post)
+    setNoteDraft(memoryNotes[post.id] ?? '')
+  }
+
+  const saveMemoryNote = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!noteFor) return
+    const body = noteDraft.trim()
+    if (!body) { setNotice('Write a note before saving it.'); return }
+    if (body.length > 1000) { setNotice('Keep your private note under 1,000 characters.'); return }
+    if (isSamplePost(noteFor)) { setNotice('Illustrated sample moments cannot hold saved notes. Add a real memory first.'); return }
+    setNoteSaving(true)
+    try {
+      if (supabase) {
+        if (!sessionEmail) { setAuthOpen(true); return }
+        const { data: user, error: userError } = await supabase.auth.getUser()
+        if (userError || !user.user) { setNotice(`Please sign in again to save your private note: ${userError?.message ?? 'Your session has ended.'}`); setAuthOpen(true); return }
+        const { error } = await supabase.from('memory_notes').upsert(
+          { user_id: user.user.id, post_id: noteFor.id, body, updated_at: new Date().toISOString() },
+          { onConflict: 'user_id,post_id' },
+        )
+        if (error) { setNotice(`Couldn't save your private note. Check that the memory features migration is applied: ${error.message}`); return }
+      }
+      setMemoryNotes((current) => ({ ...current, [noteFor.id]: body }))
+      setNoteFor(null)
+      setNotice('Your private memory note is saved.')
+    } catch (error) {
+      setNotice(`Couldn't save your private note: ${error instanceof Error ? error.message : 'Please try again.'}`)
+    } finally {
+      setNoteSaving(false)
+    }
+  }
+
+  const deleteMemoryNote = async () => {
+    if (!noteFor || !memoryNotes[noteFor.id]) { setNoteFor(null); return }
+    if (supabase) {
+      if (!sessionEmail) { setAuthOpen(true); return }
+      const { data: user, error: userError } = await supabase.auth.getUser()
+      if (userError || !user.user) { setNotice(`Please sign in again to remove your private note: ${userError?.message ?? 'Your session has ended.'}`); setAuthOpen(true); return }
+      const { error } = await supabase.from('memory_notes').delete().eq('user_id', user.user.id).eq('post_id', noteFor.id)
+      if (error) { setNotice(`Couldn't remove your private note: ${error.message}`); return }
+    }
+    setMemoryNotes((current) => {
+      const next = { ...current }
+      delete next[noteFor.id]
+      return next
+    })
+    setNoteFor(null)
+    setNotice('Your private note was removed.')
+  }
+
+  const createMemoryCollection = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const title = newCollectionTitle.trim()
+    if (!title || title.length > 60) { setNotice('Name your collection using 1 to 60 characters.'); return }
+    setCollectionSaving(true)
+    try {
+      if (supabase) {
+        if (!sessionEmail) { setAuthOpen(true); return }
+        const { data: user, error: userError } = await supabase.auth.getUser()
+        if (userError || !user.user) throw new Error(userError?.message ?? 'Please sign in again.')
+        const { data, error } = await supabase.from('memory_collections').insert({ owner_id: user.user.id, title }).select('id,title').single()
+        if (error) throw error
+        setMemoryCollections((current) => [{ ...data, postIds: [] }, ...current])
+      } else {
+        setMemoryCollections((current) => [{ id: crypto.randomUUID(), title, postIds: [] }, ...current])
+      }
+      setNewCollectionTitle('')
+      setNotice('Your private collection is ready.')
+    } catch (error) {
+      setNotice(`Couldn't create your private collection. Check that the memory features migration is applied: ${error instanceof Error ? error.message : 'Please try again.'}`)
+    } finally {
+      setCollectionSaving(false)
+    }
+  }
+
+  const toggleCollectionItem = async (post: Post, collection: MemoryCollection) => {
+    if (isSamplePost(post)) { setNotice('Illustrated sample moments cannot be added to a collection. Add a real memory first.'); return }
+    const isInCollection = collection.postIds.includes(post.id)
+    if (supabase) {
+      if (!sessionEmail) { setAuthOpen(true); return }
+      const { data: user, error: userError } = await supabase.auth.getUser()
+      if (userError || !user.user) { setNotice(`Please sign in again to update your collection: ${userError?.message ?? 'Your session has ended.'}`); setAuthOpen(true); return }
+      const result = isInCollection
+        ? await supabase.from('memory_collection_items').delete().eq('collection_id', collection.id).eq('post_id', post.id)
+        : await supabase.from('memory_collection_items').insert({ collection_id: collection.id, post_id: post.id })
+      if (result.error) { setNotice(`Couldn't update your private collection: ${result.error.message}`); return }
+    }
+    setMemoryCollections((current) => current.map((item) => item.id === collection.id
+      ? { ...item, postIds: isInCollection ? item.postIds.filter((id) => id !== post.id) : [...item.postIds, post.id] }
+      : item))
+    setNotice(isInCollection ? 'Memory removed from your collection.' : 'Memory added to your private collection.')
+  }
+
+  const handleUpload = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const form = event.currentTarget
+    const data = new FormData(form)
+    const file = data.get('photo')
+    if (!(file instanceof File) || file.size === 0) { setNotice('Choose a photo or video before sharing.'); return }
+    if (file.size > 50 * 1024 * 1024) { setNotice('Choose a file smaller than 50 MB.'); return }
+    if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/quicktime'].includes(file.type)) {
+      setNotice('Choose a JPEG, PNG, WebP, GIF, MP4, or QuickTime video.')
+      return
+    }
+    const takenAtValue = String(data.get('taken_at') || '')
+    const memoryDate = takenAtValue ? new Date(`${takenAtValue}T12:00:00`).toISOString() : new Date().toISOString()
+    const id = crypto.randomUUID()
+    setUploading(true)
+    try {
+      let imageUrl: string
+      if (supabase && sessionEmail) {
+        const { data: userData, error: userError } = await supabase.auth.getUser()
+        if (userError || !userData.user) throw new Error(userError?.message ?? 'Please sign in again to upload.')
+        const { error: uploadError } = await supabase.storage.from('moments').upload(`${userData.user.id}/${id}`, file, { contentType: file.type, upsert: false })
+        if (uploadError) throw uploadError
+        const { error: insertError } = await supabase.from('posts').insert({
+          id, user_id: userData.user.id, caption: String(data.get('caption') || ''),
+          album: String(data.get('album') || 'All moments'), location: String(data.get('location') || ''),
+          media_type: file.type.startsWith('video/') ? 'video' : 'image',
+          taken_at: memoryDate,
+          face_tags: faceTags,
+        })
+        if (insertError) {
+          await supabase.storage.from('moments').remove([`${userData.user.id}/${id}`])
+          throw insertError
+        }
+        const { data: signed } = await supabase.storage.from('moments').createSignedUrl(`${userData.user.id}/${id}`, 3600)
+        if (!signed?.signedUrl) throw new Error('Your photo was saved but a preview link could not be created. Refresh to see it.')
+        imageUrl = file.type.startsWith('video/') ? `video:${signed.signedUrl}` : signed.signedUrl
+      } else {
+        if (cloudReady) {
+          setAuthOpen(true)
+          throw new Error('Sign in before uploading to your private cloud.')
+        }
+        await saveMedia(id, file)
+        imageUrl = `${file.type.startsWith('video/') ? 'video:' : ''}${URL.createObjectURL(file)}`
+      }
+      const newPost: Post = {
+        id, title: String(data.get('caption') || 'A moment worth keeping'),
+        date: new Date(memoryDate).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' }), author: 'You', avatar: 'Y',
+        createdAt: new Date().toISOString(),
+        memoryDate,
+        album: String(data.get('album') || 'Little escapes'),
+        location: String(data.get('location') || '') || undefined,
+        people: faceTags,
+        image: imageUrl, likes: 0, liked: false, saved: false, comments: 0,
+      }
+      setPosts((current) => [newPost, ...current])
+      setSelectedAlbum('All moments')
+      setActiveView('My Gallery')
+      closeUpload()
+      form.reset()
+      setNotice('Your moment is in the gallery.')
+    } catch (error) {
+      setNotice(`Upload failed: ${error instanceof Error ? error.message : 'Something went wrong.'}`)
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  const signOut = async () => {
+    if (!supabase) return
+    const { error } = await supabase.auth.signOut()
+    if (error) setNotice(`Couldn't sign out: ${error.message}`)
+    else setNotice('You are signed out.')
+  }
+
+  const selectView = (view: View) => { setActiveView(view); setSelectedAlbum('All moments'); setMenuOpen(false) }
+  const updateUploadFile = (file: File | null) => {
+    setSelectedUploadFile(file)
+    setFaceTags([])
+    setUploadMemoryDate(file ? localDateValue(new Date(file.lastModified)) : localDateValue(new Date()))
+  }
+  const openUpload = () => { updateUploadFile(null); setUploadOpen(true) }
+  const closeUpload = () => { setUploadOpen(false); updateUploadFile(null) }
+  const inviteFriend = async () => {
+    if (!supabase) { setNotice('Connect Supabase to create secure invitations.'); return }
+    if (!sessionEmail) { setAuthOpen(true); return }
+    const { data: code, error } = await supabase.rpc('create_invitation')
+    if (error) { setNotice(`Couldn't create an invitation: ${error.message}`); return }
+    if (typeof code !== 'string' || !code) { setNotice('The server returned an invalid invitation code.'); return }
+    try {
+      await navigator.clipboard.writeText(code)
+      setNotice(`Invitation code copied: ${code}`)
+    } catch {
+      setNotice(`Share this one-time invitation code: ${code}`)
+    }
+  }
+  return (
+    <div className="app-shell">
+      <aside className={`sidebar ${menuOpen ? 'sidebar-open' : ''}`}>
+        <button className="brand" onClick={() => selectView('Home')} aria-label="Our Moments home">
+          <span className="brand-mark"><span /><span /><span /></span>
+          <span className="brand-copy"><b>our moments</b><small>together, remembered</small></span>
+        </button>
+        <div className="side-label">YOUR SPACE</div>
+        <nav className="side-nav" aria-label="Main navigation">
+          {views.map(({ name, icon: Icon }) => (
+            <button key={name} className={`nav-item ${activeView === name ? 'active' : ''}`} onClick={() => selectView(name)}>
+              <Icon size={18} strokeWidth={1.8} /><span>{name}</span>{name === 'Messages' && <i className="nav-dot" />}
+            </button>
+          ))}
+        </nav>
+        <div className="side-label games-side-label">PLAY TOGETHER</div>
+        <nav className="side-nav games-nav" aria-label="Games">
+          <button className={`nav-item ${activeView === 'Games' ? 'active' : ''}`} onClick={() => selectView('Games')}>
+            <Gamepad2 size={18} strokeWidth={1.8} /><span>Games</span>
+          </button>
+        </nav>
+        <div className="sidebar-bottom">
+          <div className="invite-card">
+            <span className="invite-spark"><Sparkles size={16} /></span>
+            <strong>Make more memories</strong>
+            <p>Your favorite people make this place.</p>
+            <button onClick={() => void inviteFriend()}>Invite a friend <ArrowRight size={14} /></button>
+          </div>
+          <button className="nav-item" onClick={() => selectView('Profile')}><UserRound size={18} /><span>My profile</span></button>
+          <button className="nav-item" onClick={() => selectView('Settings')}><Settings size={18} /><span>Settings</span></button>
+          <div className="sidebar-user">
+            <div className="avatar avatar-user">Y</div>
+            <div className="user-copy"><b>{sessionEmail ? sessionEmail.split('@')[0] : 'Your little corner'}</b><small>{cloudReady ? (sessionEmail ? 'Private member' : 'Sign in to sync') : 'Private preview'}</small></div>
+            <button className="icon-btn tiny" onClick={cloudReady ? signOut : () => setAuthOpen(true)} aria-label={cloudReady ? 'Sign out' : 'Sign in'}>{cloudReady && sessionEmail ? <LogOut size={15} /> : <ChevronDown size={16} />}</button>
+          </div>
+        </div>
+      </aside>
+
+      <main className="main-content">
+        <header className="topbar">
+          <button className="icon-btn mobile-menu" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle menu"><Menu size={20} /></button>
+          <div className="breadcrumb"><span>YOUR SPACE</span><ChevronRight size={13} /><b>{activeView.toUpperCase()}</b></div>
+          <div className="top-actions">
+            <label className="search-field"><Search size={16} /><input ref={searchRef} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find a memory..." aria-label="Search memories" /><kbd>Ctrl K</kbd></label>
+            <button className="icon-btn theme-toggle" onClick={() => setIsDark(!isDark)} aria-label={`Switch to ${isDark ? 'light' : 'dark'} mode`}>{isDark ? <Sun size={18} /> : <Moon size={18} />}</button>
+            <button className="icon-btn notification-btn" aria-label="Notifications" onClick={() => setNotice('You’re all caught up. Good things are happening quietly.')}>
+              <Bell size={18} /><i />
+            </button>
+            <button className="top-avatar" onClick={() => selectView('Profile')} aria-label="Open profile">Y</button>
+          </div>
+        </header>
+
+        <div className="page-wrap">
+          {cloudReady && <div className={`connection-banner ${sessionEmail ? 'connected' : ''}`}>
+            <Shield size={15} />
+            {sessionEmail ? <>Private cloud connected · signed in as <b>{sessionEmail}</b></> : <>Cloud is set up · <button onClick={() => setAuthOpen(true)}>Sign in</button> to access your private memories.</>}
+          </div>}
+          {!cloudReady && <div className="preview-banner"><Sparkles size={14} /> Private preview · your uploads stay on this device <button onClick={() => setAuthOpen(true)}>Connect your private space</button></div>}
+
+          {activeView === 'Home' && <section className="welcome-row">
+            <div><p className="eyebrow"><span className="eyebrow-dot" />{todayLabel}</p><h1>A little more <em>together.</em></h1><p className="welcome-sub">Good memories look even better when they’re shared.</p></div>
+            <div className="welcome-actions"><motion.button className="secondary-btn surprise-btn" whileTap={{ scale: .97 }} onClick={surpriseMe}><Shuffle size={15} /> Surprise me</motion.button><motion.button className="primary-btn create-btn" whileTap={{ scale: .97 }} onClick={openUpload}><Plus size={17} /> Add a moment</motion.button></div>
+          </section>}
+
+          {activeView === 'Home' && <section className="hero-card">
+            <div className="hero-text">
+              <div className="hero-kicker"><Sparkles size={13} /> A SPACE FOR YOUR PEOPLE</div>
+              <h2>All the little things<br />you’ll want to <i>remember.</i></h2>
+              <p>One private place for the people and moments that feel like home.</p>
+              <button className="hero-link" onClick={() => selectView('Memories')}>Take a look around <ArrowRight size={15} /></button>
+            </div>
+            <div className="hero-art" aria-label="Illustrated snapshots of quiet moments">
+              <div className="hero-sun" />
+              <div className="photo-note note-left"><span className="tiny-landscape coast" /><div><i>little escapes</i><b>where time softened</b></div><Heart size={14} /></div>
+              <div className="photo-note note-main"><span className="tiny-landscape flowers" /><div><i>around the table</i><b>stayed a little longer</b></div><span className="note-stamp">♡</span></div>
+              <div className="photo-note note-right"><span className="tiny-landscape night" /><div><i>good nights</i><b>one more story</b></div></div>
+              <div className="hero-orbit orbit-one" /><div className="hero-orbit orbit-two" />
+              <div className="hero-label"><span>✳</span> your people, your place</div>
+            </div>
+            <span className="hero-asterisk">✳</span>
+          </section>}
+
+          {activeView === 'Home' && <section className="game-promo">
+            <span className="game-promo-icon"><Gamepad2 size={21} /></span>
+            <div className="game-promo-copy"><p className="eyebrow">A LITTLE FRIENDLY COMPETITION</p><h2>Game night, together.</h2><p>Bring your friends into a lively team quiz, with a room for everyone to join.</p></div>
+            <button className="primary-btn game-promo-button" onClick={() => setGameOpen(true)}>Play with friends <ArrowRight size={15} /></button>
+          </section>}
+
+          {activeView === 'Home' && <section className="memory-strip">
+            <div className="section-heading compact-heading"><div><p className="eyebrow">YOUR PEOPLE, LATELY</p><h2>A few good things</h2></div><button className="text-link" onClick={() => selectView('Memories')}>See all moments <ArrowRight size={14} /></button></div>
+            <div className="story-row">
+              <button className="story-add" onClick={openUpload}><span className="story-add-icon"><Plus size={20} /></span><span>Your moment</span></button>
+              {[
+                ['M', 'Maya', 'avatar-peach', 'flowers'], ['L', 'Leo', 'avatar-green', 'coast'], ['I', 'Iris', 'avatar-rose', 'night'], ['J', 'Jules', 'avatar-yellow', 'desert'],
+              ].map(([letter, name, tone, art], index) => <button key={name} className="story-person" onClick={() => selectView('Friends')}>
+                <span className={`story-ring ${index === 0 ? 'ring-new' : ''}`}><span className={`avatar ${tone}`}>{letter}</span></span><span>{name}</span><i className={`story-mini-art ${art}`} />
+              </button>)}
+              <button className="story-next" onClick={() => selectView('Friends')} aria-label="See all friends"><ArrowRight size={17} /></button>
+            </div>
+          </section>}
+
+          {activeView === 'Home' && <div className="feed-header">
+            <div className="section-heading"><div><p className="eyebrow">A GROWING LITTLE ARCHIVE</p><h2>Recently shared <span className="heading-count">· {posts.length} moments</span></h2></div><label className="filter-btn"><span className="filter-dot" /><select aria-label="Filter by album" value={selectedAlbum} onChange={(event) => setSelectedAlbum(event.target.value)}>{['All moments', ...new Set(posts.map((post) => post.album))].map((album) => <option key={album}>{album}</option>)}</select><ChevronDown size={15} /></label></div>
+            <div className="feed-tabs"><button className="feed-tab active" onClick={() => setActiveView('Home')}>For you</button><button className="feed-tab" onClick={() => setActiveView('Explore')}>From your friends</button><span className="feed-rule" /></div>
+          </div>}
+
+          {activeView !== 'Home' && <div className="subpage-head">
+            <button className="back-link" onClick={() => selectView('Home')}><ArrowLeft size={15} /> Your space</button>
+            <div><p className="eyebrow">{activeView === 'Memories' ? 'THE GOOD OLD DAYS' : activeView === 'Games' ? 'PLAY TOGETHER' : 'MADE OF LITTLE MOMENTS'}</p><h1>{pageTitle(activeView)}<em>.</em></h1><p>{pageDescription(activeView)}</p></div>
+            {activeView === 'Memories' && <div className="memory-head-actions"><button className="secondary-btn surprise-btn" onClick={surpriseMe}><Shuffle size={15} /> Surprise me</button><button className="primary-btn" onClick={openUpload}><Plus size={17} /> Add a moment</button></div>}
+            {['My Gallery', 'Albums'].includes(activeView) && <button className="primary-btn" onClick={openUpload}><Plus size={17} /> Add a moment</button>}
+          </div>}
+
+          {activeView === 'Games' && <section className="games-hub">
+            <div className="games-library-heading"><div><p className="eyebrow">YOUR GAME LIBRARY</p><h2>Pick a game to play.</h2></div><span>{gameLibrary.length} {gameLibrary.length === 1 ? 'GAME' : 'GAMES'}</span></div>
+            <div className="games-library">
+              {gameLibrary.map(({ id, name, category, description, icon: Icon }) => <button key={id} className="game-library-card" onClick={() => setGameOpen(true)}>
+                <span className="game-card-art"><span className="game-card-icon"><Icon size={34} strokeWidth={1.7} /></span><span className="game-card-spark game-card-spark-one">✦</span><span className="game-card-spark game-card-spark-two">✧</span><span className="game-card-play-label">READY TO PLAY</span></span>
+                <span className="game-card-details"><span className="game-card-category">{category}</span><b>{name}</b><span className="game-card-description">{description}</span><span className="game-card-action">Play with friends <ArrowRight size={15} /></span></span>
+              </button>)}
+            </div>
+          </section>}
+
+          {activeView === 'Albums' && <div className="album-grid">
+            {['All moments', 'Little escapes', 'Around the table', 'Good nights'].map((album, index) => <button key={album} className={`album-card album-${index}`} onClick={() => { setSelectedAlbum(album); setActiveView('My Gallery') }}>
+              <span className={`album-art album-art-${index}`}><span>{['✳', '☼', '♡', '✦'][index]}</span></span><b>{album}</b><small>{index === 0 ? posts.length : posts.filter((post) => post.album === album).length} memories <ArrowRight size={13} /></small>
+            </button>)}
+          </div>}
+
+          {activeView === 'Memories' && <section className="memory-archive">
+            <div className="on-this-day">
+              <div className="memory-icon"><CalendarDays size={20} /></div>
+              <div><span>ON THIS DAY · {todayDate.toLocaleDateString(undefined, { month: 'long', day: 'numeric' }).toUpperCase()}</span><b>{onThisDayPosts.length ? `${onThisDayPosts.length} ${onThisDayPosts.length === 1 ? 'memory' : 'memories'} from another year` : 'Some days deserve a little revisit.'}</b><p>{onThisDayPosts.length ? 'A little time capsule from your shared moments.' : 'Earlier moments from this date will appear here as your archive grows.'}</p></div>
+              <span className="memory-year">{todayDate.getFullYear()} <ArrowDown size={14} /></span>
+            </div>
+            {onThisDayPosts.length > 0 && <div className="day-memory-grid">{onThisDayPosts.map((post) => <button className="day-memory-card" key={post.id} onClick={() => openViewer(post, onThisDayPosts)}>
+              <span className="day-memory-image">{post.image && !isLocalMediaPending(post.image) ? (post.image.startsWith('video:') ? <video src={post.image.slice(6)} muted /> : <img src={post.image} alt="" />) : <ArtScene kind={post.art ?? 'coast'} />}</span>
+              <span className="day-memory-copy"><b>{post.title}</b><small>{formatMemoryDate(post.memoryDate ?? post.createdAt)} · {post.author}</small></span><ArrowRight size={15} />
+            </button>)}</div>}
+            {onThisDayPosts.length > 0 && recentMemory && <div className="memory-compare">
+              <div><p className="eyebrow">THEN & NOW</p><h2>Look how far a little time can take you.</h2></div>
+              <button onClick={() => openViewer(onThisDayPosts[0]!, onThisDayPosts)}><span className="compare-image">{onThisDayPosts[0]!.image && !isLocalMediaPending(onThisDayPosts[0]!.image) ? (onThisDayPosts[0]!.image.startsWith('video:') ? <video src={onThisDayPosts[0]!.image.slice(6)} muted /> : <img src={onThisDayPosts[0]!.image} alt="" />) : <ArtScene kind={onThisDayPosts[0]!.art ?? 'coast'} />}</span><b>Then · {formatMemoryDate(onThisDayPosts[0]!.memoryDate ?? onThisDayPosts[0]!.createdAt)}</b></button>
+              <span className="compare-divider">✳</span>
+              <button onClick={() => openViewer(recentMemory)}><span className="compare-image">{recentMemory.image?.startsWith('video:') ? <video src={recentMemory.image.slice(6)} muted /> : <img src={recentMemory.image} alt="" />}</span><b>Now · {formatMemoryDate(recentMemory.memoryDate ?? recentMemory.createdAt)}</b></button>
+            </div>}
+            <div className="memory-archive-heading"><div><p className="eyebrow">YOUR PRIVATE MEMORY BOX</p><h2>Little things, kept close.</h2></div><button className="secondary-btn" onClick={() => { setCollectionFor(null); setNewCollectionTitle(''); setCollectionManagerOpen(true) }}><FolderPlus size={15} /> New collection</button></div>
+            <div className="memory-toolbar">
+              <label className="memory-select"><span>Year</span><select value={selectedMemoryYear} onChange={(event) => setSelectedMemoryYear(event.currentTarget.value)}><option value="all">All years</option>{memoryYears.map((year) => <option value={year} key={year}>{year}</option>)}</select></label>
+              <label className="memory-select"><span>Month</span><select value={selectedMemoryMonth} onChange={(event) => setSelectedMemoryMonth(event.currentTarget.value)}><option value="all">All months</option>{Array.from({ length: 12 }, (_, index) => <option value={index + 1} key={index}>{new Date(2024, index, 1).toLocaleDateString(undefined, { month: 'long' })}</option>)}</select></label>
+              <label className="memory-select"><span>Collection</span><select value={selectedMemoryCollection} onChange={(event) => setSelectedMemoryCollection(event.currentTarget.value)}><option value="all">All memories</option>{memoryCollections.map((collection) => <option value={collection.id} key={collection.id}>{collection.title}</option>)}</select></label>
+              <button className={`saved-filter ${savedMemoriesOnly ? 'active' : ''}`} onClick={() => setSavedMemoriesOnly((saved) => !saved)}><Bookmark size={14} fill={savedMemoriesOnly ? 'currentColor' : 'none'} /> Favorites</button>
+            </div>
+            {memoryCollections.length > 0 && <div className="memory-collection-chips">{memoryCollections.map((collection) => <button className={selectedMemoryCollection === collection.id ? 'active' : ''} key={collection.id} onClick={() => setSelectedMemoryCollection((current) => current === collection.id ? 'all' : collection.id)}>{collection.title}<span>{collection.postIds.length}</span></button>)}</div>}
+          </section>}
+
+          {['Friends', 'Messages', 'Profile', 'Settings'].includes(activeView) && <UtilityPanel view={activeView} email={sessionEmail} onSignIn={() => setAuthOpen(true)} onNotice={setNotice} onInvite={() => void inviteFriend()} onFriends={() => selectView('Friends')} />}
+
+          {activeView !== 'Friends' && activeView !== 'Messages' && activeView !== 'Profile' && activeView !== 'Settings' && activeView !== 'Games' && <>
+            <div className={`gallery-grid ${activeView === 'Home' ? '' : 'gallery-page'}`}>
+              <AnimatePresence mode="popLayout">
+                {visiblePosts.map((post, index) => <motion.article key={post.id} layout initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: .96 }} transition={{ duration: .32, delay: Math.min(index * .035, .18) }} className="memory-card">
+                  <button className={`memory-image ${post.image ? 'has-image' : `art-${post.art ?? 'coast'}`}`} onClick={() => openViewer(post)} aria-label={`Open ${post.title}`}>
+                    {post.image && !isLocalMediaPending(post.image) ? (post.image.startsWith('video:') ? <video src={post.image.slice(6)} /> : <img src={post.image} alt={post.title} />) : <ArtScene kind={post.art ?? 'coast'} />}
+                    <span className="image-date">{post.date}</span><span className="image-open"><ZoomIn size={15} /></span>
+                  </button>
+                  <div className="card-content"><div className="card-title-row"><div><h3>{post.title}</h3>{post.location && <p className="card-location"><MapPin size={12} />{post.location}</p>}</div><button className={`icon-btn save-btn ${post.saved ? 'saved' : ''}`} onClick={() => savePost(post)} aria-label={post.saved ? 'Remove saved moment' : 'Save moment'}><Bookmark size={17} fill={post.saved ? 'currentColor' : 'none'} /></button></div>
+                    {!!post.people?.length && <div className="face-tag-list"><UserRound size={12} /><span>{post.people.join(', ')}</span></div>}
+                    {activeView === 'Memories' && !isSamplePost(post) && <div className="memory-card-actions"><button onClick={() => openMemoryNote(post)}><FileText size={13} />{memoryNotes[post.id] ? 'Edit private note' : 'Private note'}</button><button onClick={() => { setCollectionFor(post); setCollectionManagerOpen(true) }}><FolderPlus size={13} />Collections</button></div>}
+                    {activeView === 'Memories' && memoryNotes[post.id] && <p className="memory-note-preview">{memoryNotes[post.id]}</p>}
+                    <div className="card-footer"><div className="card-author"><span className={`avatar avatar-${post.avatar.toLowerCase()}`}>{post.avatar}</span><span>{post.author}</span></div><div className="card-reactions"><button className={post.liked ? 'liked' : ''} onClick={() => void toggleLike(post)} aria-label={post.liked ? 'Unlike' : 'Like'}><Heart size={15} fill={post.liked ? 'currentColor' : 'none'} />{post.likes}</button><button onClick={() => setCommentsFor(post)} aria-label="Open comments"><MessageCircle size={14} />{post.comments}</button></div></div>
+                  </div>
+                </motion.article>)}
+              </AnimatePresence>
+            </div>
+            {visiblePosts.length === 0 && <div className="empty-gallery"><span><Image size={24} /></span><h3>No moments here yet</h3><p>{query ? 'Try a different search, or add a new memory.' : 'The best memories start with a little share.'}</p><button className="primary-btn" onClick={openUpload}><Plus size={16} /> Add your first moment</button></div>}
+            <footer className="page-footer"><span>Made for the people who make life feel like life.</span><span>OUR MOMENTS <b>✳</b></span></footer>
+          </>}
+        </div>
+      </main>
+
+      <AnimatePresence>
+        {uploadOpen && <Modal onClose={closeUpload} title="Keep this moment"><form className="upload-form" onSubmit={(event) => void handleUpload(event)}>
+          <label className="dropzone" onDragOver={(event) => event.preventDefault()} onDrop={(event) => {
+            event.preventDefault()
+            const input = event.currentTarget.querySelector<HTMLInputElement>('input[name="photo"]')
+            const file = event.dataTransfer.files[0]
+            if (input && file) {
+              const transfer = new DataTransfer()
+              transfer.items.add(file)
+              input.files = transfer.files
+              updateUploadFile(file)
+            }
+          }}><Upload size={23} /><b>{selectedUploadFile?.name ?? 'Choose a photo or video'}</b><span>Click or drop · JPEG, PNG, WebP, GIF, MP4 · up to 50 MB</span><input name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime" onChange={(event) => updateUploadFile(event.currentTarget.files?.[0] ?? null)} required /></label>
+          <FaceTaggingControls key={selectedUploadFile ? `${selectedUploadFile.name}:${selectedUploadFile.size}:${selectedUploadFile.lastModified}` : 'none'} file={selectedUploadFile?.type.startsWith('image/') ? selectedUploadFile : null} onPeopleChange={setFaceTags} />
+          <label className="form-label">A little caption<input name="caption" placeholder="What should we remember?" maxLength={140} /></label>
+          <label className="form-label">Memory date<input name="taken_at" type="date" value={uploadMemoryDate} onChange={(event) => setUploadMemoryDate(event.currentTarget.value)} /></label>
+          <div className="form-pair"><label className="form-label">Album<select name="album"><option>Little escapes</option><option>Around the table</option><option>Good nights</option></select></label><label className="form-label">Where?<input name="location" placeholder="Add a place" maxLength={80} /></label></div>
+          <p className="privacy-note"><Shield size={14} /> Shared only with your private space.</p>
+          <button className="primary-btn modal-submit" disabled={uploading}>{uploading ? 'Saving your moment…' : <><Plus size={16} /> Share this moment</>}</button>
+        </form></Modal>}
+        {gameOpen && <Modal onClose={() => setGameOpen(false)} title="لعبتي — تحدي الإجابات" wide fullScreen><iframe className="game-iframe" src="/game/" title="لعبتي، لعبة استطلاع جماعية" allow="clipboard-write" /></Modal>}
+        {authOpen && <AuthModal initialMode={passwordRecovery ? 'update' : 'signin'} onClose={() => { setAuthOpen(false); setPasswordRecovery(false) }} onNotice={setNotice} />}
+        {viewer && <PhotoViewer post={viewer} posts={viewerPosts} onClose={() => setViewer(null)} onNext={(post) => setViewer(post)} onLike={() => void toggleLike(viewer)} onComment={() => setCommentsFor(viewer)} />}
+        {commentsFor && <CommentsModal post={commentsFor} onClose={() => setCommentsFor(null)} onNotice={setNotice} />}
+        {noteFor && <MemoryNoteModal post={noteFor} value={noteDraft} saving={noteSaving} onChange={setNoteDraft} onSave={(event) => void saveMemoryNote(event)} onDelete={() => void deleteMemoryNote()} onClose={() => setNoteFor(null)} />}
+        {collectionManagerOpen && <Modal title={collectionFor ? 'Keep this memory together' : 'A private collection'} onClose={() => { setCollectionManagerOpen(false); setCollectionFor(null) }}>
+          {collectionFor && <div className="collection-picker">
+            <p>This collection is private to you. Choose which ones should include <b>{collectionFor.title}</b>.</p>
+            {memoryCollections.length === 0 ? <div className="collection-empty">Create your first collection below, then add memories to it.</div> : memoryCollections.map((collection) => {
+              const included = collection.postIds.includes(collectionFor.id)
+              return <button className={`collection-choice ${included ? 'selected' : ''}`} key={collection.id} onClick={() => void toggleCollectionItem(collectionFor, collection)}><span><b>{collection.title}</b><small>{collection.postIds.length} {collection.postIds.length === 1 ? 'memory' : 'memories'}</small></span><Check size={16} /></button>
+            })}
+          </div>}
+          <form className="collection-create-form" onSubmit={(event) => void createMemoryCollection(event)}><label className="form-label">New collection<input value={newCollectionTitle} onChange={(event) => setNewCollectionTitle(event.currentTarget.value)} maxLength={60} placeholder="A little trip, a birthday…" required /></label><button className="primary-btn" disabled={collectionSaving}>{collectionSaving ? 'Creating…' : <><FolderPlus size={15} /> Create collection</>}</button></form>
+        </Modal>}
+      </AnimatePresence>
+      <AnimatePresence>{notice && <motion.div className="toast" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }}><Check size={16} />{notice}<button onClick={() => setNotice('')} aria-label="Dismiss"><X size={15} /></button></motion.div>}</AnimatePresence>
+    </div>
+  )
+}
+
+function pageTitle(view: View) {
+  const titles: Partial<Record<View, string>> = { Explore: 'Discover little things', 'My Gallery': 'Your moments', Albums: 'Life, in chapters', Memories: 'Your memory box', Games: 'Game night, together', Friends: 'Your favorite people', Messages: 'A little conversation', Profile: 'A little about you', Settings: 'Make it feel like yours' }
+  return titles[view] ?? view
+}
+function pageDescription(view: View) {
+  const descriptions: Partial<Record<View, string>> = { Explore: 'The moments worth keeping, from your people.', 'My Gallery': 'Your growing collection of everyday magic.', Albums: 'Gather the moments that belong together.', Memories: 'Find old moments by date, keep private notes, and make collections just for you.', Games: 'A little friendly competition, made for playing together.', Friends: 'The people who make the moments matter.', Messages: 'Private notes, photos, and little hellos.', Profile: 'This is your corner of the shared space.', Settings: 'Your private space, just the way you like it.' }
+  return descriptions[view] ?? ''
+}
+
+function ArtScene({ kind }: { kind: string }) {
+  if (kind === 'flowers') return <div className="scene scene-flowers"><span className="scene-sun" /><span className="table-shape" /><span className="vase-shape" /><span className="flower flower-a">✿</span><span className="flower flower-b">✿</span><span className="flower flower-c">✿</span><span className="scene-grain" /></div>
+  if (kind === 'desert') return <div className="scene scene-desert"><span className="scene-sun" /><span className="desert-dune dune-back" /><span className="desert-dune dune-front" /><span className="desert-plant">✳</span><span className="scene-grain" /></div>
+  if (kind === 'night') return <div className="scene scene-night"><span className="night-moon" /><span className="night-star s1">✦</span><span className="night-star s2">✧</span><span className="night-star s3">✦</span><span className="night-hill hill-back" /><span className="night-hill hill-front" /><span className="scene-grain" /></div>
+  return <div className="scene scene-coast"><span className="scene-sun" /><span className="coast-cloud c1" /><span className="coast-cloud c2" /><span className="coast-horizon" /><span className="coast-sea sea-back" /><span className="coast-sea sea-front" /><span className="coast-shore" /><span className="scene-grain" /></div>
+}
+
+function Modal({ title, children, onClose, aboveViewer = false, wide = false, fullScreen = false }: { title: string; children: ReactNode; onClose: () => void; aboveViewer?: boolean; wide?: boolean; fullScreen?: boolean }) {
+  return <motion.div className={`modal-backdrop ${aboveViewer ? 'modal-above-viewer' : ''} ${fullScreen ? 'modal-backdrop-fullscreen' : ''}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
+    <motion.section className={`modal-card ${wide ? 'modal-card-wide' : ''} ${fullScreen ? 'modal-card-fullscreen' : ''}`} initial={{ opacity: 0, y: 22, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 12, scale: .98 }} transition={{ duration: .22 }} role="dialog" aria-modal="true" aria-label={title}>
+      <div className="modal-heading"><div><p className="eyebrow">{fullScreen ? 'GAME NIGHT' : 'A MOMENT TO KEEP'}</p><h2>{title}</h2></div><button type="button" className={`icon-btn ${fullScreen ? 'modal-game-exit' : ''}`} onClick={onClose} aria-label={fullScreen ? 'Exit game' : 'Close'}><X size={18} /></button></div>{children}
+    </motion.section>
+  </motion.div>
+}
+
+function AuthModal({ initialMode, onClose, onNotice }: { initialMode: 'signin' | 'update'; onClose: () => void; onNotice: (message: string) => void }) {
+  const [mode, setMode] = useState<'signin' | 'signup' | 'reset' | 'update'>(initialMode)
+  const [busy, setBusy] = useState(false)
+  const handleAuth = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!supabase) { onNotice('Add your Supabase URL and anon key to .env.local to enable secure sign-in.'); return }
+    const form = new FormData(event.currentTarget)
+    const email = String(form.get('email') || '')
+    const password = String(form.get('password') || '')
+    setBusy(true)
+    try {
+      const result = mode === 'update'
+        ? await supabase.auth.updateUser({ password })
+        : mode === 'signin'
+          ? await supabase.auth.signInWithPassword({ email, password })
+          : mode === 'signup'
+            ? await supabase.auth.signUp({ email, password, options: { data: { invite_code: String(form.get('invite') || '') } } })
+            : await supabase.auth.resetPasswordForEmail(email)
+      if (result.error) {
+        onNotice(mode === 'reset'
+          ? 'Could not send a reset email. If this account exists, check the address and try again later.'
+          : `Couldn't ${mode === 'signin' ? 'sign in' : mode === 'signup' ? 'create your account' : 'update your password'}: ${result.error.message}`)
+        return
+      }
+      if (mode === 'update') { onNotice('Your password has been updated.'); onClose() }
+      else if (mode === 'signup') onNotice('Check your inbox to confirm your email and join your private space.')
+      else if (mode === 'reset') onNotice('If that email belongs to an account, a reset link is on its way.')
+      else { onNotice('Welcome back to your little corner.'); onClose() }
+    } catch (error) {
+      onNotice(mode === 'reset'
+        ? 'Could not send a reset email. If this account exists, check the address and try again later.'
+        : `Authentication failed: ${error instanceof Error ? error.message : 'Please try again.'}`)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return <Modal title={mode === 'signin' ? 'Welcome back' : mode === 'signup' ? 'Come on in' : mode === 'update' ? 'Choose a new password' : 'Reset your password'} onClose={onClose}>
+    <form className="auth-form" onSubmit={(event) => void handleAuth(event)}>
+      {mode === 'signup' && <p className="auth-intro">This space is for invited friends only. Ask your host for an invitation code.</p>}
+      {mode !== 'update' && <label className="form-label">Email address<input name="email" type="email" autoComplete="email" maxLength={254} required placeholder="you@example.com" /></label>}
+      {mode !== 'reset' && <label className="form-label">{mode === 'update' ? 'New password' : 'Password'}<input name="password" type="password" autoComplete={mode === 'signup' || mode === 'update' ? 'new-password' : 'current-password'} minLength={8} maxLength={128} required placeholder="At least 8 characters" /></label>}
+      {mode === 'signup' && <label className="form-label">Invitation code<input name="invite" maxLength={128} required placeholder="Your private invite code" /></label>}
+      <button className="primary-btn modal-submit" disabled={busy}>{busy ? 'One moment…' : mode === 'signin' ? 'Sign in privately' : mode === 'signup' ? 'Create your account' : mode === 'update' ? 'Update password' : 'Send reset link'}</button>
+    </form>
+    {mode !== 'update' && <div className="auth-switch">{mode === 'signin' ? <><button onClick={() => setMode('signup')}>Have an invitation? Join your friends</button><button onClick={() => setMode('reset')}>Forgot password?</button></> : <button onClick={() => setMode('signin')}>Already a member? Sign in</button>}</div>}
+  </Modal>
+}
+
+function PhotoViewer({ post, posts, onClose, onNext, onLike, onComment }: { post: Post; posts: Post[]; onClose: () => void; onNext: (post: Post) => void; onLike: () => void; onComment: () => void }) {
+  const [zoomed, setZoomed] = useState(false)
+  const touchStart = useRef<number | null>(null)
+  const index = posts.findIndex((item) => item.id === post.id)
+  const move = useCallback((offset: number) => { const next = posts[(index + offset + posts.length) % posts.length]; if (next) onNext(next) }, [index, onNext, posts])
+  useEffect(() => {
+    const handleKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); if (event.key === 'ArrowRight') move(1); if (event.key === 'ArrowLeft') move(-1) }
+    window.addEventListener('keydown', handleKey)
+    return () => window.removeEventListener('keydown', handleKey)
+  }, [move, onClose])
+  return <motion.div className="viewer-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
+    <button className="viewer-close" onClick={onClose} aria-label="Close photo"><X size={20} /></button>
+    <button className="viewer-prev" onClick={(event) => { event.stopPropagation(); move(-1) }} aria-label="Previous photo"><ChevronLeft size={25} /></button>
+    <div className={`viewer-image ${zoomed ? 'zoomed' : ''}`} onClick={(event) => event.stopPropagation()} onTouchStart={(event) => { touchStart.current = event.touches[0]?.clientX ?? null }} onTouchEnd={(event) => {
+      const endX = event.changedTouches[0]?.clientX
+      if (touchStart.current !== null && endX !== undefined && Math.abs(endX - touchStart.current) > 55) move(endX < touchStart.current ? 1 : -1)
+      touchStart.current = null
+    }}>{post.image && !isLocalMediaPending(post.image) ? (post.image.startsWith('video:') ? <video src={post.image.slice(6)} controls playsInline /> : <img src={post.image} alt={post.title} />) : <ArtScene kind={post.art ?? 'coast'} />}</div>
+    <button className="viewer-next" onClick={(event) => { event.stopPropagation(); move(1) }} aria-label="Next photo"><ChevronRight size={25} /></button>
+    <div className="viewer-caption"><div><span>{post.date}{post.location ? ` · ${post.location}` : ''}</span><h3>{post.title}</h3><small>Shared by {post.author}</small>{!!post.people?.length && <small className="viewer-people"><UserRound size={12} /> {post.people.join(', ')}</small>}</div><button className={`viewer-like ${post.liked ? 'liked' : ''}`} onClick={(event) => { event.stopPropagation(); onLike() }} aria-label={post.liked ? 'Unlike this memory' : 'Like this memory'}><Heart size={18} fill={post.liked ? 'currentColor' : 'none'} /> {post.likes}</button><button className="viewer-comment" onClick={(event) => { event.stopPropagation(); onComment() }} aria-label="Comment on this memory"><MessageCircle size={17} />{post.comments}</button><button className="viewer-zoom" onClick={(event) => { event.stopPropagation(); setZoomed(!zoomed) }} aria-label="Zoom photo"><ZoomIn size={18} /></button></div>
+  </motion.div>
+}
+
+function FaceTaggingControls({ file, onPeopleChange }: { file: File | null; onPeopleChange: (people: string[]) => void }) {
+  const [consent, setConsent] = useState(false)
+  const [scanning, setScanning] = useState(false)
+  const [didScan, setDidScan] = useState(false)
+  const [boxes, setBoxes] = useState<FaceBox[]>([])
+  const [names, setNames] = useState<string[]>([])
+  const [previewUrl, setPreviewUrl] = useState('')
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (!file) return
+    const url = URL.createObjectURL(file)
+    // oxlint-disable-next-line react/set-state-in-effect
+    setPreviewUrl(url)
+    return () => URL.revokeObjectURL(url)
+  }, [file])
+
+  if (!file) return null
+
+  const scan = async () => {
+    if (!consent) return
+    setScanning(true)
+    setError('')
+    try {
+      const { detectFaces } = await import('./lib/faceDetection')
+      const detections = await detectFaces(file)
+      setBoxes(detections)
+      setNames(detections.map(() => ''))
+      setDidScan(true)
+      onPeopleChange([])
+    } catch (scanError) {
+      setError(scanError instanceof Error ? scanError.message : 'Face detection could not be started.')
+    } finally {
+      setScanning(false)
+    }
+  }
+
+  const updateName = (index: number, name: string) => {
+    const nextNames = names.map((value, itemIndex) => itemIndex === index ? name.slice(0, 60) : value)
+    setNames(nextNames)
+    onPeopleChange(normalizePeople(nextNames))
+  }
+
+  return <section className="face-tag-panel" aria-label="Optional face tagging">
+    <label className="face-consent"><input type="checkbox" checked={consent} onChange={(event) => setConsent(event.currentTarget.checked)} /><span>I have permission from everyone pictured to tag them.</span></label>
+    <div className="face-tag-actions"><p>Face boxes are detected on this device. No face templates are created or saved.</p><button type="button" className="secondary-btn" disabled={!consent || scanning} onClick={() => void scan()}>{scanning ? 'Scanning on this device…' : didScan ? 'Scan again' : 'Detect faces'}</button></div>
+    {previewUrl && boxes.length > 0 && <div className="face-preview"><div className="face-preview-frame">
+      <img src={previewUrl} alt="Face detection preview" />
+      {boxes.map((box, index) => <span key={index} className="face-box" style={{ left: `${box.x * 100}%`, top: `${box.y * 100}%`, width: `${box.width * 100}%`, height: `${box.height * 100}%` }}><i>{index + 1}</i></span>)}
+    </div></div>}
+    {boxes.length > 0 && <div className="face-name-list">{boxes.map((_, index) => <label className="form-label" key={index}>Person {index + 1}<input value={names[index] ?? ''} maxLength={60} onChange={(event) => updateName(index, event.currentTarget.value)} placeholder="Add a name" /></label>)}</div>}
+    {boxes.length === 0 && !scanning && consent && previewUrl && <p className="face-empty">{didScan ? 'No faces were detected. You can still share this moment without names.' : 'Choose “Detect faces” to look for people in this photo.'}</p>}
+    {error && <p className="face-error" role="alert">{error}</p>}
+  </section>
+}
+
+function CommentsModal({ post, onClose, onNotice }: { post: Post; onClose: () => void; onNotice: (message: string) => void }) {
+  const [comment, setComment] = useState('')
+  const [comments, setComments] = useState<{ id: string; author: string; body: string; date: string }[]>([])
+  const loadComments = useCallback(async () => {
+    if (!supabase || initialPosts.some((item) => item.id === post.id)) return
+    const { data, error } = await supabase.from('comments').select('id,body,created_at,profiles!comments_user_id_fkey(display_name)').eq('post_id', post.id).order('created_at', { ascending: true })
+    if (error) { onNotice(`Couldn't load comments: ${error.message}`); return }
+    setComments(data.map((item) => ({
+      id: item.id,
+      author: item.profiles?.[0]?.display_name || 'A friend',
+      body: item.body,
+      date: new Date(item.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+    })))
+  }, [onNotice, post.id])
+
+  // Load comments from the authenticated backend when this photo opens.
+  // oxlint-disable-next-line react/set-state-in-effect
+  useEffect(() => { void loadComments() }, [loadComments])
+  const sendComment = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!comment.trim()) return
+    if (supabase) {
+      if (initialPosts.some((item) => item.id === post.id)) {
+        onNotice('Illustrated sample moments are placeholders. Upload a real photo to start a conversation.')
+        onClose()
+        return
+      }
+      const { data: user, error: userError } = await supabase.auth.getUser()
+      if (userError || !user.user) { onNotice(`Sign in to leave a comment: ${userError?.message ?? 'Your session has ended.'}`); return }
+      const { error } = await supabase.from('comments').insert({ post_id: post.id, user_id: user.user.id, body: comment.trim() })
+      if (error) { onNotice(`Couldn't send your comment: ${error.message}`); return }
+      await loadComments()
+      onNotice('Your comment is on its way.')
+    } else onNotice('Comments are ready once you connect your private space.')
+    setComment('')
+    onClose()
+  }
+  return <Modal title="Leave a little note" onClose={onClose} aboveViewer>
+    <div className="comment-memory"><div className={`comment-thumb ${post.image ? 'has-image' : `art-${post.art ?? 'coast'}`}`}>{post.image && !isLocalMediaPending(post.image) && <img src={post.image} alt="" />}</div><div><b>{post.title}</b><span>Shared by {post.author}</span></div></div>
+    <div className="comment-list">{comments.length === 0 ? <div className="comment-placeholder"><MessageCircle size={17} /><span>Be the first to say something lovely.</span></div> : comments.map((item) => <article className="comment-item" key={item.id}><span className="avatar">{item.author.slice(0, 1).toUpperCase()}</span><div><b>{item.author} <small>{item.date}</small></b><p>{item.body}</p></div></article>)}</div>
+    <form className="comment-form" onSubmit={(event) => void sendComment(event)}><input value={comment} onChange={(event) => setComment(event.target.value)} maxLength={500} placeholder="Write a little something…" aria-label="Your comment" /><button className="primary-btn" aria-label="Send comment"><Send size={16} /></button></form>
+  </Modal>
+}
+
+function MemoryNoteModal({ post, value, saving, onChange, onSave, onDelete, onClose }: {
+  post: Post
+  value: string
+  saving: boolean
+  onChange: (value: string) => void
+  onSave: (event: FormEvent<HTMLFormElement>) => void
+  onDelete: () => void
+  onClose: () => void
+}) {
+  return <Modal title="A note for later" onClose={onClose}>
+    <div className="note-memory-heading"><b>{post.title}</b><span>{formatMemoryDate(post.memoryDate ?? post.createdAt)} · only you can see this</span></div>
+    <form className="memory-note-form" onSubmit={onSave}>
+      <label className="form-label">Your private note<textarea value={value} onChange={(event) => onChange(event.currentTarget.value)} maxLength={1000} rows={5} placeholder="What would you like your future self to remember?" required /></label>
+      <div className="memory-note-footer"><span>{value.length}/1,000</span><div>{value && <button className="text-link" type="button" onClick={onDelete}>Remove note</button>}<button className="primary-btn" disabled={saving}>{saving ? 'Saving…' : 'Save private note'}</button></div></div>
+    </form>
+  </Modal>
+}
+
+type FriendProfile = { id: string; name: string }
+type PendingRequest = { id: string; senderId: string; name: string }
+
+function FriendsPanel({ email, onSignIn, onNotice, onInvite }: { email: string | null; onSignIn: () => void; onNotice: (message: string) => void; onInvite: () => void }) {
+  const [currentUserId, setCurrentUserId] = useState('')
+  const [members, setMembers] = useState<FriendProfile[]>([])
+  const [friends, setFriends] = useState<FriendProfile[]>([])
+  const [requests, setRequests] = useState<PendingRequest[]>([])
+  const [outgoing, setOutgoing] = useState<string[]>([])
+  const [search, setSearch] = useState('')
+  const [loading, setLoading] = useState(true)
+
+  const loadFriends = useCallback(async () => {
+    if (!supabase || !email) return
+    const { data: user, error: userError } = await supabase.auth.getUser()
+    if (userError || !user.user) { onNotice(`Couldn't load your friends: ${userError?.message ?? 'Please sign in again.'}`); setLoading(false); return }
+    const [membersResult, friendsResult, requestsResult, outgoingResult] = await Promise.all([
+      supabase.from('profiles').select('id,display_name').neq('id', user.user.id),
+      supabase.from('friendships').select('friend_id, profiles!friendships_friend_id_fkey(display_name)').eq('user_id', user.user.id),
+      supabase.from('friend_requests').select('id,sender_id,profiles!friend_requests_sender_id_fkey(display_name)').eq('receiver_id', user.user.id).eq('status', 'pending'),
+      supabase.from('friend_requests').select('receiver_id').eq('sender_id', user.user.id).eq('status', 'pending'),
+    ])
+    const failed = membersResult.error || friendsResult.error || requestsResult.error || outgoingResult.error
+    if (failed || !membersResult.data || !friendsResult.data || !requestsResult.data || !outgoingResult.data) {
+      onNotice(`Couldn't load your private circle: ${failed?.message ?? 'The server returned incomplete data.'}`)
+      setLoading(false)
+      return
+    }
+    setCurrentUserId(user.user.id)
+    setMembers(membersResult.data.map((person) => ({ id: person.id, name: person.display_name || 'A friend' })))
+    setFriends(friendsResult.data.map((row) => ({ id: row.friend_id, name: row.profiles?.[0]?.display_name || 'A friend' })))
+    setRequests(requestsResult.data.map((row) => ({ id: row.id, senderId: row.sender_id, name: row.profiles?.[0]?.display_name || 'A friend' })))
+    setOutgoing(outgoingResult.data.map((row) => row.receiver_id))
+    setLoading(false)
+  }, [email, onNotice])
+
+  // Keep the member list and pending requests in sync with the signed-in account.
+  // oxlint-disable-next-line react/set-state-in-effect
+  useEffect(() => { void loadFriends() }, [loadFriends])
+
+  const requestFriend = async (friendId: string) => {
+    if (!supabase || !currentUserId) { onSignIn(); return }
+    const { error } = await supabase.rpc('send_friend_request', { target_user: friendId })
+    if (error) onNotice(`Couldn't send your friend request: ${error.message}`)
+    else { onNotice('Friend request sent.'); void loadFriends() }
+  }
+  const respond = async (requestId: string, status: 'accepted' | 'declined') => {
+    if (!supabase) return
+    const { error } = await supabase.from('friend_requests').update({ status }).eq('id', requestId)
+    if (error) onNotice(`Couldn't update the friend request: ${error.message}`)
+    else { onNotice(status === 'accepted' ? 'You’re friends now.' : 'Friend request declined.'); void loadFriends() }
+  }
+  const removeFriend = async (friend: FriendProfile) => {
+    if (!supabase || !window.confirm(`Remove ${friend.name} from your friends?`)) return
+    const { error } = await supabase.rpc('remove_friendship', { other_user: friend.id })
+    if (error) onNotice(`Couldn't remove this friend: ${error.message}`)
+    else { onNotice(`${friend.name} was removed from your friends.`); void loadFriends() }
+  }
+  const matchingMembers = members.filter((person) => person.name.toLowerCase().includes(search.toLowerCase()) && !friends.some((friend) => friend.id === person.id))
+
+  if (!supabase || !email) return <div className="utility-grid"><section className="utility-card friends-card"><span className="utility-icon"><Users size={20} /></span><p className="eyebrow">YOUR INNER CIRCLE</p><h2>Better, together.</h2><p>Connect your private space to invite friends and share memories with the people you choose.</p><button className="primary-btn" onClick={supabase ? onSignIn : onInvite}>{supabase ? 'Sign in to your private space' : <><Plus size={16} /> Invite a friend</>}</button></section><section className="utility-card friends-list"><p className="eyebrow">YOUR PEOPLE</p><div className="empty-friends"><Users size={20} /><span>Your friends will appear here once they join.</span></div></section></div>
+
+  return <div className="utility-grid"><section className="utility-card friends-card"><span className="utility-icon"><Users size={20} /></span><p className="eyebrow">YOUR INNER CIRCLE</p><h2>Better, together.</h2><p>Find someone already in your private space, or invite a friend to join.</p><button className="primary-btn" onClick={onInvite}><Plus size={16} /> Invite a friend</button>
+    <label className="member-search"><Search size={15} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Find someone in your space" /></label>
+    <div className="member-list">{loading ? <small>Finding your people…</small> : matchingMembers.length === 0 ? <small>{search ? 'No matching members.' : 'Everyone here is already your friend.'}</small> : matchingMembers.map((person) => {
+      const request = requests.find((item) => item.senderId === person.id)
+      const sent = outgoing.includes(person.id)
+      return <div className="member-row" key={person.id}><span className="avatar">{person.name.slice(0, 1).toUpperCase()}</span><div><b>{person.name}</b><small>{request ? 'Wants to connect' : sent ? 'Request sent' : 'Member of your private space'}</small></div>{request ? <button className="secondary-btn" onClick={() => void respond(request.id, 'accepted')}><Check size={14} /> Accept</button> : <button className="secondary-btn" disabled={sent} onClick={() => void requestFriend(person.id)}>{sent ? 'Pending' : 'Add friend'}</button>}</div>
+    })}</div>
+  </section><section className="utility-card friends-list"><p className="eyebrow">YOUR PEOPLE · {friends.length}</p>
+    {requests.length > 0 && <div className="requests-block"><b>Friend requests</b>{requests.map((request) => <div className="member-row" key={request.id}><span className="avatar">{request.name.slice(0, 1).toUpperCase()}</span><div><b>{request.name}</b><small>Wants to connect</small></div><button className="secondary-btn" onClick={() => void respond(request.id, 'accepted')}><Check size={14} /> Accept</button><button className="icon-btn tiny" onClick={() => void respond(request.id, 'declined')} aria-label={`Decline ${request.name}'s request`}><X size={15} /></button></div>)}</div>}
+    {friends.length === 0 ? <div className="empty-friends"><Users size={20} /><span>Your friends will show up here.</span></div> : friends.map((friend) => <div className="friend-row" key={friend.id}><span className="avatar">{friend.name.slice(0, 1).toUpperCase()}</span><div><b>{friend.name}</b><small>Part of your little corner</small></div><button className="icon-btn tiny" onClick={() => void removeFriend(friend)} aria-label={`Remove ${friend.name}`}><X size={15} /></button></div>)}
+  </section></div>
+}
+
+type ChatMessage = { id: string; sender_id: string; receiver_id: string; body: string; media_path: string | null; created_at: string; read_at: string | null; mediaUrl?: string }
+const isChatMessage = (value: unknown): value is ChatMessage => {
+  if (!value || typeof value !== 'object') return false
+  const row = value as Record<string, unknown>
+  return typeof row.id === 'string'
+    && typeof row.sender_id === 'string'
+    && typeof row.receiver_id === 'string'
+    && typeof row.body === 'string'
+    && (typeof row.media_path === 'string' || row.media_path === null)
+    && typeof row.created_at === 'string'
+    && (typeof row.read_at === 'string' || row.read_at === null)
+}
+
+function MessagesPanel({ email, onSignIn, onNotice, onFriends }: { email: string | null; onSignIn: () => void; onNotice: (message: string) => void; onFriends: () => void }) {
+  const [currentUserId, setCurrentUserId] = useState('')
+  const [friends, setFriends] = useState<FriendProfile[]>([])
+  const [selectedFriend, setSelectedFriend] = useState<FriendProfile | null>(null)
+  const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [draft, setDraft] = useState('')
+  const [sending, setSending] = useState(false)
+  const [attachmentSelected, setAttachmentSelected] = useState(false)
+  const bottomRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!supabase || !email) return
+    let active = true
+    const loadMembers = async () => {
+      const { data: user, error: userError } = await supabase!.auth.getUser()
+      if (userError || !user.user) { onNotice(`Couldn't open your inbox: ${userError?.message ?? 'Please sign in again.'}`); return }
+      const { data, error } = await supabase!.from('friendships').select('friend_id,profiles!friendships_friend_id_fkey(display_name)').eq('user_id', user.user.id)
+      if (error) { onNotice(`Couldn't load your friends: ${error.message}`); return }
+      if (!active) return
+      const profiles = data.map((row) => ({ id: row.friend_id, name: row.profiles?.[0]?.display_name || 'A friend' }))
+      setCurrentUserId(user.user.id)
+      setFriends(profiles)
+      setSelectedFriend((current) => current && profiles.some((friend) => friend.id === current.id) ? current : profiles[0] ?? null)
+    }
+    void loadMembers()
+    return () => { active = false }
+  }, [email, onNotice])
+
+  const loadMessages = useCallback(async () => {
+    if (!supabase || !currentUserId || !selectedFriend) return
+    const { data, error } = await supabase.rpc('read_conversation', { other_user: selectedFriend.id, page_size: 200 })
+    if (error) { onNotice(`Couldn't load this conversation: ${error.message}`); return }
+    if (!Array.isArray(data)) { onNotice('The server returned an invalid conversation.'); return }
+    const rows = data.filter(isChatMessage)
+    if (rows.length !== data.length) { onNotice('The server returned an invalid message.'); return }
+    const withMedia = await Promise.all(rows.map(async (message) => {
+      if (!message.media_path) return message
+      const { data: signed, error: mediaError } = await supabase!.storage.from('moments').createSignedUrl(message.media_path, 3600)
+      if (mediaError) onNotice(`Couldn't open a message attachment: ${mediaError.message}`)
+      return { ...message, mediaUrl: signed?.signedUrl ? (message.media_path.match(/\.(mp4|quicktime)$/i) ? `video:${signed.signedUrl}` : signed.signedUrl) : undefined }
+    }))
+    setMessages(withMedia)
+    const unread = rows.filter((message) => message.receiver_id === currentUserId && !message.read_at).map((message) => message.id)
+    if (unread.length) {
+      const { error: readError } = await supabase.from('messages').update({ read_at: new Date().toISOString() }).in('id', unread)
+      if (readError) onNotice(`Couldn't mark messages as read: ${readError.message}`)
+    }
+  }, [currentUserId, onNotice, selectedFriend])
+
+  const selectedFriendId = selectedFriend?.id
+  useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect
+    void loadMessages()
+    if (!currentUserId || !selectedFriendId) return
+    const channel = supabase?.channel(`messages-${currentUserId}-${selectedFriendId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, () => { void loadMessages() })
+      .subscribe((status) => {
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') onNotice('Live chat updates are unavailable. Messages can still be refreshed by reopening this chat.')
+      })
+    return () => { if (channel) void supabase?.removeChannel(channel) }
+  }, [currentUserId, loadMessages, onNotice, selectedFriendId])
+  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }) }, [messages])
+
+  const sendMessage = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!supabase || !currentUserId || !selectedFriend) { onSignIn(); return }
+    const form = event.currentTarget
+    const file = (new FormData(form)).get('attachment')
+    if (!draft.trim() && (!(file instanceof File) || file.size === 0)) return
+    setSending(true)
+    let mediaPath: string | null = null
+    try {
+      if (file instanceof File && file.size > 0) {
+        if (file.size > 50 * 1024 * 1024) throw new Error('Choose an attachment smaller than 50 MB.')
+        if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/quicktime'].includes(file.type)) throw new Error('Choose a supported photo or video.')
+        const extension = file.type.split('/')[1] || 'bin'
+        mediaPath = `${currentUserId}/messages/${crypto.randomUUID()}.${extension}`
+        const { error: uploadError } = await supabase.storage.from('moments').upload(mediaPath, file, { contentType: file.type })
+        if (uploadError) throw uploadError
+      }
+      const { error } = await supabase.from('messages').insert({
+        sender_id: currentUserId, receiver_id: selectedFriend.id, body: draft.trim(), media_path: mediaPath,
+      })
+      if (error) {
+        if (mediaPath) await supabase.storage.from('moments').remove([mediaPath])
+        throw error
+      }
+      setDraft('')
+      setAttachmentSelected(false)
+      form.reset()
+      await loadMessages()
+    } catch (error) {
+      onNotice(`Couldn't send your message: ${error instanceof Error ? error.message : 'Something went wrong.'}`)
+    } finally { setSending(false) }
+  }
+
+  if (!supabase || !email) return <div className="utility-card message-empty"><span className="utility-icon"><MessageCircle size={21} /></span><p className="eyebrow">A QUIET LITTLE INBOX</p><h2>Good conversations start somewhere.</h2><p>Sign in to send private messages and photos to friends in your shared space.</p><button className="primary-btn" onClick={onSignIn}>Sign in to your private space</button></div>
+  if (!friends.length) return <div className="utility-card message-empty"><span className="utility-icon"><MessageCircle size={21} /></span><p className="eyebrow">A QUIET LITTLE INBOX</p><h2>Your conversations start with a friend.</h2><p>Add a friend to start a private chat with messages, photos, and videos.</p><button className="primary-btn" onClick={onFriends}><Users size={16} /> Find your people</button></div>
+
+  return <section className="chat-panel utility-card"><aside className="chat-people"><p className="eyebrow">YOUR PEOPLE</p>{friends.map((friend) => <button key={friend.id} className={`chat-person ${selectedFriend?.id === friend.id ? 'active' : ''}`} onClick={() => setSelectedFriend(friend)}><span className="avatar">{friend.name.slice(0, 1).toUpperCase()}</span><span>{friend.name}</span></button>)}</aside>
+    <div className="chat-room">{selectedFriend && <><header className="chat-header"><span className="avatar">{selectedFriend.name.slice(0, 1).toUpperCase()}</span><div><b>{selectedFriend.name}</b><small>Your private conversation</small></div></header>
+      <div className="chat-messages">{messages.length === 0 ? <div className="chat-placeholder"><MessageCircle size={19} /><span>A little hello can go a long way.</span></div> : messages.map((message) => <div className={`chat-bubble ${message.sender_id === currentUserId ? 'mine' : ''}`} key={message.id}>{message.mediaUrl && (message.mediaUrl.startsWith('video:') ? <video src={message.mediaUrl.slice(6)} controls playsInline /> : <img src={message.mediaUrl} alt="Shared in chat" />)}{message.body && <p>{message.body}</p>}<small>{new Date(message.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</small></div>)}<div ref={bottomRef} /></div>
+      <form className="chat-compose" onSubmit={(event) => void sendMessage(event)}><label className="chat-attach" aria-label="Attach a photo or video"><Plus size={18} /><input type="file" name="attachment" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime" onChange={(event) => setAttachmentSelected(Boolean(event.target.files?.length))} /></label><input value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={4000} placeholder={`Write to ${selectedFriend.name}…`} aria-label="Message" /><button className="primary-btn" disabled={sending || (!draft.trim() && !attachmentSelected)} aria-label="Send message"><Send size={16} /></button></form>
+    </>}</div>
+  </section>
+}
+
+function UtilityPanel({ view, email, onSignIn, onNotice, onInvite, onFriends }: { view: View; email: string | null; onSignIn: () => void; onNotice: (message: string) => void; onInvite: () => void; onFriends: () => void }) {
+  if (view === 'Friends') return <FriendsPanel email={email} onSignIn={onSignIn} onNotice={onNotice} onInvite={onInvite} />
+  if (view === 'Messages') return <MessagesPanel email={email} onSignIn={onSignIn} onNotice={onNotice} onFriends={onFriends} />
+  if (view === 'Profile') return <ProfilePanel email={email} onSignIn={onSignIn} onNotice={onNotice} />
+  return <div className="settings-list">{settingItems.map(({ title, detail, icon: Icon }) => {
+    return <button className="settings-row" key={title} onClick={() => title === 'Appearance' ? document.querySelector<HTMLButtonElement>('.theme-toggle')?.click() : onNotice(title === 'Your privacy' ? email ? 'Shared moments are visible to your accepted friends only.' : 'Your device-only preview is not published to anyone.' : 'Thanks for reaching out. Your private space is still being set up.')}><span className="utility-icon"><Icon size={18} /></span><span><b>{title}</b><small>{detail}</small></span><ChevronRight size={17} /></button>
+  })}</div>
+}
+
+function ProfilePanel({ email, onSignIn, onNotice }: { email: string | null; onSignIn: () => void; onNotice: (message: string) => void }) {
+  const [name, setName] = useState(email?.split('@')[0] ?? 'Your name here')
+  const [bio, setBio] = useState('')
+  const [stats, setStats] = useState({ photos: 0, albums: 0, friends: 0 })
+  const [editing, setEditing] = useState(false)
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    if (!supabase || !email) return
+    let active = true
+    const loadProfile = async () => {
+      const { data: user, error: userError } = await supabase!.auth.getUser()
+      if (userError || !user.user) { onNotice(`Couldn't load your profile: ${userError?.message ?? 'Please sign in again.'}`); return }
+      const [profile, photoCount, albumCount, friendCount] = await Promise.all([
+        supabase!.from('profiles').select('display_name,bio').eq('id', user.user.id).single(),
+        supabase!.from('posts').select('id', { count: 'exact', head: true }).eq('user_id', user.user.id),
+        supabase!.from('albums').select('id', { count: 'exact', head: true }).eq('owner_id', user.user.id),
+        supabase!.from('friendships').select('friend_id', { count: 'exact', head: true }).eq('user_id', user.user.id),
+      ])
+      const error = profile.error || photoCount.error || albumCount.error || friendCount.error
+      if (error) { onNotice(`Couldn't load profile details: ${error.message}`); return }
+      if (!active) return
+      setName(profile.data.display_name || email.split('@')[0])
+      setBio(profile.data.bio || '')
+      setStats({ photos: photoCount.count ?? 0, albums: albumCount.count ?? 0, friends: friendCount.count ?? 0 })
+    }
+    void loadProfile()
+    return () => { active = false }
+  }, [email, onNotice])
+
+  const saveProfile = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!supabase || !email) return
+    const form = new FormData(event.currentTarget)
+    const nextName = String(form.get('display_name') || '').trim()
+    const nextBio = String(form.get('bio') || '').trim()
+    if (!nextName) { onNotice('Add a name before saving your profile.'); return }
+    setSaving(true)
+    const { data: user, error: userError } = await supabase.auth.getUser()
+    if (userError || !user.user) { onNotice(`Couldn't save your profile: ${userError?.message ?? 'Please sign in again.'}`); setSaving(false); return }
+    const { error } = await supabase.from('profiles').update({ display_name: nextName, bio: nextBio }).eq('id', user.user.id)
+    setSaving(false)
+    if (error) { onNotice(`Couldn't save your profile: ${error.message}`); return }
+    setName(nextName)
+    setBio(nextBio)
+    setEditing(false)
+    onNotice('Your profile is up to date.')
+  }
+
+  return <>
+    <div className="profile-card utility-card"><div className="profile-cover"><span>✳</span></div><div className="profile-info"><span className="avatar avatar-user profile-avatar">{name.slice(0, 1).toUpperCase()}</span><h2>{name}</h2><p>{bio || email || 'A little about you, if you like.'}</p><button className="secondary-btn" onClick={email ? () => setEditing(true) : onSignIn}><UserRound size={15} /> {email ? 'Edit profile' : 'Sign in to edit'}</button><div className="profile-stats"><span><b>{stats.photos}</b> moments</span><span><b>{stats.albums}</b> albums</span><span><b>{stats.friends}</b> friends</span></div></div></div>
+    {editing && <Modal title="A little about you" onClose={() => setEditing(false)}><form className="auth-form" onSubmit={(event) => void saveProfile(event)}><label className="form-label">Display name<input name="display_name" maxLength={60} defaultValue={name} required /></label><label className="form-label">A little bio<textarea className="profile-bio-input" name="bio" maxLength={240} defaultValue={bio} placeholder="What should your friends know about you?" /></label><button className="primary-btn modal-submit" disabled={saving}>{saving ? 'Saving…' : 'Save profile'}</button></form></Modal>}
+  </>
+}
+
+export default App

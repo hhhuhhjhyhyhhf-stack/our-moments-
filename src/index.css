@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+:root {
+  font-family: "DM Sans", "Avenir Next", Avenir, sans-serif;
+  color: #2a0e00;
+  background: #FFE2C2;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-optical-sizing: auto;
+  font-weight: 400;
+  font-feature-settings: "ss01" on;
+  --ink: #2a0e00;
+  --brown: #5a1f00;
+  --burnt: #a63a00;
+  --orange: #ff6a00;
+  --peach: #ffb36b;
+  --cream: #ffe2c2;
+  --canvas: #FFE2C2;
+  --surface: #FFE2C2;
+  --surface-soft: color-mix(in srgb, #FFE2C2 82%, #FFB36B);
+  --surface-tint: color-mix(in srgb, #FFE2C2 58%, #FFB36B);
+  --line: color-mix(in srgb, #5A1F00 13%, #FFE2C2);
+  --muted: #5A1F00;
+  --subtle: #A63A00;
+  --shadow: 0 12px 38px rgba(90, 31, 0, .055);
+  --shadow-card: 0 5px 22px rgba(90, 31, 0, .055);
+  --neon-soft: rgba(255, 106, 0, .16);
+  --neon-strong: rgba(255, 106, 0, .3);
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #FFE2C2;
+  --brown: #ffb36b;
+  --burnt: #FFB36B;
+  --orange: #FF6A00;
+  --peach: #A63A00;
+  --cream: #5A1F00;
+  --canvas: #2A0E00;
+  --surface: #5A1F00;
+  --surface-soft: color-mix(in srgb, #5A1F00 82%, #A63A00);
+  --surface-tint: color-mix(in srgb, #5A1F00 62%, #A63A00);
+  --line: color-mix(in srgb, #FFE2C2 17%, #5A1F00);
+  --muted: #FFB36B;
+  --subtle: color-mix(in srgb, #FFE2C2 68%, #5A1F00);
+  --shadow: 0 12px 38px rgba(0, 0, 0, .18);
+  --shadow-card: 0 5px 22px rgba(0, 0, 0, .14);
+  --neon-soft: rgba(255, 106, 0, .25);
+  --neon-strong: rgba(255, 106, 0, .46);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 0; min-height: 100vh; background: var(--canvas); }
+button, input, select { font: inherit; }
+button { color: inherit; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; box-shadow: 0 0 0 5px var(--neon-soft); }
+::selection { color: var(--ink); background: rgba(255, 179, 107, .45); }
+#root { min-height: 100vh; }

@@ -1,0 +1,8 @@
+This application bundles:
+
+- @mediapipe/tasks-vision 1.2.3 WebAssembly runtime
+- MediaPipe BlazeFace short-range face detector model
+
+These components are distributed under the Apache License, Version 2.0.
+The model is loaded and run locally in the user's browser; images are not sent
+to MediaPipe or another face-detection service.
