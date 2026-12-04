@@ -9,12 +9,24 @@ export async function toBrowserCompatibleImage(file: File): Promise<File> {
   if (!isHeicFile(file)) return file
 
   try {
-    const heic2any = (await import('heic2any')).default
-    const converted = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.92 })
-    const jpeg = Array.isArray(converted) ? converted[0] : converted
-    if (!jpeg) throw new Error('The HEIC image converter returned no image.')
-    const filename = file.name.replace(/\.(heic|heif)$/i, '') || 'moment'
-    return new File([jpeg], `${filename}.jpg`, { type: 'image/jpeg', lastModified: file.lastModified })
+    let timeoutId: number | undefined
+    const timeout = new Promise<never>((_, reject) => {
+      timeoutId = window.setTimeout(() => reject(new Error('Conversion timed out after 60 seconds.')), 60_000)
+    })
+    try {
+      return await Promise.race([
+        (async () => {
+          const { heicTo } = await import('heic-to/csp')
+          const jpeg = await heicTo({ blob: file, type: 'image/jpeg', quality: 0.92 })
+          if (jpeg.size === 0) throw new Error('The HEIC image converter returned an empty image.')
+          const filename = file.name.replace(/\.(heic|heif)$/i, '') || 'moment'
+          return new File([jpeg], `${filename}.jpg`, { type: 'image/jpeg', lastModified: file.lastModified })
+        })(),
+        timeout,
+      ])
+    } finally {
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId)
+    }
   } catch (error) {
     throw new Error(`Couldn't convert this HEIC photo. Try exporting it as JPEG and upload again. ${error instanceof Error ? error.message : ''}`.trim())
   }

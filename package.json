@@ -13,8 +13,8 @@
   "dependencies": {
     "@mediapipe/tasks-vision": "^1.2.3",
     "@supabase/supabase-js": "^2.119.2",
-    "heic2any": "^0.0.4",
     "framer-motion": "^14.14.0",
+    "heic-to": "^1.6.7",
     "lucide-react": "^1.84.0",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",

@@ -39,7 +39,7 @@ For production, run `npm run build` and `npm start`. The Node server serves the 
 6. In the app, sign in and use **Invite a friend** to create a one-time invitation code. Registration requires that code and email confirmation.
 7. Add your local and deployed URLs to Supabase Auth's allowed redirect URLs.
 
-Photos are uploaded to the private `moments` storage bucket. HEIC/HEIF photos are converted to JPEG in the browser before upload so they work across browsers; the original HEIC file is not sent to storage. Signed-in friends can read each other's posts and media; only the owner can upload, edit, or delete their media. Friendship relationships are mutual and are created when a friend request is accepted. Invitation codes are stored as hashes. Memory notes and collections are private to the account that created them; RLS prevents friends from reading those tables.
+Photos are uploaded to the private `moments` storage bucket. HEIC/HEIF photos are converted to JPEG in the browser before upload so they work across browsers; the conversion has a 60-second limit and the original HEIC file is not sent to storage. Signed-in friends can read each other's posts and media; only the owner can upload, edit, or delete their media. Friendship relationships are mutual and are created when a friend request is accepted. Invitation codes are stored as hashes. Memory notes and collections are private to the account that created them; RLS prevents friends from reading those tables.
 
 ## Optional face tagging
 
