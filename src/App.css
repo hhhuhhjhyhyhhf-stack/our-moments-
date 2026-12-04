@@ -309,6 +309,7 @@
 .chat-bubble { align-self: flex-start; max-width: min(82%, 350px); padding: 9px 11px; border: 1px solid var(--line); border-radius: 11px 11px 11px 3px; background: var(--surface-soft); }
 .chat-bubble.mine { align-self: flex-end; border-color: color-mix(in srgb, var(--peach), transparent 62%); border-radius: 11px 11px 3px 11px; background: var(--surface-tint); }
 .chat-bubble p { margin: 0 0 3px; overflow-wrap: anywhere; font-size: 10px; line-height: 1.5; }.chat-bubble small { display: block; color: var(--muted); font-size: 7px; text-align: right; }
+.chat-message-actions { display: flex; justify-content: flex-end; gap: 3px; margin-top: 4px; }.chat-message-actions .icon-btn { width: 23px; height: 23px; color: var(--muted); }.chat-message-actions .icon-btn:hover { color: var(--burnt); }
 .chat-bubble img,.chat-bubble video { display: block; max-width: 100%; max-height: 230px; margin-bottom: 5px; border-radius: 6px; object-fit: contain; }
 .chat-compose { display: flex; align-items: center; gap: 8px; margin: 0 13px 13px; padding: 6px; border: 1px solid var(--line); border-radius: 9px; }
 .chat-compose>input { flex: 1; min-width: 0; height: 30px; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 9px; }

@@ -2,8 +2,8 @@ import { AnimatePresence, motion } from 'framer-motion'
 import {
   ArrowDown, ArrowLeft, ArrowRight, Bell, Bookmark, CalendarDays, Check,
   ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Compass, FileText, FolderPlus,
-  Gamepad2, Heart, Image, Images, LogOut, MapPin, Menu, MessageCircle, Plus, Search, Shuffle,
-  Send, Settings, Shield, Sparkles, Sun, Moon, Upload, UserRound, Users,
+  Gamepad2, Heart, Image, Images, LogOut, MapPin, Menu, MessageCircle, Pencil, Plus, Search, Shuffle,
+  Send, Settings, Shield, Sparkles, Sun, Moon, Trash2, Upload, UserRound, Users,
   X, ZoomIn,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -1171,7 +1171,7 @@ function FriendsPanel({ email, onlineMembers, onSignIn, onNotice, onInvite }: { 
   </section></div>
 }
 
-type ChatMessage = { id: string; sender_id: string; receiver_id: string; body: string; media_path: string | null; created_at: string; read_at: string | null; mediaUrl?: string }
+type ChatMessage = { id: string; sender_id: string; receiver_id: string; body: string; media_path: string | null; created_at: string; updated_at: string; read_at: string | null; mediaUrl?: string }
 const isChatMessage = (value: unknown): value is ChatMessage => {
   if (!value || typeof value !== 'object') return false
   const row = value as Record<string, unknown>
@@ -1181,6 +1181,7 @@ const isChatMessage = (value: unknown): value is ChatMessage => {
     && typeof row.body === 'string'
     && (typeof row.media_path === 'string' || row.media_path === null)
     && typeof row.created_at === 'string'
+    && typeof row.updated_at === 'string'
     && (typeof row.read_at === 'string' || row.read_at === null)
 }
 
@@ -1191,7 +1192,10 @@ function MessagesPanel({ email, onlineMembers, onSignIn, onNotice, onFriends }: 
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
+  const [editingMessageId, setEditingMessageId] = useState<string | null>(null)
+  const [deletingMessageId, setDeletingMessageId] = useState<string | null>(null)
   const [attachmentSelected, setAttachmentSelected] = useState(false)
+  const attachmentInputRef = useRef<HTMLInputElement>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
   const onlineMemberIds = new Set(onlineMembers.map((member) => member.id))
 
@@ -1252,6 +1256,25 @@ function MessagesPanel({ email, onlineMembers, onSignIn, onNotice, onFriends }: 
     event.preventDefault()
     if (!supabase || !currentUserId || !selectedFriend) { onSignIn(); return }
     const form = event.currentTarget
+    if (editingMessageId) {
+      const body = draft.trim()
+      if (!body) return
+      setSending(true)
+      try {
+        const { data, error } = await supabase.from('messages').update({ body })
+          .eq('id', editingMessageId).eq('sender_id', currentUserId).select('id').maybeSingle()
+        if (error) throw error
+        if (!data) throw new Error('This message is no longer available to edit.')
+        setEditingMessageId(null)
+        setDraft('')
+        setAttachmentSelected(false)
+        form.reset()
+        await loadMessages()
+      } catch (error) {
+        onNotice(`Couldn't edit your message: ${error instanceof Error ? error.message : 'Something went wrong.'}`)
+      } finally { setSending(false) }
+      return
+    }
     const file = (new FormData(form)).get('attachment')
     if (!draft.trim() && (!(file instanceof File) || file.size === 0)) return
     setSending(true)
@@ -1281,13 +1304,42 @@ function MessagesPanel({ email, onlineMembers, onSignIn, onNotice, onFriends }: 
     } finally { setSending(false) }
   }
 
+  const deleteMessage = async (message: ChatMessage) => {
+    if (!supabase || message.sender_id !== currentUserId || !window.confirm('Delete this message for everyone in the conversation?')) return
+    setDeletingMessageId(message.id)
+    try {
+      const { data, error } = await supabase.from('messages').delete()
+        .eq('id', message.id).eq('sender_id', currentUserId).select('id').maybeSingle()
+      if (error) throw error
+      if (!data) throw new Error('This message is no longer available to delete.')
+      if (editingMessageId === message.id) {
+        setEditingMessageId(null)
+        setDraft('')
+      }
+      if (message.media_path) {
+        const { error: mediaError } = await supabase.storage.from('moments').remove([message.media_path])
+        if (mediaError) onNotice(`Message deleted, but its attachment couldn't be removed: ${mediaError.message}`)
+      }
+      await loadMessages()
+    } catch (error) {
+      onNotice(`Couldn't delete your message: ${error instanceof Error ? error.message : 'Something went wrong.'}`)
+    } finally { setDeletingMessageId(null) }
+  }
+
+  const editMessage = (message: ChatMessage) => {
+    setEditingMessageId(message.id)
+    setDraft(message.body)
+    setAttachmentSelected(false)
+    if (attachmentInputRef.current) attachmentInputRef.current.value = ''
+  }
+
   if (!supabase || !email) return <div className="utility-card message-empty"><span className="utility-icon"><MessageCircle size={21} /></span><p className="eyebrow">A QUIET LITTLE INBOX</p><h2>Good conversations start somewhere.</h2><p>Sign in to send private messages and photos to friends in your shared space.</p><button className="primary-btn" onClick={onSignIn}>Sign in to your private space</button></div>
   if (!friends.length) return <div className="utility-card message-empty"><span className="utility-icon"><MessageCircle size={21} /></span><p className="eyebrow">A QUIET LITTLE INBOX</p><h2>Your conversations start with a friend.</h2><p>Add a friend to start a private chat with messages, photos, and videos.</p><button className="primary-btn" onClick={onFriends}><Users size={16} /> Find your people</button></div>
 
-  return <section className="chat-panel utility-card"><aside className="chat-people"><p className="eyebrow">YOUR PEOPLE</p>{friends.map((friend) => <button key={friend.id} className={`chat-person ${selectedFriend?.id === friend.id ? 'active' : ''}`} onClick={() => setSelectedFriend(friend)}><span className="avatar">{friend.name.slice(0, 1).toUpperCase()}</span><span className="name-with-presence">{friend.name}{onlineMemberIds.has(friend.id) && <span className="online-dot" role="img" aria-label="Online" />}</span></button>)}</aside>
+  return <section className="chat-panel utility-card"><aside className="chat-people"><p className="eyebrow">YOUR PEOPLE</p>{friends.map((friend) => <button key={friend.id} className={`chat-person ${selectedFriend?.id === friend.id ? 'active' : ''}`} onClick={() => { setSelectedFriend(friend); setEditingMessageId(null); setDraft(''); setAttachmentSelected(false); if (attachmentInputRef.current) attachmentInputRef.current.value = '' }}><span className="avatar">{friend.name.slice(0, 1).toUpperCase()}</span><span className="name-with-presence">{friend.name}{onlineMemberIds.has(friend.id) && <span className="online-dot" role="img" aria-label="Online" />}</span></button>)}</aside>
     <div className="chat-room">{selectedFriend && <><header className="chat-header"><span className="avatar">{selectedFriend.name.slice(0, 1).toUpperCase()}</span><div><b>{selectedFriend.name}</b><small>Your private conversation</small></div></header>
-      <div className="chat-messages">{messages.length === 0 ? <div className="chat-placeholder"><MessageCircle size={19} /><span>A little hello can go a long way.</span></div> : messages.map((message) => <div className={`chat-bubble ${message.sender_id === currentUserId ? 'mine' : ''}`} key={message.id}>{message.mediaUrl && (message.mediaUrl.startsWith('video:') ? <video src={message.mediaUrl.slice(6)} controls playsInline /> : <img src={message.mediaUrl} alt="Shared in chat" />)}{message.body && <p>{message.body}</p>}<small>{new Date(message.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</small></div>)}<div ref={bottomRef} /></div>
-      <form className="chat-compose" onSubmit={(event) => void sendMessage(event)}><label className="chat-attach" aria-label="Attach a photo or video"><Plus size={18} /><input type="file" name="attachment" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime" onChange={(event) => setAttachmentSelected(Boolean(event.target.files?.length))} /></label><input value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={4000} placeholder={`Write to ${selectedFriend.name}…`} aria-label="Message" /><button className="primary-btn" disabled={sending || (!draft.trim() && !attachmentSelected)} aria-label="Send message"><Send size={16} /></button></form>
+      <div className="chat-messages">{messages.length === 0 ? <div className="chat-placeholder"><MessageCircle size={19} /><span>A little hello can go a long way.</span></div> : messages.map((message) => <div className={`chat-bubble ${message.sender_id === currentUserId ? 'mine' : ''}`} key={message.id}>{message.mediaUrl && (message.mediaUrl.startsWith('video:') ? <video src={message.mediaUrl.slice(6)} controls playsInline /> : <img src={message.mediaUrl} alt="Shared in chat" />)}{message.body && <p>{message.body}</p>}<small>{new Date(message.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}{message.updated_at !== message.created_at && ' · edited'}</small>{message.sender_id === currentUserId && <div className="chat-message-actions">{message.body.trim() && <button className="icon-btn tiny" onClick={() => editMessage(message)} aria-label="Edit message" title="Edit message" disabled={Boolean(deletingMessageId)}><Pencil size={13} /></button>}<button className="icon-btn tiny" onClick={() => void deleteMessage(message)} aria-label="Delete message" title="Delete message" disabled={deletingMessageId === message.id}><Trash2 size={13} /></button></div>}</div>)}<div ref={bottomRef} /></div>
+      <form className="chat-compose" onSubmit={(event) => void sendMessage(event)}>{editingMessageId ? <button type="button" className="icon-btn tiny" onClick={() => { setEditingMessageId(null); setDraft(''); setAttachmentSelected(false); if (attachmentInputRef.current) attachmentInputRef.current.value = '' }} aria-label="Cancel editing"><X size={15} /></button> : <label className="chat-attach" aria-label="Attach a photo or video"><Plus size={18} /><input ref={attachmentInputRef} type="file" name="attachment" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime" onChange={(event) => setAttachmentSelected(Boolean(event.target.files?.length))} /></label>}<input value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={4000} placeholder={editingMessageId ? 'Edit your message…' : `Write to ${selectedFriend.name}…`} aria-label={editingMessageId ? 'Edit message' : 'Message'} /><button className="primary-btn" disabled={sending || (!draft.trim() && !attachmentSelected)} aria-label={editingMessageId ? 'Save message' : 'Send message'}>{editingMessageId ? <Check size={16} /> : <Send size={16} />}</button></form>
     </>}</div>
   </section>
 }
