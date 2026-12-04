@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
+    "test": "node --test tests",
     "start": "node server.cjs"
   },
   "dependencies": {

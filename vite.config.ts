@@ -57,6 +57,10 @@ export default defineConfig(({ mode }) => {
           target: 'http://127.0.0.1:3000',
           ws: true,
         },
+        '/dominion': {
+          target: 'http://127.0.0.1:3000',
+          ws: true,
+        },
       },
     },
     build: { sourcemap: false },

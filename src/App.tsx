@@ -53,6 +53,7 @@ const views: { name: View; icon: typeof Image }[] = [
 ]
 const gameLibrary: { id: string; name: string; category: string; description: string; icon: typeof Gamepad2 }[] = [
   { id: 'laabati', name: 'لعبتي', category: 'MULTIPLAYER TEAM QUIZ', description: 'Challenge your friends to guess the most popular answers. Create a room and let every player join from their phone.', icon: Gamepad2 },
+  { id: 'dominion', name: 'DOMINION — THE QUIZ ARENA', category: 'STRATEGY TRIVIA · TERRITORY CONTROL', description: 'Win live trivia duels, claim neighboring territories, and take over the floor with friends or AI rivals.', icon: Compass },
 ]
 const settingItems: { title: string; detail: string; icon: typeof Shield }[] = [
   { title: 'Your privacy', detail: 'Only invited people can see your shared space.', icon: Shield },
@@ -132,6 +133,12 @@ function App() {
   const [isDark, setIsDark] = useState(() => localStorage.getItem('our-moments-theme') === 'dark')
   const [menuOpen, setMenuOpen] = useState(false)
   const [gameOpen, setGameOpen] = useState(false)
+  const [selectedGameId, setSelectedGameId] = useState('laabati')
+  const [dominionInviteCode, setDominionInviteCode] = useState('')
+  const openGame = (id: string) => {
+    setSelectedGameId(id)
+    setGameOpen(true)
+  }
   const [uploadOpen, setUploadOpen] = useState(false)
   const [selectedUploadFile, setSelectedUploadFile] = useState<File | null>(null)
   const [preparedUploadFile, setPreparedUploadFile] = useState<File | null>(null)
@@ -159,6 +166,7 @@ function App() {
   const [newCollectionTitle, setNewCollectionTitle] = useState('')
   const [collectionSaving, setCollectionSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const dominionIframeRef = useRef<HTMLIFrameElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
   const uploadPreparationId = useRef(0)
   const mediaToRestore = useRef(posts.filter((post) => post.image?.startsWith('indexeddb:') || post.image?.startsWith('video:indexeddb:')))
@@ -212,6 +220,53 @@ function App() {
     })
     return () => { active = false; subscription.unsubscribe() }
   }, [])
+
+  useEffect(() => {
+    const handleDominionAuthRequest = async (event: MessageEvent<unknown>) => {
+      const frameWindow = dominionIframeRef.current?.contentWindow
+      if (event.origin !== window.location.origin || !frameWindow || event.source !== frameWindow) return
+      if (!event.data || typeof event.data !== 'object') return
+      const request = event.data as { type?: unknown; requestId?: unknown }
+      if (request.type !== 'dominion:auth-request' || typeof request.requestId !== 'string') return
+
+      if (!supabase) {
+        frameWindow.postMessage({ type: 'dominion:auth-response', requestId: request.requestId, error: 'Sign in to Our Moments to play online.' }, event.origin)
+        return
+      }
+      try {
+        const { data, error } = await supabase.auth.getSession()
+        if (error) throw error
+        const accessToken = data.session?.access_token
+        if (!accessToken) {
+          frameWindow.postMessage({ type: 'dominion:auth-response', requestId: request.requestId, error: 'Sign in to Our Moments to play online.' }, event.origin)
+          return
+        }
+        frameWindow.postMessage({ type: 'dominion:auth-response', requestId: request.requestId, accessToken }, event.origin)
+      } catch {
+        frameWindow.postMessage({ type: 'dominion:auth-response', requestId: request.requestId, error: 'Your Our Moments session could not be checked. Please sign in again.' }, event.origin)
+      }
+    }
+    window.addEventListener('message', handleDominionAuthRequest)
+    return () => window.removeEventListener('message', handleDominionAuthRequest)
+  }, [])
+
+  useEffect(() => {
+    if (!hasSession) return
+    const params = new URLSearchParams(window.location.search)
+    const inviteCode = params.get('dominionRoom')
+    if (!inviteCode) return
+    params.delete('dominionRoom')
+    const remainingQuery = params.toString()
+    window.history.replaceState(null, '', `${window.location.pathname}${remainingQuery ? `?${remainingQuery}` : ''}${window.location.hash}`)
+    if (!/^[a-f0-9]{16}$/i.test(inviteCode)) {
+      // oxlint-disable-next-line react/set-state-in-effect
+      setNotice('That DOMINION invite link is invalid.')
+      return
+    }
+    setDominionInviteCode(inviteCode.toUpperCase())
+    setSelectedGameId('dominion')
+    setGameOpen(true)
+  }, [hasSession])
 
   useEffect(() => {
     if (!supabase || !hasSession) return
@@ -923,7 +978,7 @@ function App() {
           {activeView === 'Home' && <section className="game-promo">
             <span className="game-promo-icon"><Gamepad2 size={21} /></span>
             <div className="game-promo-copy"><p className="eyebrow">A LITTLE FRIENDLY COMPETITION</p><h2>Game night, together.</h2><p>Bring your friends into a lively team quiz, with a room for everyone to join.</p></div>
-            <button className="primary-btn game-promo-button" onClick={() => setGameOpen(true)}>Play with friends <ArrowRight size={15} /></button>
+            <button className="primary-btn game-promo-button" onClick={() => openGame('laabati')}>Play with friends <ArrowRight size={15} /></button>
           </section>}
 
           {activeView === 'Home' && <section className="memory-strip">
@@ -953,7 +1008,7 @@ function App() {
           {activeView === 'Games' && <section className="games-hub">
             <div className="games-library-heading"><div><p className="eyebrow">YOUR GAME LIBRARY</p><h2>Pick a game to play.</h2></div><span>{gameLibrary.length} {gameLibrary.length === 1 ? 'GAME' : 'GAMES'}</span></div>
             <div className="games-library">
-              {gameLibrary.map(({ id, name, category, description, icon: Icon }) => <button key={id} className="game-library-card" onClick={() => setGameOpen(true)}>
+              {gameLibrary.map(({ id, name, category, description, icon: Icon }) => <button key={id} className="game-library-card" onClick={() => openGame(id)}>
                 <span className="game-card-art"><span className="game-card-icon"><Icon size={34} strokeWidth={1.7} /></span><span className="game-card-spark game-card-spark-one">✦</span><span className="game-card-spark game-card-spark-two">✧</span><span className="game-card-play-label">READY TO PLAY</span></span>
                 <span className="game-card-details"><span className="game-card-category">{category}</span><b>{name}</b><span className="game-card-description">{description}</span><span className="game-card-action">Play with friends <ArrowRight size={15} /></span></span>
               </button>)}
@@ -1043,7 +1098,7 @@ function App() {
           <p className="privacy-note"><Shield size={14} /> Shared only with your private space.</p>
           <button className="primary-btn modal-submit" disabled={uploading || preparingUpload || !preparedUploadFile}>{uploading ? 'Saving your moment…' : preparingUpload ? 'Preparing your photo…' : <><Plus size={16} /> Share this moment</>}</button>
         </form></Modal>}
-        {gameOpen && <Modal onClose={() => setGameOpen(false)} title="لعبتي — تحدي الإجابات" wide fullScreen><iframe className="game-iframe" src="/game/" title="لعبتي، لعبة استطلاع جماعية" allow="clipboard-write" /></Modal>}
+        {gameOpen && <Modal onClose={() => { setGameOpen(false); setDominionInviteCode('') }} title={selectedGameId === 'dominion' ? 'DOMINION — THE QUIZ ARENA' : 'لعبتي — تحدي الإجابات'} wide fullScreen><iframe ref={selectedGameId === 'dominion' ? dominionIframeRef : undefined} className="game-iframe" src={selectedGameId === 'dominion' ? `/dominion/${dominionInviteCode ? `?room=${encodeURIComponent(dominionInviteCode)}` : ''}` : '/game/'} title={selectedGameId === 'dominion' ? 'Dominion, the quiz arena' : 'لعبتي، لعبة استطلاع جماعية'} allow="clipboard-write" /></Modal>}
         {authOpen && <AuthModal initialMode={passwordRecovery ? 'update' : 'signin'} onClose={() => { setAuthOpen(false); setPasswordRecovery(false) }} onNotice={setNotice} />}
         {viewer && <PhotoViewer post={viewer} posts={viewerPosts} onClose={() => setViewer(null)} onNext={(post) => setViewer(post)} onLike={() => void toggleLike(viewer)} onComment={() => setCommentsFor(viewer)} />}
         {commentsFor && <CommentsModal post={commentsFor} onClose={() => setCommentsFor(null)} onNotice={setNotice} />}

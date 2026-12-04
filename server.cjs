@@ -5,9 +5,20 @@ const os = require("node:os");
 const { randomInt, randomUUID } = require("node:crypto");
 const WebSocket = require("ws");
 const QRCode = require("qrcode");
+const localEnvFile = path.join(__dirname, ".env.local");
+if (fs.existsSync(localEnvFile)) {
+  if (typeof process.loadEnvFile !== "function") {
+    throw new Error("Loading .env.local requires Node.js 20.12 or newer.");
+  }
+  process.loadEnvFile(localEnvFile);
+}
+const { attachDominionServer } = require("./server/dominion-server.cjs");
+const { PLAYER_COUNTS } = require("./server/dominion-engine.cjs");
+const { categories: DOMINION_CATEGORIES } = require("./server/dominion-questions.cjs");
 
 const PORT = Number(process.env.PORT) || 3000;
 const GAME_PUBLIC_DIR = path.join(__dirname, "public", "game");
+const DOMINION_PUBLIC_DIR = path.join(__dirname, "public", "dominion");
 const APP_DIST_DIR = path.join(__dirname, "dist");
 const MIME_TYPES = {
   ".css": "text/css; charset=utf-8",
@@ -1169,9 +1180,11 @@ const server = http.createServer((request, response) => {
   const requestUrl = new URL(request.url, `http://${request.headers.host}`);
   const pathname = requestUrl.pathname;
   const isGamePath = pathname === "/game" || pathname.startsWith("/game/");
-  const frameAncestors = isGamePath ? "'self'" : "'none'";
+  const isDominionPath = pathname === "/dominion" || pathname.startsWith("/dominion/");
+  const isEmbeddedGamePath = isGamePath || isDominionPath;
+  const frameAncestors = isEmbeddedGamePath ? "'self'" : "'none'";
   response.setHeader("X-Content-Type-Options", "nosniff");
-  response.setHeader("X-Frame-Options", isGamePath ? "SAMEORIGIN" : "DENY");
+  response.setHeader("X-Frame-Options", isEmbeddedGamePath ? "SAMEORIGIN" : "DENY");
   response.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
   response.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
   response.setHeader(
@@ -1185,6 +1198,21 @@ const server = http.createServer((request, response) => {
   if (request.method === "GET" && pathname === "/healthz") {
     response.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" });
     response.end("ok");
+    return;
+  }
+
+  if (request.method === "GET" && pathname === "/dominion/api/config") {
+    const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+    const supabaseAnonKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
+    response.writeHead(200, {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+    });
+    response.end(JSON.stringify({
+      categories: DOMINION_CATEGORIES,
+      playerCounts: PLAYER_COUNTS,
+      onlineEnabled: Boolean(supabaseUrl && supabaseAnonKey),
+    }));
     return;
   }
 
@@ -1259,16 +1287,19 @@ const server = http.createServer((request, response) => {
     return;
   }
 
-  if (isGamePath) {
-    const requestedFile = pathname === "/game" || pathname === "/game/"
+  if (isGamePath || isDominionPath) {
+    const publicDirectory = isDominionPath ? DOMINION_PUBLIC_DIR : GAME_PUBLIC_DIR;
+    const basePath = isDominionPath ? "/dominion/" : "/game/";
+    const requestedFile = pathname === "/game" || pathname === "/game/" ||
+      pathname === "/dominion" || pathname === "/dominion/"
       ? "index.html"
-      : pathname.slice("/game/".length);
+      : pathname.slice(basePath.length);
     if (!["index.html", "app.js", "style.css"].includes(requestedFile)) {
       response.writeHead(404);
       response.end("Not found");
       return;
     }
-    const filePath = path.join(GAME_PUBLIC_DIR, requestedFile);
+    const filePath = path.join(publicDirectory, requestedFile);
     fs.readFile(filePath, (error, content) => {
       if (error) {
         response.writeHead(500);
@@ -1338,7 +1369,7 @@ const server = http.createServer((request, response) => {
   });
 });
 
-const webSocketServer = new WebSocket.Server({ server, path: "/game/ws", maxPayload: 8192 });
+const webSocketServer = new WebSocket.Server({ noServer: true, maxPayload: 8192 });
 webSocketServer.on("connection", (socket) => {
   socket.on("message", (raw) => handleMessage(socket, raw));
   socket.on("close", () => {
@@ -1361,6 +1392,29 @@ webSocketServer.on("connection", (socket) => {
   });
   socket.on("error", (error) => {
     console.error("WebSocket error:", error.message);
+  });
+});
+
+const dominionWebSocketServer = attachDominionServer();
+server.on("upgrade", (request, socket, head) => {
+  let pathname;
+  try {
+    pathname = new URL(request.url, `http://${request.headers.host || "localhost"}`).pathname;
+  } catch {
+    socket.destroy();
+    return;
+  }
+  const target = pathname === "/game/ws"
+    ? webSocketServer
+    : pathname === "/dominion/ws"
+      ? dominionWebSocketServer
+      : null;
+  if (!target) {
+    socket.destroy();
+    return;
+  }
+  target.handleUpgrade(request, socket, head, (client) => {
+    target.emit("connection", client, request);
   });
 });
 

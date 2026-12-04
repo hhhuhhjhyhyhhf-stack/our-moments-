@@ -1,0 +1,273 @@
+const assert = require("node:assert/strict")
+const http = require("node:http")
+const { after, before, test } = require("node:test")
+const WebSocket = require("ws")
+const { attachDominionServer } = require("../server/dominion-server.cjs")
+
+let server
+let supabaseServer
+let address
+let supabaseAddress
+const clients = []
+const previousSupabaseUrl = process.env.VITE_SUPABASE_URL
+const previousSupabaseAnonKey = process.env.VITE_SUPABASE_ANON_KEY
+const HOST_ID = "10000000-0000-4000-8000-000000000001"
+const GUEST_ID = "20000000-0000-4000-8000-000000000002"
+const STRANGER_ID = "30000000-0000-4000-8000-000000000003"
+const HOST_TOKEN = "host-access-token-for-tests"
+const GUEST_TOKEN = "guest-access-token-for-tests"
+const STRANGER_TOKEN = "stranger-access-token-for-tests"
+
+function makeClient() {
+  const socket = new WebSocket(`ws://127.0.0.1:${address.port}/dominion/ws`)
+  const client = { socket, messages: [], waiters: [] }
+  socket.on("message", (raw) => {
+    let message
+    try {
+      message = JSON.parse(raw.toString())
+    } catch {
+      return
+    }
+    const waiterIndex = client.waiters.findIndex((waiter) => waiter.predicate(message))
+    if (waiterIndex >= 0) {
+      const [waiter] = client.waiters.splice(waiterIndex, 1)
+      clearTimeout(waiter.timer)
+      waiter.resolve(message)
+    } else {
+      client.messages.push(message)
+    }
+  })
+  clients.push(client)
+  return client
+}
+
+function waitFor(client, predicate, timeout = 4000) {
+  const index = client.messages.findIndex(predicate)
+  if (index >= 0) return Promise.resolve(client.messages.splice(index, 1)[0])
+  return new Promise((resolve, reject) => {
+    const waiter = {
+      predicate,
+      resolve,
+      reject,
+      timer: setTimeout(() => {
+        client.waiters = client.waiters.filter((item) => item !== waiter)
+        reject(new Error("Timed out waiting for the Dominion server."))
+      }, timeout),
+    }
+    client.waiters.push(waiter)
+  })
+}
+
+function send(client, payload) {
+  if (client.socket.readyState !== WebSocket.OPEN) throw new Error("WebSocket is not open.")
+  client.socket.send(JSON.stringify(payload))
+}
+
+before(async () => {
+  supabaseServer = http.createServer((request, response) => {
+    const token = request.headers.authorization?.replace(/^Bearer /, "")
+    const users = new Map([
+      [HOST_TOKEN, HOST_ID],
+      [GUEST_TOKEN, GUEST_ID],
+      [STRANGER_TOKEN, STRANGER_ID],
+    ])
+    if (request.url === "/auth/v1/user") {
+      const id = users.get(token)
+      response.writeHead(id ? 200 : 401, { "Content-Type": "application/json" })
+      response.end(JSON.stringify(id ? { id, user_metadata: {} } : { message: "Invalid token" }))
+      return
+    }
+    if (request.url.startsWith("/rest/v1/friendships")) {
+      const friendships = token === GUEST_TOKEN
+        ? [
+          { user_id: HOST_ID, friend_id: GUEST_ID },
+          { user_id: GUEST_ID, friend_id: HOST_ID },
+        ]
+        : []
+      response.writeHead(200, { "Content-Type": "application/json" })
+      response.end(JSON.stringify(friendships))
+      return
+    }
+    response.writeHead(404)
+    response.end()
+  })
+  await new Promise((resolve) => supabaseServer.listen(0, "127.0.0.1", resolve))
+  supabaseAddress = supabaseServer.address()
+  process.env.VITE_SUPABASE_URL = `http://127.0.0.1:${supabaseAddress.port}`
+  process.env.VITE_SUPABASE_ANON_KEY = "test-public-key"
+
+  server = http.createServer()
+  const webSocketServer = attachDominionServer()
+  server.on("upgrade", (request, socket, head) => {
+    if (new URL(request.url, `http://${request.headers.host}`).pathname !== "/dominion/ws") {
+      socket.destroy()
+      return
+    }
+    webSocketServer.handleUpgrade(request, socket, head, (client) => {
+      webSocketServer.emit("connection", client, request)
+    })
+  })
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve))
+  address = server.address()
+})
+
+after(async () => {
+  for (const client of clients) {
+    if (client.socket.readyState === WebSocket.OPEN || client.socket.readyState === WebSocket.CONNECTING) {
+      client.socket.close()
+    }
+  }
+  await new Promise((resolve) => server.close(resolve))
+  await new Promise((resolve) => supabaseServer.close(resolve))
+  if (previousSupabaseUrl === undefined) delete process.env.VITE_SUPABASE_URL
+  else process.env.VITE_SUPABASE_URL = previousSupabaseUrl
+  if (previousSupabaseAnonKey === undefined) delete process.env.VITE_SUPABASE_ANON_KEY
+  else process.env.VITE_SUPABASE_ANON_KEY = previousSupabaseAnonKey
+})
+
+test("private rooms require the invite code and start a server-owned match", async () => {
+  const host = makeClient()
+  await new Promise((resolve, reject) => {
+    host.socket.once("open", resolve)
+    host.socket.once("error", reject)
+  })
+  send(host, {
+    type: "create",
+    mode: "online",
+    name: "Host",
+    category: "Geography",
+    playerCount: 8,
+    accessToken: "invalid-access-token-for-tests",
+  })
+  const invalidSession = await waitFor(host, (message) => message.type === "error")
+  assert.match(invalidSession.message, /Sign in to Our Moments again/)
+
+  send(host, {
+    type: "create",
+    mode: "online",
+    name: "Host",
+    category: "Geography",
+    playerCount: 8,
+    accessToken: HOST_TOKEN,
+  })
+  const created = await waitFor(host, (message) => message.type === "lobby")
+  assert.match(created.code, /^[A-F0-9]{16}$/)
+  assert.equal(created.members.length, 1)
+  assert.equal(created.members[0].id, HOST_ID)
+
+  const stranger = makeClient()
+  await new Promise((resolve, reject) => {
+    stranger.socket.once("open", resolve)
+    stranger.socket.once("error", reject)
+  })
+  send(stranger, {
+    type: "join",
+    code: "0000000000000000",
+    name: "Stranger",
+    category: "Science",
+    accessToken: STRANGER_TOKEN,
+  })
+  const rejected = await waitFor(stranger, (message) => message.type === "error")
+  assert.match(rejected.message, /not accepting players/)
+
+  send(stranger, {
+    type: "join",
+    code: created.code,
+    name: "Stranger",
+    category: "Science",
+    accessToken: STRANGER_TOKEN,
+  })
+  const nonFriend = await waitFor(stranger, (message) => message.type === "error")
+  assert.match(nonFriend.message, /accepted friends/)
+
+  const guest = makeClient()
+  await new Promise((resolve, reject) => {
+    guest.socket.once("open", resolve)
+    guest.socket.once("error", reject)
+  })
+  send(guest, {
+    type: "join",
+    code: created.code,
+    name: "Guest",
+    category: "Science",
+    accessToken: GUEST_TOKEN,
+  })
+  const joined = await waitFor(guest, (message) => message.type === "lobby")
+  assert.equal(joined.members.length, 2)
+  assert.ok(joined.members.some((member) => member.id === GUEST_ID))
+
+  send(guest, { type: "start" })
+  const deniedStart = await waitFor(guest, (message) => message.type === "error")
+  assert.match(deniedStart.message, /Only the host/)
+
+  send(host, { type: "start" })
+  const state = await waitFor(host, (message) => message.type === "state")
+  assert.equal(state.state.cells.filter(Boolean).length, 8)
+  assert.equal(state.state.players.filter((player) => player.kind === "human").length, 2)
+  assert.equal(state.state.players.filter((player) => player.kind === "ai").length, 6)
+  assert.equal("correctAnswer" in (state.state.duel?.question || {}), false)
+  const guestState = await waitFor(guest, (message) => message.type === "state")
+  assert.equal(guestState.state.players.length, 8)
+})
+
+test("local pass-and-play starts with named players and fills remaining territories with AI", async () => {
+  const host = makeClient()
+  await new Promise((resolve, reject) => {
+    host.socket.once("open", resolve)
+    host.socket.once("error", reject)
+  })
+  send(host, {
+    type: "create",
+    mode: "local",
+    name: "Player One",
+    category: "Geography",
+    localPlayerNames: ["Player Two"],
+    playerCount: 8,
+    aiDifficulty: "hard",
+  })
+  const match = await waitFor(host, (message) => message.type === "state")
+  assert.equal(match.state.mode, "local")
+  assert.equal(match.state.players.filter((player) => player.kind === "human").length, 2)
+  assert.equal(match.state.players.find((player) => player.name === "Player Two").kind, "human")
+  const aiPlayers = match.state.players.filter((player) => player.kind === "ai")
+  assert.equal(aiPlayers.length, 6)
+  assert.ok(aiPlayers.every((player) => player.difficulty === "hard"))
+})
+
+test("rejects duplicated local names and multiple rooms on a single socket", async () => {
+  const host = makeClient()
+  await new Promise((resolve, reject) => {
+    host.socket.once("open", resolve)
+    host.socket.once("error", reject)
+  })
+  send(host, {
+    type: "create",
+    mode: "local",
+    name: "Same Name",
+    category: "Geography",
+    localPlayerNames: ["Same Name"],
+    playerCount: 8,
+  })
+  const duplicate = await waitFor(host, (message) => message.type === "error")
+  assert.match(duplicate.message, /unique display name/)
+
+  send(host, {
+    type: "create",
+    mode: "online",
+    name: "Host",
+    category: "Geography",
+    playerCount: 8,
+    accessToken: HOST_TOKEN,
+  })
+  await waitFor(host, (message) => message.type === "lobby")
+  send(host, {
+    type: "create",
+    mode: "online",
+    name: "Second Room",
+    category: "Science",
+    playerCount: 8,
+    accessToken: HOST_TOKEN,
+  })
+  const duplicateRoom = await waitFor(host, (message) => message.type === "error")
+  assert.match(duplicateRoom.message, /Leave your current room/)
+})

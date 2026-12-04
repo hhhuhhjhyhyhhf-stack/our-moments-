@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#2A0E00">
+    <meta name="description" content="A private strategy trivia arena for your circle.">
+    <title>DOMINION — THE QUIZ ARENA</title>
+    <link rel="stylesheet" href="/dominion/style.css">
+  </head>
+  <body>
+    <div class="ambient ambient-one"></div>
+    <div class="ambient ambient-two"></div>
+    <main class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="/dominion/" aria-label="Dominion home">
+          <span class="brand-mark">D</span>
+          <span><b>DOMINION</b><small>THE QUIZ ARENA</small></span>
+        </a>
+        <div class="connection"><i id="connection-dot"></i><span id="connection-label">Connecting to arena…</span></div>
+      </header>
+
+      <section id="setup-view" class="view setup-view">
+        <div class="intro">
+          <span class="eyebrow"><span class="eyebrow-dot"></span> THINK FAST. CLAIM THE FLOOR.</span>
+          <h1>Every answer<br>takes <em>ground.</em></h1>
+          <p>Win live trivia duels, capture neighboring territories, and be the last player standing.</p>
+          <div class="feature-pills"><span>01 · CHOOSE A RIVAL</span><span>02 · ANSWER IN TIME</span><span>03 · CLAIM THEIR FLOOR</span></div>
+          <div class="arena-art" aria-hidden="true">
+            <div class="orbit orbit-a"></div><div class="orbit orbit-b"></div>
+            <div class="floating-tile tile-a">GEO</div><div class="floating-tile tile-b">SCI</div>
+            <div class="floating-tile tile-c">ART</div><div class="arena-core"><span>✦</span></div>
+          </div>
+        </div>
+
+        <div class="setup-card">
+          <div class="setup-card-heading">
+            <div><p class="eyebrow">YOUR NEXT MATCH</p><h2>Choose your arena.</h2></div>
+            <span class="live-pill"><i></i> LIVE</span>
+          </div>
+          <div class="mode-tabs" role="tablist" aria-label="Game mode">
+            <button type="button" class="mode-tab active" data-mode="solo" role="tab" aria-selected="true">Solo vs AI</button>
+            <button type="button" class="mode-tab" data-mode="local" role="tab" aria-selected="false">Pass &amp; play</button>
+            <button type="button" class="mode-tab" data-mode="online" role="tab" aria-selected="false">Private room</button>
+          </div>
+          <form id="create-form" class="setup-form">
+            <label class="field-label">Your display name<input id="display-name" maxlength="40" autocomplete="nickname" placeholder="How should rivals know you?" required></label>
+            <div id="local-names-field" class="field-label hidden">Other local players <textarea id="local-player-names" rows="2" placeholder="One name per line"></textarea><small>At least one other name is needed for pass &amp; play.</small></div>
+            <div class="field-pair">
+              <label class="field-label">Your category<select id="category-select" required></select></label>
+              <label class="field-label">Floor size<select id="floor-size"></select></label>
+            </div>
+            <label class="field-label">AI difficulty<select id="ai-difficulty"><option value="easy">Easy · fewer correct answers</option><option value="medium" selected>Medium · balanced rivals</option><option value="hard">Hard · sharp rivals</option><option value="expert">Expert · top challenge</option></select></label>
+            <div class="form-footer"><span>AI opponents fill any open seats.</span><button class="primary-button" type="submit">Build my floor <span>↗</span></button></div>
+          </form>
+          <div id="join-panel" class="join-panel hidden">
+            <div class="join-divider"><span>OR JOIN A FRIEND</span></div>
+            <form id="join-form" class="join-form">
+              <label class="field-label">Room code<input id="room-code-input" maxlength="16" autocomplete="off" placeholder="16-character invite code"></label>
+              <button type="submit" class="secondary-button">Join room</button>
+            </form>
+          </div>
+          <p id="setup-error" class="inline-error" role="alert"></p>
+          <p class="privacy-note"><span>◈</span> Rooms are private by invite code. No public matchmaking.</p>
+        </div>
+      </section>
+
+      <section id="lobby-view" class="view lobby-view hidden">
+        <div class="lobby-heading">
+          <div><p class="eyebrow">PRIVATE ROOM · WAITING FOR YOUR CIRCLE</p><h1>Gather your <em>rivals.</em></h1></div>
+          <button id="leave-lobby" class="ghost-button" type="button">Leave room</button>
+        </div>
+        <div class="room-code-card">
+          <div><span class="eyebrow">SHARE THIS INVITE CODE</span><strong id="room-code"></strong><small>Friends can join from the Dominion game card.</small></div>
+          <button id="copy-invite" class="secondary-button" type="button">Copy invite link</button>
+        </div>
+        <div class="lobby-grid">
+          <div class="panel-card">
+            <div class="panel-heading"><h2>Players in the room</h2><span id="lobby-count"></span></div>
+            <div id="lobby-players" class="lobby-players"></div>
+          </div>
+          <aside class="panel-card start-panel">
+            <span class="start-emblem">✦</span><h2>Set the floor in motion.</h2>
+            <p>Every open seat becomes an AI rival when the host starts the match.</p>
+            <button id="start-match" class="primary-button" type="button">Start the match <span>↗</span></button>
+            <p id="lobby-error" class="inline-error" role="alert"></p>
+          </aside>
+        </div>
+      </section>
+
+      <section id="game-view" class="view game-view hidden">
+        <header class="match-heading">
+          <div><p class="eyebrow" id="match-status">THE FLOOR IS LIVE</p><h1 id="match-title">Claim your <em>territory.</em></h1></div>
+          <div class="match-actions"><span id="match-room-code" class="room-chip"></span><button id="leave-match" class="ghost-button" type="button">Exit match</button></div>
+        </header>
+        <div class="game-layout">
+          <section class="floor-panel panel-card">
+            <div class="panel-heading floor-heading"><div><span class="eyebrow">LIVE TERRITORY MAP</span><h2 id="territory-count"></h2></div><span class="turn-badge" id="turn-badge">YOUR TURN</span></div>
+            <div id="floor-grid" class="floor-grid" aria-label="Territory map"></div>
+            <div id="floor-hint" class="floor-hint"></div>
+            <div id="player-list" class="player-list"></div>
+          </section>
+          <aside class="duel-panel panel-card">
+            <div class="duel-panel-heading"><span class="duel-icon">✦</span><div><span class="eyebrow" id="duel-kicker">NEXT MOVE</span><h2 id="duel-title">Choose a rival.</h2></div></div>
+            <div id="duel-content" class="duel-content"></div>
+            <div class="arena-note"><span>◈</span><p>Questions stay hidden until the duel begins. Answering correctly passes the next question to your opponent.</p></div>
+          </aside>
+        </div>
+      </section>
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    </main>
+    <script src="/dominion/app.js" defer></script>
+  </body>
+</html>
