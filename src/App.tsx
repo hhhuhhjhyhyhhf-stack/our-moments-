@@ -33,6 +33,16 @@ type Post = {
 }
 type MemoryCollection = { id: string; title: string; postIds: string[] }
 type OnlineMember = { id: string; name: string }
+type NotificationItem = {
+  id: string
+  kind: 'friend_request' | 'like' | 'comment'
+  actorName: string
+  postId: string | null
+  postCaption: string | null
+  commentExcerpt: string | null
+  createdAt: string
+  readAt: string | null
+}
 
 const views: { name: View; icon: typeof Image }[] = [
   { name: 'Home', icon: Images }, { name: 'Explore', icon: Compass },
@@ -119,6 +129,9 @@ function App() {
   const [sessionEmail, setSessionEmail] = useState<string | null>(null)
   const [hasSession, setHasSession] = useState(false)
   const [onlineMembers, setOnlineMembers] = useState<OnlineMember[]>([])
+  const [notifications, setNotifications] = useState<NotificationItem[]>([])
+  const [notificationsOpen, setNotificationsOpen] = useState(false)
+  const [notificationsLoading, setNotificationsLoading] = useState(false)
   const [authLoading, setAuthLoading] = useState(Boolean(supabase))
   const [passwordRecovery, setPasswordRecovery] = useState(false)
   const [commentsFor, setCommentsFor] = useState<Post | null>(null)
@@ -136,6 +149,7 @@ function App() {
   const todayLabel = todayDate.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }).toUpperCase()
 
   const cloudReady = Boolean(supabase)
+  const unreadNotificationCount = notifications.filter((item) => !item.readAt).length
   useEffect(() => {
     document.documentElement.dataset.theme = isDark ? 'dark' : 'light'
     localStorage.setItem('our-moments-theme', isDark ? 'dark' : 'light')
@@ -149,7 +163,12 @@ function App() {
       receivedAuthEvent = true
       setHasSession(Boolean(session?.user))
       setSessionEmail(session?.user.email ?? null)
-      if (!session?.user) setOnlineMembers([])
+      if (!session?.user) {
+        setOnlineMembers([])
+        setNotifications([])
+        setNotificationsOpen(false)
+        setNotificationsLoading(false)
+      }
       setAuthLoading(false)
       if (event === 'PASSWORD_RECOVERY') {
         setPasswordRecovery(true)
@@ -249,6 +268,91 @@ function App() {
     return () => {
       active = false
       removeChannel?.()
+    }
+  }, [hasSession])
+
+  useEffect(() => {
+    if (!supabase || !hasSession) return
+
+    const client = supabase
+    let active = true
+    let channel: ReturnType<typeof client.channel> | undefined
+
+    const loadNotifications = async (recipientId: string) => {
+      const { data, error } = await client.from('notifications')
+        .select('id,actor_id,kind,post_id,comment_excerpt,created_at,read_at')
+        .eq('recipient_id', recipientId)
+        .order('created_at', { ascending: false })
+        .limit(50)
+      if (!active) return
+      if (error) {
+        setNotice(`Couldn't load notifications. Apply the notifications migration: ${error.message}`)
+        return
+      }
+
+      const actorIds = [...new Set(data.map((item) => item.actor_id))]
+      const postIds = [...new Set(data.flatMap((item) => item.post_id ? [item.post_id] : []))]
+      const [profilesResult, postsResult] = await Promise.all([
+        actorIds.length ? client.from('profiles').select('id,display_name').in('id', actorIds) : Promise.resolve({ data: [], error: null }),
+        postIds.length ? client.from('posts').select('id,caption').in('id', postIds) : Promise.resolve({ data: [], error: null }),
+      ])
+      if (!active) return
+      if (profilesResult.error) {
+        setNotice(`Couldn't load notification names: ${profilesResult.error.message}`)
+        return
+      }
+      if (postsResult.error) {
+        setNotice(`Couldn't load notification photos: ${postsResult.error.message}`)
+        return
+      }
+      const actorNames = new Map(profilesResult.data.map((profile) => [profile.id, profile.display_name.trim() || 'A friend']))
+      const captions = new Map(postsResult.data.map((post) => [post.id, post.caption.trim() || 'a photo']))
+      setNotifications(data.map((item) => ({
+        id: item.id,
+        kind: item.kind,
+        actorName: actorNames.get(item.actor_id) ?? 'A friend',
+        postId: item.post_id,
+        postCaption: item.post_id ? captions.get(item.post_id) ?? 'a photo' : null,
+        commentExcerpt: item.comment_excerpt,
+        createdAt: item.created_at,
+        readAt: item.read_at,
+      })))
+    }
+
+    const startNotifications = async () => {
+      setNotificationsLoading(true)
+      const { data: userData, error: userError } = await client.auth.getUser()
+      if (!active) return
+      if (userError || !userData.user) {
+        setNotice(`Couldn't open notifications: ${userError?.message ?? 'Please sign in again.'}`)
+        setNotificationsLoading(false)
+        return
+      }
+      const recipientId = userData.user.id
+      channel = client.channel(`notifications-${recipientId}`)
+        .on('postgres_changes', {
+          event: '*',
+          schema: 'public',
+          table: 'notifications',
+          filter: `recipient_id=eq.${recipientId}`,
+        }, () => { void loadNotifications(recipientId) })
+        .subscribe((status) => {
+          if (active && (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT')) {
+            setNotice('Live notifications are unavailable. Apply the notifications migration and refresh.')
+          }
+        })
+      await loadNotifications(recipientId)
+      if (active) setNotificationsLoading(false)
+    }
+
+    void startNotifications().catch((error: unknown) => {
+      if (!active) return
+      setNotificationsLoading(false)
+      setNotice(`Couldn't open notifications: ${error instanceof Error ? error.message : 'Please try again.'}`)
+    })
+    return () => {
+      active = false
+      if (channel) void client.removeChannel(channel)
     }
   }, [hasSession])
 
@@ -611,6 +715,39 @@ function App() {
   }
 
   const selectView = (view: View) => { setActiveView(view); setSelectedAlbum('All moments'); setMenuOpen(false) }
+  const openNotification = async (item: NotificationItem) => {
+    if (!supabase) return
+    if (!item.readAt) {
+      const { data: userData, error: userError } = await supabase.auth.getUser()
+      if (userError || !userData.user) {
+        setNotice(`Couldn't mark this notification as read: ${userError?.message ?? 'Please sign in again.'}`)
+        return
+      }
+      const readAt = new Date().toISOString()
+      const { error } = await supabase.from('notifications').update({ read_at: readAt })
+        .eq('id', item.id).eq('recipient_id', userData.user.id)
+      if (error) {
+        setNotice(`Couldn't mark this notification as read: ${error.message}`)
+        return
+      }
+      setNotifications((current) => current.map((notification) => notification.id === item.id ? { ...notification, readAt } : notification))
+    }
+
+    setNotificationsOpen(false)
+    if (item.kind === 'friend_request') {
+      selectView('Friends')
+      return
+    }
+    const post = posts.find((candidate) => candidate.id === item.postId)
+    if (!post) {
+      selectView('My Gallery')
+      setNotice('That photo is no longer available.')
+      return
+    }
+    selectView('My Gallery')
+    if (item.kind === 'comment') setCommentsFor(post)
+    else openViewer(post, [post])
+  }
   const updateUploadFile = (file: File | null) => {
     setSelectedUploadFile(file)
     setFaceTags([])
@@ -687,9 +824,27 @@ function App() {
           <div className="top-actions">
             <label className="search-field"><Search size={16} /><input ref={searchRef} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find a memory..." aria-label="Search memories" /><kbd>Ctrl K</kbd></label>
             <button className="icon-btn theme-toggle" onClick={() => setIsDark(!isDark)} aria-label={`Switch to ${isDark ? 'light' : 'dark'} mode`}>{isDark ? <Sun size={18} /> : <Moon size={18} />}</button>
-            <button className="icon-btn notification-btn" aria-label="Notifications" onClick={() => setNotice('You’re all caught up. Good things are happening quietly.')}>
-              <Bell size={18} /><i />
-            </button>
+            <div className="notification-menu">
+              <button className="icon-btn notification-btn" aria-label={`Notifications${unreadNotificationCount ? `, ${unreadNotificationCount} unread` : ''}`} aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen((open) => !open)}>
+                <Bell size={18} />
+                {unreadNotificationCount > 0 && <span className="notification-count">{unreadNotificationCount}</span>}
+              </button>
+              {notificationsOpen && <section className="notification-panel" aria-label="Notifications">
+                <header><div><b>Notifications</b><small>Your latest activity</small></div><button className="icon-btn tiny" onClick={() => setNotificationsOpen(false)} aria-label="Close notifications"><X size={15} /></button></header>
+                <div className="notification-list">
+                  {notificationsLoading ? <p className="notification-empty">Loading your notifications…</p> : notifications.length === 0 ? <p className="notification-empty">You’re all caught up. Good things are happening quietly.</p> : notifications.map((item) => <button key={item.id} className={`notification-item ${item.readAt ? '' : 'unread'}`} onClick={() => void openNotification(item)}>
+                    <span className="notification-avatar">{item.actorName.slice(0, 1).toUpperCase()}</span>
+                    <span className="notification-copy">
+                      <b>{item.actorName}{item.kind === 'friend_request' ? ' sent you a friend request' : item.kind === 'like' ? ' liked your photo' : ' commented on your photo'}</b>
+                      {item.kind !== 'friend_request' && <small>{item.postCaption}</small>}
+                      {item.kind === 'comment' && item.commentExcerpt && <small className="notification-excerpt">“{item.commentExcerpt}”</small>}
+                      <time>{new Date(item.createdAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</time>
+                    </span>
+                    {!item.readAt && <i aria-label="Unread" />}
+                  </button>)}
+                </div>
+              </section>}
+            </div>
             <button className="top-avatar" onClick={() => selectView('Profile')} aria-label="Open profile">Y</button>
           </div>
         </header>
