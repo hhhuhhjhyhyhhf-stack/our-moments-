@@ -52,8 +52,8 @@ const views: { name: View; icon: typeof Image }[] = [
   { name: 'Messages', icon: MessageCircle },
 ]
 const gameLibrary: { id: string; name: string; category: string; description: string; icon: typeof Gamepad2 }[] = [
-  { id: 'laabati', name: 'لعبتي', category: 'MULTIPLAYER TEAM QUIZ', description: 'Challenge your friends to guess the most popular answers. Create a room and let every player join from their phone.', icon: Gamepad2 },
   { id: 'dominion', name: 'DOMINION — THE QUIZ ARENA', category: 'STRATEGY TRIVIA · TERRITORY CONTROL', description: 'Win live trivia duels, claim neighboring territories, and take over the floor with friends or AI rivals.', icon: Compass },
+  { id: 'laabati', name: 'لعبتي', category: 'MULTIPLAYER TEAM QUIZ', description: 'Challenge your friends to guess the most popular answers. Create a room and let every player join from their phone.', icon: Gamepad2 },
 ]
 const settingItems: { title: string; detail: string; icon: typeof Shield }[] = [
   { title: 'Your privacy', detail: 'Only invited people can see your shared space.', icon: Shield },
@@ -1009,7 +1009,7 @@ function App() {
             <div className="games-library-heading"><div><p className="eyebrow">YOUR GAME LIBRARY</p><h2>Pick a game to play.</h2></div><span>{gameLibrary.length} {gameLibrary.length === 1 ? 'GAME' : 'GAMES'}</span></div>
             <div className="games-library">
               {gameLibrary.map(({ id, name, category, description, icon: Icon }) => <button key={id} className="game-library-card" onClick={() => openGame(id)}>
-                <span className="game-card-art"><span className="game-card-icon"><Icon size={34} strokeWidth={1.7} /></span><span className="game-card-spark game-card-spark-one">✦</span><span className="game-card-spark game-card-spark-two">✧</span><span className="game-card-play-label">READY TO PLAY</span></span>
+                <span className="game-card-art"><span className="game-card-icon"><Icon size={34} strokeWidth={1.7} /></span><span className="game-card-spark game-card-spark-one">✦</span><span className="game-card-spark game-card-spark-two">✧</span><span className={`game-card-play-label${id === 'dominion' ? ' game-card-new-label' : ''}`}>{id === 'dominion' ? 'NEW GAME' : 'READY TO PLAY'}</span></span>
                 <span className="game-card-details"><span className="game-card-category">{category}</span><b>{name}</b><span className="game-card-description">{description}</span><span className="game-card-action">Play with friends <ArrowRight size={15} /></span></span>
               </button>)}
             </div>
