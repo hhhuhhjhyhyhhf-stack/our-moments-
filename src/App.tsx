@@ -590,7 +590,9 @@ function App() {
           <div className="sidebar-user">
             <div className="avatar avatar-user">Y</div>
             <div className="user-copy"><b>{sessionEmail ? sessionEmail.split('@')[0] : 'Your little corner'}</b><small>{cloudReady ? (sessionEmail ? 'Private member' : 'Sign in to sync') : 'Private preview'}</small></div>
-            <button className="icon-btn tiny" onClick={cloudReady ? signOut : () => setAuthOpen(true)} aria-label={cloudReady ? 'Sign out' : 'Sign in'}>{cloudReady && sessionEmail ? <LogOut size={15} /> : <ChevronDown size={16} />}</button>
+            {cloudReady && sessionEmail
+              ? <button className="sidebar-signout" type="button" onClick={() => void signOut()} aria-label="Sign out"><LogOut size={15} /><span>Sign out</span></button>
+              : <button className="icon-btn tiny" type="button" onClick={() => setAuthOpen(true)} aria-label="Sign in"><ChevronDown size={16} /></button>}
           </div>
         </div>
       </aside>

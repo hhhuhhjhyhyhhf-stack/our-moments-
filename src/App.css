@@ -29,6 +29,11 @@
 .invite-card p { margin: 5px 0 10px; color: var(--muted); font-size: 10px; line-height: 1.5; }
 .invite-card button, .text-link, .hero-link { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; color: var(--burnt); font-size: 10px; font-weight: 650; cursor: pointer; }
 .sidebar-user { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 14px 3px 0; border-top: 1px solid var(--line); }
+.sidebar-signout { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 6px; min-height: 30px; padding: 0 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--muted); font-size: 9px; font-weight: 650; cursor: pointer; transition: .2s; }
+.sidebar-signout:hover { border-color: color-mix(in srgb, var(--orange), transparent 55%); background: var(--surface-soft); color: var(--burnt); }
+.sidebar-signout svg { flex: 0 0 auto; }
+@media (max-width: 850px) { .sidebar-user .avatar { display: none; }.sidebar-signout { width: 32px; min-height: 32px; padding: 0; }.sidebar-signout span { display: none; } }
+@media (max-width: 600px) { .sidebar .sidebar-user .avatar { display: grid; }.sidebar .sidebar-user .sidebar-signout { width: auto; padding: 0 9px; }.sidebar .sidebar-user .sidebar-signout span { display: inline; } }
 .avatar { flex: 0 0 auto; display: grid; width: 30px; height: 30px; place-items: center; border: 1px solid color-mix(in srgb, #FFE2C2, transparent 45%); border-radius: 50%; background: #FFB36B; color: #2A0E00; font-size: 11px; font-weight: 650; }
 .avatar-user { background: linear-gradient(145deg, #FFE2C2, #FFB36B); color: #2A0E00; }
 .avatar-m { background: #FFB36B; color: #5A1F00; }.avatar-peach { background: #FFE2C2; color: #5A1F00; }.avatar-green { background: #A63A00; color: #FFE2C2; }.avatar-rose { background: #FF6A00; color: #2A0E00; }.avatar-yellow { background: #FFB36B; color: #2A0E00; }
