@@ -9,6 +9,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import type { FaceBox } from './lib/faceDetection'
+import { isHeicFile, toBrowserCompatibleImage } from './lib/imageFormat'
 import { supabase } from './lib/supabase'
 import { getMedia, saveMedia } from './lib/localMedia'
 import './App.css'
@@ -120,6 +121,8 @@ function App() {
   const [gameOpen, setGameOpen] = useState(false)
   const [uploadOpen, setUploadOpen] = useState(false)
   const [selectedUploadFile, setSelectedUploadFile] = useState<File | null>(null)
+  const [preparedUploadFile, setPreparedUploadFile] = useState<File | null>(null)
+  const [preparingUpload, setPreparingUpload] = useState(false)
   const [uploadMemoryDate, setUploadMemoryDate] = useState(() => localDateValue(new Date()))
   const [faceTags, setFaceTags] = useState<string[]>([])
   const [authOpen, setAuthOpen] = useState(false)
@@ -144,6 +147,7 @@ function App() {
   const [collectionSaving, setCollectionSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
   const searchRef = useRef<HTMLInputElement>(null)
+  const uploadPreparationId = useRef(0)
   const mediaToRestore = useRef(posts.filter((post) => post.image?.startsWith('indexeddb:') || post.image?.startsWith('video:indexeddb:')))
   const [todayDate] = useState(() => new Date())
   const todayLabel = todayDate.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }).toUpperCase()
@@ -644,11 +648,13 @@ function App() {
     event.preventDefault()
     const form = event.currentTarget
     const data = new FormData(form)
-    const file = data.get('photo')
-    if (!(file instanceof File) || file.size === 0) { setNotice('Choose a photo or video before sharing.'); return }
-    if (file.size > 50 * 1024 * 1024) { setNotice('Choose a file smaller than 50 MB.'); return }
+    const sourceFile = data.get('photo')
+    if (!(sourceFile instanceof File) || sourceFile.size === 0) { setNotice('Choose a photo or video before sharing.'); return }
+    if (preparingUpload || !preparedUploadFile) { setNotice('Wait for your photo to finish preparing, then try again.'); return }
+    const file = preparedUploadFile
+    if (sourceFile.size > 50 * 1024 * 1024 || file.size > 50 * 1024 * 1024) { setNotice('Choose a file smaller than 50 MB.'); return }
     if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/quicktime'].includes(file.type)) {
-      setNotice('Choose a JPEG, PNG, WebP, GIF, MP4, or QuickTime video.')
+      setNotice('Choose a HEIC, JPEG, PNG, WebP, GIF, MP4, or QuickTime video.')
       return
     }
     const takenAtValue = String(data.get('taken_at') || '')
@@ -749,9 +755,22 @@ function App() {
     else openViewer(post, [post])
   }
   const updateUploadFile = (file: File | null) => {
+    const requestId = ++uploadPreparationId.current
     setSelectedUploadFile(file)
+    setPreparedUploadFile(null)
+    setPreparingUpload(Boolean(file))
     setFaceTags([])
     setUploadMemoryDate(file ? localDateValue(new Date(file.lastModified)) : localDateValue(new Date()))
+    if (!file) return
+    void toBrowserCompatibleImage(file).then((prepared) => {
+      if (requestId !== uploadPreparationId.current) return
+      setPreparedUploadFile(prepared)
+      setPreparingUpload(false)
+    }).catch((error: unknown) => {
+      if (requestId !== uploadPreparationId.current) return
+      setPreparingUpload(false)
+      setNotice(error instanceof Error ? error.message : 'Could not prepare this photo.')
+    })
   }
   const openUpload = () => { updateUploadFile(null); setUploadOpen(true) }
   const closeUpload = () => { setUploadOpen(false); updateUploadFile(null) }
@@ -998,13 +1017,13 @@ function App() {
               input.files = transfer.files
               updateUploadFile(file)
             }
-          }}><Upload size={23} /><b>{selectedUploadFile?.name ?? 'Choose a photo or video'}</b><span>Click or drop · JPEG, PNG, WebP, GIF, MP4 · up to 50 MB</span><input name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime" onChange={(event) => updateUploadFile(event.currentTarget.files?.[0] ?? null)} required /></label>
-          <FaceTaggingControls key={selectedUploadFile ? `${selectedUploadFile.name}:${selectedUploadFile.size}:${selectedUploadFile.lastModified}` : 'none'} file={selectedUploadFile?.type.startsWith('image/') ? selectedUploadFile : null} onPeopleChange={setFaceTags} />
+          }}><Upload size={23} /><b>{selectedUploadFile?.name ?? 'Choose a photo or video'}</b><span>{preparingUpload ? 'Preparing your photo…' : selectedUploadFile && isHeicFile(selectedUploadFile) ? 'HEIC photo ready as JPEG · up to 50 MB' : 'Click or drop · HEIC, JPEG, PNG, WebP, GIF, MP4 · up to 50 MB'}</span><input name="photo" type="file" accept=".heic,.heif,image/heic,image/heif,image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime" onChange={(event) => updateUploadFile(event.currentTarget.files?.[0] ?? null)} required /></label>
+          <FaceTaggingControls key={preparedUploadFile ? `${preparedUploadFile.name}:${preparedUploadFile.size}:${preparedUploadFile.lastModified}` : 'none'} file={preparedUploadFile?.type.startsWith('image/') ? preparedUploadFile : null} onPeopleChange={setFaceTags} />
           <label className="form-label">A little caption<input name="caption" placeholder="What should we remember?" maxLength={140} /></label>
           <label className="form-label">Memory date<input name="taken_at" type="date" value={uploadMemoryDate} onChange={(event) => setUploadMemoryDate(event.currentTarget.value)} /></label>
           <div className="form-pair"><label className="form-label">Album<select name="album"><option>Little escapes</option><option>Around the table</option><option>Good nights</option></select></label><label className="form-label">Where?<input name="location" placeholder="Add a place" maxLength={80} /></label></div>
           <p className="privacy-note"><Shield size={14} /> Shared only with your private space.</p>
-          <button className="primary-btn modal-submit" disabled={uploading}>{uploading ? 'Saving your moment…' : <><Plus size={16} /> Share this moment</>}</button>
+          <button className="primary-btn modal-submit" disabled={uploading || preparingUpload || !preparedUploadFile}>{uploading ? 'Saving your moment…' : preparingUpload ? 'Preparing your photo…' : <><Plus size={16} /> Share this moment</>}</button>
         </form></Modal>}
         {gameOpen && <Modal onClose={() => setGameOpen(false)} title="لعبتي — تحدي الإجابات" wide fullScreen><iframe className="game-iframe" src="/game/" title="لعبتي، لعبة استطلاع جماعية" allow="clipboard-write" /></Modal>}
         {authOpen && <AuthModal initialMode={passwordRecovery ? 'update' : 'signin'} onClose={() => { setAuthOpen(false); setPasswordRecovery(false) }} onNotice={setNotice} />}
@@ -1430,13 +1449,15 @@ function MessagesPanel({ email, onlineMembers, onSignIn, onNotice, onFriends }: 
       } finally { setSending(false) }
       return
     }
-    const file = (new FormData(form)).get('attachment')
-    if (!draft.trim() && (!(file instanceof File) || file.size === 0)) return
+    const sourceFile = (new FormData(form)).get('attachment')
+    if (!draft.trim() && (!(sourceFile instanceof File) || sourceFile.size === 0)) return
     setSending(true)
     let mediaPath: string | null = null
     try {
-      if (file instanceof File && file.size > 0) {
-        if (file.size > 50 * 1024 * 1024) throw new Error('Choose an attachment smaller than 50 MB.')
+      if (sourceFile instanceof File && sourceFile.size > 0) {
+        if (sourceFile.size > 50 * 1024 * 1024) throw new Error('Choose an attachment smaller than 50 MB.')
+        const file = await toBrowserCompatibleImage(sourceFile)
+        if (file.size > 50 * 1024 * 1024) throw new Error('Choose a photo or video that is smaller than 50 MB after conversion.')
         if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/quicktime'].includes(file.type)) throw new Error('Choose a supported photo or video.')
         const extension = file.type.split('/')[1] || 'bin'
         mediaPath = `${currentUserId}/messages/${crypto.randomUUID()}.${extension}`
@@ -1494,7 +1515,7 @@ function MessagesPanel({ email, onlineMembers, onSignIn, onNotice, onFriends }: 
   return <section className="chat-panel utility-card"><aside className="chat-people"><p className="eyebrow">YOUR PEOPLE</p>{friends.map((friend) => <button key={friend.id} className={`chat-person ${selectedFriend?.id === friend.id ? 'active' : ''}`} onClick={() => { setSelectedFriend(friend); setEditingMessageId(null); setDraft(''); setAttachmentSelected(false); if (attachmentInputRef.current) attachmentInputRef.current.value = '' }}><span className="avatar">{friend.name.slice(0, 1).toUpperCase()}</span><span className="name-with-presence">{friend.name}{onlineMemberIds.has(friend.id) && <span className="online-dot" role="img" aria-label="Online" />}</span></button>)}</aside>
     <div className="chat-room">{selectedFriend && <><header className="chat-header"><span className="avatar">{selectedFriend.name.slice(0, 1).toUpperCase()}</span><div><b>{selectedFriend.name}</b><small>Your private conversation</small></div></header>
       <div className="chat-messages">{messages.length === 0 ? <div className="chat-placeholder"><MessageCircle size={19} /><span>A little hello can go a long way.</span></div> : messages.map((message) => <div className={`chat-bubble ${message.sender_id === currentUserId ? 'mine' : ''}`} key={message.id}>{message.mediaUrl && (message.mediaUrl.startsWith('video:') ? <video src={message.mediaUrl.slice(6)} controls playsInline /> : <img src={message.mediaUrl} alt="Shared in chat" />)}{message.body && <p>{message.body}</p>}<small>{new Date(message.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}{message.updated_at !== message.created_at && ' · edited'}</small>{message.sender_id === currentUserId && <div className="chat-message-actions">{message.body.trim() && <button className="icon-btn tiny" onClick={() => editMessage(message)} aria-label="Edit message" title="Edit message" disabled={Boolean(deletingMessageId)}><Pencil size={13} /></button>}<button className="icon-btn tiny" onClick={() => void deleteMessage(message)} aria-label="Delete message" title="Delete message" disabled={deletingMessageId === message.id}><Trash2 size={13} /></button></div>}</div>)}<div ref={bottomRef} /></div>
-      <form className="chat-compose" onSubmit={(event) => void sendMessage(event)}>{editingMessageId ? <button type="button" className="icon-btn tiny" onClick={() => { setEditingMessageId(null); setDraft(''); setAttachmentSelected(false); if (attachmentInputRef.current) attachmentInputRef.current.value = '' }} aria-label="Cancel editing"><X size={15} /></button> : <label className="chat-attach" aria-label="Attach a photo or video"><Plus size={18} /><input ref={attachmentInputRef} type="file" name="attachment" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime" onChange={(event) => setAttachmentSelected(Boolean(event.target.files?.length))} /></label>}<input value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={4000} placeholder={editingMessageId ? 'Edit your message…' : `Write to ${selectedFriend.name}…`} aria-label={editingMessageId ? 'Edit message' : 'Message'} /><button className="primary-btn" disabled={sending || (!draft.trim() && !attachmentSelected)} aria-label={editingMessageId ? 'Save message' : 'Send message'}>{editingMessageId ? <Check size={16} /> : <Send size={16} />}</button></form>
+      <form className="chat-compose" onSubmit={(event) => void sendMessage(event)}>{editingMessageId ? <button type="button" className="icon-btn tiny" onClick={() => { setEditingMessageId(null); setDraft(''); setAttachmentSelected(false); if (attachmentInputRef.current) attachmentInputRef.current.value = '' }} aria-label="Cancel editing"><X size={15} /></button> : <label className="chat-attach" aria-label="Attach a photo or video"><Plus size={18} /><input ref={attachmentInputRef} type="file" name="attachment" accept=".heic,.heif,image/heic,image/heif,image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime" onChange={(event) => setAttachmentSelected(Boolean(event.target.files?.length))} /></label>}<input value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={4000} placeholder={editingMessageId ? 'Edit your message…' : `Write to ${selectedFriend.name}…`} aria-label={editingMessageId ? 'Edit message' : 'Message'} /><button className="primary-btn" disabled={sending || (!draft.trim() && !attachmentSelected)} aria-label={editingMessageId ? 'Save message' : 'Send message'}>{editingMessageId ? <Check size={16} /> : <Send size={16} />}</button></form>
     </>}</div>
   </section>
 }
