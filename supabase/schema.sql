@@ -394,6 +394,11 @@ after insert on auth.users
 for each row execute function public.create_invited_profile();
 revoke all on function public.create_invited_profile() from public, anon, authenticated;
 
+-- Remove obsolete approval hooks left by older database setups. The app uses
+-- invitations as the only signup approval mechanism.
+drop trigger if exists on_auth_user_signup_approval on auth.users;
+drop function if exists public.handle_new_signup_approval();
+
 alter table public.profiles enable row level security;
 alter table public.friend_requests enable row level security;
 alter table public.friendships enable row level security;
