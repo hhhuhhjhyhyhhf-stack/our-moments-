@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-Without Supabase credentials the app runs in **private preview** mode. Uploads are stored in this browser's IndexedDB and never sent to a server. Preview data is illustrative; it is not user-uploaded content.
+Without Supabase credentials the app runs in **private preview** mode. The gallery starts empty, and uploads are stored in this browser's IndexedDB and never sent to a server. The app does not add demo photos; neutral placeholders appear until real media is uploaded.
 
 The home page also links to **لعبتي**, the Arabic multiplayer team quiz. The sidebar has a dedicated **Games** section with a visual game-library card and icon; select the card to launch the game. Add future playable games to the `gameLibrary` list in `src/App.tsx`. The development command starts both Vite and the game's WebSocket server; the game opens inside the app at `/game/`.
 
@@ -62,6 +62,6 @@ The bundled `@mediapipe/tasks-vision` runtime and BlazeFace model are distribute
 
 ## Current scope
 
-The app includes responsive navigation, light/dark themes, search, clearly illustrative starter moments, album filtering, an immersive keyboard/swipe viewer, local photo/video uploads with optional on-device face detection and manual name tagging, Supabase email sign-in/registration/password reset, signed private media uploads, reactions, comments, friend requests, private realtime messages with media, basic profile editing, invitation creation, a PWA app shell, and the multiplayer Arabic quiz game at `/game/`. The SQL schema also provisions albums, profiles, friendships, saved posts, comments, likes, and private messages with row-level security.
+The app includes responsive navigation, light/dark themes, search, album filtering, an immersive keyboard/swipe viewer, local photo/video uploads with optional on-device face detection and manual name tagging, Supabase email sign-in/registration/password reset, signed private media uploads, reactions, comments, friend requests, private realtime messages with media, basic profile editing, invitation creation, a PWA app shell, and the multiplayer Arabic quiz game at `/game/`. The gallery contains only member-uploaded media, with neutral placeholders for missing media. The SQL schema also provisions albums, profiles, friendships, saved posts, comments, likes, and private messages with row-level security.
 
 The device-only photo preview is not a multi-user server. Cloud sharing, friends, and chat become live only after a Supabase project is configured and the SQL setup above is completed. The quiz game uses its own in-memory multiplayer rooms and does not require Supabase sign-in. A dedicated admin moderation dashboard and profile image/cover editing are not included yet.

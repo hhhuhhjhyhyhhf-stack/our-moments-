@@ -25,7 +25,6 @@ type Post = {
   createdAt?: string
   memoryDate?: string
   image?: string
-  art?: string
   people?: string[]
   likes: number
   liked: boolean
@@ -79,20 +78,18 @@ const readLocalCollections = (): MemoryCollection[] => {
 const formatMemoryDate = (value?: string) => value
   ? new Date(value).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })
   : 'Date not recorded'
-const initialPosts: Post[] = [
-  { id: 'm1', title: 'Somewhere the day slowed down', date: 'Today, 10:42 am', author: 'You', avatar: 'Y', album: 'Little escapes', art: 'coast', likes: 8, liked: false, saved: false, comments: 0, location: 'The coast' },
-  { id: 'm2', title: 'A table made for staying', date: 'Yesterday', author: 'Maya Chen', avatar: 'M', album: 'Around the table', art: 'flowers', likes: 12, liked: false, saved: false, comments: 0, location: 'Sunday lunch' },
-  { id: 'm3', title: 'Golden hour, no plans', date: '2 days ago', author: 'Leo Park', avatar: 'L', album: 'Little escapes', art: 'desert', likes: 6, liked: false, saved: false, comments: 0, location: 'Out of town' },
-  { id: 'm4', title: 'The last one to leave', date: 'June 12', author: 'Iris Woods', avatar: 'I', album: 'Good nights', art: 'night', likes: 17, liked: false, saved: false, comments: 0, location: 'The garden' },
-]
-const isSamplePost = (post: Post) => initialPosts.some((item) => item.id === post.id)
+const legacySamplePostIds = new Set(['m1', 'm2', 'm3', 'm4'])
 
 const readStored = (): Post[] => {
   try {
     const stored = localStorage.getItem('our-moments-posts')
-    return stored ? [...(JSON.parse(stored) as Post[]).map((post) => ({ ...post, people: normalizePeople(post.people) })), ...initialPosts] : initialPosts
+    return stored
+      ? (JSON.parse(stored) as Post[])
+        .filter((post) => !legacySamplePostIds.has(post.id))
+        .map((post) => ({ ...post, people: normalizePeople(post.people) }))
+      : []
   } catch {
-    return initialPosts
+    return []
   }
 }
 
@@ -231,7 +228,7 @@ function App() {
         likes: row.likes?.[0]?.count ?? 0, liked: likedIds.has(row.id), saved: savedIds.has(row.id), comments: row.comments?.[0]?.count ?? 0,
       }
     }))
-    setPosts([...mapped, ...initialPosts])
+    setPosts(mapped)
   }, [sessionEmail])
 
   // Hydrate the private feed after the auth session is available.
@@ -293,6 +290,16 @@ function App() {
     return matchesText && matchesAlbum && matchesView && matchesExplore && matchesYear && matchesMonth && matchesCollection && matchesSaved
   }), [activeView, memoryCollections, memoryNotes, posts, query, savedMemoriesOnly, selectedAlbum, selectedMemoryCollection, selectedMemoryMonth, selectedMemoryYear])
 
+  const storyFriends = useMemo(() => {
+    const friendsByName = new Map<string, Post>()
+    for (const post of posts) {
+      if (post.author !== 'You' && !friendsByName.has(post.author)) friendsByName.set(post.author, post)
+    }
+    return [...friendsByName.values()].slice(0, 5)
+  }, [posts])
+
+  const albumNames = useMemo(() => [...new Set(posts.map((post) => post.album).filter(Boolean))].sort(), [posts])
+
   const memoryYears = useMemo(() => [...new Set(posts.flatMap((post) => {
     const value = post.memoryDate ?? post.createdAt
     if (!value) return []
@@ -334,7 +341,7 @@ function App() {
   }
 
   const toggleLike = async (post: Post) => {
-    if (supabase && sessionEmail && !initialPosts.some((item) => item.id === post.id)) {
+    if (supabase && sessionEmail) {
       const { data: user, error: userError } = await supabase.auth.getUser()
       if (userError || !user.user) { setNotice(`Please sign in again to react: ${userError?.message ?? 'Your session has ended.'}`); setAuthOpen(true); return }
       const next = !post.liked
@@ -347,7 +354,7 @@ function App() {
   }
 
   const savePost = async (post: Post) => {
-    if (supabase && !initialPosts.some((item) => item.id === post.id)) {
+    if (supabase) {
       const { data: user, error: userError } = await supabase.auth.getUser()
       if (userError || !user.user) { setNotice(`Please sign in again to save moments: ${userError?.message ?? 'Your session has ended.'}`); setAuthOpen(true); return }
       const result = post.saved
@@ -369,7 +376,6 @@ function App() {
     const body = noteDraft.trim()
     if (!body) { setNotice('Write a note before saving it.'); return }
     if (body.length > 1000) { setNotice('Keep your private note under 1,000 characters.'); return }
-    if (isSamplePost(noteFor)) { setNotice('Illustrated sample moments cannot hold saved notes. Add a real memory first.'); return }
     setNoteSaving(true)
     try {
       if (supabase) {
@@ -436,7 +442,6 @@ function App() {
   }
 
   const toggleCollectionItem = async (post: Post, collection: MemoryCollection) => {
-    if (isSamplePost(post)) { setNotice('Illustrated sample moments cannot be added to a collection. Add a real memory first.'); return }
     const isInCollection = collection.postIds.includes(post.id)
     if (supabase) {
       if (!sessionEmail) { setAuthOpen(true); return }
@@ -630,13 +635,13 @@ function App() {
               <p>One private place for the people and moments that feel like home.</p>
               <button className="hero-link" onClick={() => selectView('Memories')}>Take a look around <ArrowRight size={15} /></button>
             </div>
-            <div className="hero-art" aria-label="Illustrated snapshots of quiet moments">
-              <div className="hero-sun" />
-              <div className="photo-note note-left"><span className="tiny-landscape coast" /><div><i>little escapes</i><b>where time softened</b></div><Heart size={14} /></div>
-              <div className="photo-note note-main"><span className="tiny-landscape flowers" /><div><i>around the table</i><b>stayed a little longer</b></div><span className="note-stamp">♡</span></div>
-              <div className="photo-note note-right"><span className="tiny-landscape night" /><div><i>good nights</i><b>one more story</b></div></div>
+            <div className="hero-art">
               <div className="hero-orbit orbit-one" /><div className="hero-orbit orbit-two" />
-              <div className="hero-label"><span>✳</span> your people, your place</div>
+              <div className="hero-empty-card">
+                <span className="hero-empty-icon"><Images size={22} /></span>
+                <div><b>Your moments belong here</b><span>Photos you share will appear in your gallery.</span></div>
+                <button className="hero-empty-add" onClick={openUpload} aria-label="Add your first moment"><Plus size={17} /></button>
+              </div>
             </div>
             <span className="hero-asterisk">✳</span>
           </section>}
@@ -651,11 +656,10 @@ function App() {
             <div className="section-heading compact-heading"><div><p className="eyebrow">YOUR PEOPLE, LATELY</p><h2>A few good things</h2></div><button className="text-link" onClick={() => selectView('Memories')}>See all moments <ArrowRight size={14} /></button></div>
             <div className="story-row">
               <button className="story-add" onClick={openUpload}><span className="story-add-icon"><Plus size={20} /></span><span>Your moment</span></button>
-              {[
-                ['M', 'Maya', 'avatar-peach', 'flowers'], ['L', 'Leo', 'avatar-green', 'coast'], ['I', 'Iris', 'avatar-rose', 'night'], ['J', 'Jules', 'avatar-yellow', 'desert'],
-              ].map(([letter, name, tone, art], index) => <button key={name} className="story-person" onClick={() => selectView('Friends')}>
-                <span className={`story-ring ${index === 0 ? 'ring-new' : ''}`}><span className={`avatar ${tone}`}>{letter}</span></span><span>{name}</span><i className={`story-mini-art ${art}`} />
+              {storyFriends.map((post) => <button key={post.author} className="story-person" onClick={() => openViewer(post, posts.filter((item) => item.author === post.author))}>
+                <span className="story-ring"><span className="avatar avatar-user">{post.avatar}</span></span><span>{post.author}</span>
               </button>)}
+              {storyFriends.length === 0 && <span className="story-empty">Your friends’ moments will appear here.</span>}
               <button className="story-next" onClick={() => selectView('Friends')} aria-label="See all friends"><ArrowRight size={17} /></button>
             </div>
           </section>}
@@ -682,11 +686,17 @@ function App() {
             </div>
           </section>}
 
-          {activeView === 'Albums' && <div className="album-grid">
-            {['All moments', 'Little escapes', 'Around the table', 'Good nights'].map((album, index) => <button key={album} className={`album-card album-${index}`} onClick={() => { setSelectedAlbum(album); setActiveView('My Gallery') }}>
-              <span className={`album-art album-art-${index}`}><span>{['✳', '☼', '♡', '✦'][index]}</span></span><b>{album}</b><small>{index === 0 ? posts.length : posts.filter((post) => post.album === album).length} memories <ArrowRight size={13} /></small>
-            </button>)}
-          </div>}
+          {activeView === 'Albums' && (albumNames.length > 0
+            ? <div className="album-grid">
+              {albumNames.map((album) => {
+                const cover = posts.find((post) => post.album === album && post.image && !post.image.startsWith('video:') && !isLocalMediaPending(post.image))
+                return <button key={album} className="album-card" onClick={() => { setSelectedAlbum(album); setActiveView('My Gallery') }}>
+                  <span className="album-art">{cover?.image ? <img src={cover.image} alt="" /> : <Images size={24} />}</span>
+                  <b>{album}</b><small>{posts.filter((post) => post.album === album).length} memories <ArrowRight size={13} /></small>
+                </button>
+              })}
+            </div>
+            : <div className="empty-gallery"><span><Images size={24} /></span><h3>No albums yet</h3><p>Albums will appear here when you share your first moment.</p><button className="primary-btn" onClick={openUpload}><Plus size={16} /> Add your first moment</button></div>)}
 
           {activeView === 'Memories' && <section className="memory-archive">
             <div className="on-this-day">
@@ -695,12 +705,12 @@ function App() {
               <span className="memory-year">{todayDate.getFullYear()} <ArrowDown size={14} /></span>
             </div>
             {onThisDayPosts.length > 0 && <div className="day-memory-grid">{onThisDayPosts.map((post) => <button className="day-memory-card" key={post.id} onClick={() => openViewer(post, onThisDayPosts)}>
-              <span className="day-memory-image">{post.image && !isLocalMediaPending(post.image) ? (post.image.startsWith('video:') ? <video src={post.image.slice(6)} muted /> : <img src={post.image} alt="" />) : <ArtScene kind={post.art ?? 'coast'} />}</span>
+              <span className="day-memory-image">{post.image && !isLocalMediaPending(post.image) ? (post.image.startsWith('video:') ? <video src={post.image.slice(6)} muted /> : <img src={post.image} alt="" />) : <MediaPlaceholder />}</span>
               <span className="day-memory-copy"><b>{post.title}</b><small>{formatMemoryDate(post.memoryDate ?? post.createdAt)} · {post.author}</small></span><ArrowRight size={15} />
             </button>)}</div>}
             {onThisDayPosts.length > 0 && recentMemory && <div className="memory-compare">
               <div><p className="eyebrow">THEN & NOW</p><h2>Look how far a little time can take you.</h2></div>
-              <button onClick={() => openViewer(onThisDayPosts[0]!, onThisDayPosts)}><span className="compare-image">{onThisDayPosts[0]!.image && !isLocalMediaPending(onThisDayPosts[0]!.image) ? (onThisDayPosts[0]!.image.startsWith('video:') ? <video src={onThisDayPosts[0]!.image.slice(6)} muted /> : <img src={onThisDayPosts[0]!.image} alt="" />) : <ArtScene kind={onThisDayPosts[0]!.art ?? 'coast'} />}</span><b>Then · {formatMemoryDate(onThisDayPosts[0]!.memoryDate ?? onThisDayPosts[0]!.createdAt)}</b></button>
+              <button onClick={() => openViewer(onThisDayPosts[0]!, onThisDayPosts)}><span className="compare-image">{onThisDayPosts[0]!.image && !isLocalMediaPending(onThisDayPosts[0]!.image) ? (onThisDayPosts[0]!.image.startsWith('video:') ? <video src={onThisDayPosts[0]!.image.slice(6)} muted /> : <img src={onThisDayPosts[0]!.image} alt="" />) : <MediaPlaceholder />}</span><b>Then · {formatMemoryDate(onThisDayPosts[0]!.memoryDate ?? onThisDayPosts[0]!.createdAt)}</b></button>
               <span className="compare-divider">✳</span>
               <button onClick={() => openViewer(recentMemory)}><span className="compare-image">{recentMemory.image?.startsWith('video:') ? <video src={recentMemory.image.slice(6)} muted /> : <img src={recentMemory.image} alt="" />}</span><b>Now · {formatMemoryDate(recentMemory.memoryDate ?? recentMemory.createdAt)}</b></button>
             </div>}
@@ -720,13 +730,13 @@ function App() {
             <div className={`gallery-grid ${activeView === 'Home' ? '' : 'gallery-page'}`}>
               <AnimatePresence mode="popLayout">
                 {visiblePosts.map((post, index) => <motion.article key={post.id} layout initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: .96 }} transition={{ duration: .32, delay: Math.min(index * .035, .18) }} className="memory-card">
-                  <button className={`memory-image ${post.image ? 'has-image' : `art-${post.art ?? 'coast'}`}`} onClick={() => openViewer(post)} aria-label={`Open ${post.title}`}>
-                    {post.image && !isLocalMediaPending(post.image) ? (post.image.startsWith('video:') ? <video src={post.image.slice(6)} /> : <img src={post.image} alt={post.title} />) : <ArtScene kind={post.art ?? 'coast'} />}
+                  <button className={`memory-image ${post.image && !isLocalMediaPending(post.image) ? 'has-image' : 'media-empty'}`} onClick={() => openViewer(post)} aria-label={`Open ${post.title}`}>
+                    {post.image && !isLocalMediaPending(post.image) ? (post.image.startsWith('video:') ? <video src={post.image.slice(6)} /> : <img src={post.image} alt={post.title} />) : <MediaPlaceholder />}
                     <span className="image-date">{post.date}</span><span className="image-open"><ZoomIn size={15} /></span>
                   </button>
                   <div className="card-content"><div className="card-title-row"><div><h3>{post.title}</h3>{post.location && <p className="card-location"><MapPin size={12} />{post.location}</p>}</div><button className={`icon-btn save-btn ${post.saved ? 'saved' : ''}`} onClick={() => savePost(post)} aria-label={post.saved ? 'Remove saved moment' : 'Save moment'}><Bookmark size={17} fill={post.saved ? 'currentColor' : 'none'} /></button></div>
                     {!!post.people?.length && <div className="face-tag-list"><UserRound size={12} /><span>{post.people.join(', ')}</span></div>}
-                    {activeView === 'Memories' && !isSamplePost(post) && <div className="memory-card-actions"><button onClick={() => openMemoryNote(post)}><FileText size={13} />{memoryNotes[post.id] ? 'Edit private note' : 'Private note'}</button><button onClick={() => { setCollectionFor(post); setCollectionManagerOpen(true) }}><FolderPlus size={13} />Collections</button></div>}
+                    {activeView === 'Memories' && <div className="memory-card-actions"><button onClick={() => openMemoryNote(post)}><FileText size={13} />{memoryNotes[post.id] ? 'Edit private note' : 'Private note'}</button><button onClick={() => { setCollectionFor(post); setCollectionManagerOpen(true) }}><FolderPlus size={13} />Collections</button></div>}
                     {activeView === 'Memories' && memoryNotes[post.id] && <p className="memory-note-preview">{memoryNotes[post.id]}</p>}
                     <div className="card-footer"><div className="card-author"><span className={`avatar avatar-${post.avatar.toLowerCase()}`}>{post.avatar}</span><span>{post.author}</span></div><div className="card-reactions"><button className={post.liked ? 'liked' : ''} onClick={() => void toggleLike(post)} aria-label={post.liked ? 'Unlike' : 'Like'}><Heart size={15} fill={post.liked ? 'currentColor' : 'none'} />{post.likes}</button><button onClick={() => setCommentsFor(post)} aria-label="Open comments"><MessageCircle size={14} />{post.comments}</button></div></div>
                   </div>
@@ -789,11 +799,8 @@ function pageDescription(view: View) {
   return descriptions[view] ?? ''
 }
 
-function ArtScene({ kind }: { kind: string }) {
-  if (kind === 'flowers') return <div className="scene scene-flowers"><span className="scene-sun" /><span className="table-shape" /><span className="vase-shape" /><span className="flower flower-a">✿</span><span className="flower flower-b">✿</span><span className="flower flower-c">✿</span><span className="scene-grain" /></div>
-  if (kind === 'desert') return <div className="scene scene-desert"><span className="scene-sun" /><span className="desert-dune dune-back" /><span className="desert-dune dune-front" /><span className="desert-plant">✳</span><span className="scene-grain" /></div>
-  if (kind === 'night') return <div className="scene scene-night"><span className="night-moon" /><span className="night-star s1">✦</span><span className="night-star s2">✧</span><span className="night-star s3">✦</span><span className="night-hill hill-back" /><span className="night-hill hill-front" /><span className="scene-grain" /></div>
-  return <div className="scene scene-coast"><span className="scene-sun" /><span className="coast-cloud c1" /><span className="coast-cloud c2" /><span className="coast-horizon" /><span className="coast-sea sea-back" /><span className="coast-sea sea-front" /><span className="coast-shore" /><span className="scene-grain" /></div>
+function MediaPlaceholder() {
+  return <span className="media-placeholder" aria-hidden="true"><Image size={24} /></span>
 }
 
 function Modal({ title, children, onClose, aboveViewer = false, wide = false, fullScreen = false, dismissible = true, showCloseButton = true }: { title: string; children: ReactNode; onClose: () => void; aboveViewer?: boolean; wide?: boolean; fullScreen?: boolean; dismissible?: boolean; showCloseButton?: boolean }) {
@@ -887,7 +894,7 @@ function PhotoViewer({ post, posts, onClose, onNext, onLike, onComment }: { post
       const endX = event.changedTouches[0]?.clientX
       if (touchStart.current !== null && endX !== undefined && Math.abs(endX - touchStart.current) > 55) move(endX < touchStart.current ? 1 : -1)
       touchStart.current = null
-    }}>{post.image && !isLocalMediaPending(post.image) ? (post.image.startsWith('video:') ? <video src={post.image.slice(6)} controls playsInline /> : <img src={post.image} alt={post.title} />) : <ArtScene kind={post.art ?? 'coast'} />}</div>
+    }}>{post.image && !isLocalMediaPending(post.image) ? (post.image.startsWith('video:') ? <video src={post.image.slice(6)} controls playsInline /> : <img src={post.image} alt={post.title} />) : <MediaPlaceholder />}</div>
     <button className="viewer-next" onClick={(event) => { event.stopPropagation(); move(1) }} aria-label="Next photo"><ChevronRight size={25} /></button>
     <div className="viewer-caption"><div><span>{post.date}{post.location ? ` · ${post.location}` : ''}</span><h3>{post.title}</h3><small>Shared by {post.author}</small>{!!post.people?.length && <small className="viewer-people"><UserRound size={12} /> {post.people.join(', ')}</small>}</div><button className={`viewer-like ${post.liked ? 'liked' : ''}`} onClick={(event) => { event.stopPropagation(); onLike() }} aria-label={post.liked ? 'Unlike this memory' : 'Like this memory'}><Heart size={18} fill={post.liked ? 'currentColor' : 'none'} /> {post.likes}</button><button className="viewer-comment" onClick={(event) => { event.stopPropagation(); onComment() }} aria-label="Comment on this memory"><MessageCircle size={17} />{post.comments}</button><button className="viewer-zoom" onClick={(event) => { event.stopPropagation(); setZoomed(!zoomed) }} aria-label="Zoom photo"><ZoomIn size={18} /></button></div>
   </motion.div>
@@ -953,7 +960,7 @@ function CommentsModal({ post, onClose, onNotice }: { post: Post; onClose: () =>
   const [comment, setComment] = useState('')
   const [comments, setComments] = useState<{ id: string; author: string; body: string; date: string }[]>([])
   const loadComments = useCallback(async () => {
-    if (!supabase || initialPosts.some((item) => item.id === post.id)) return
+    if (!supabase) return
     const { data, error } = await supabase.from('comments').select('id,body,created_at,profiles!comments_user_id_fkey(display_name)').eq('post_id', post.id).order('created_at', { ascending: true })
     if (error) { onNotice(`Couldn't load comments: ${error.message}`); return }
     setComments(data.map((item) => ({
@@ -971,11 +978,6 @@ function CommentsModal({ post, onClose, onNotice }: { post: Post; onClose: () =>
     event.preventDefault()
     if (!comment.trim()) return
     if (supabase) {
-      if (initialPosts.some((item) => item.id === post.id)) {
-        onNotice('Illustrated sample moments are placeholders. Upload a real photo to start a conversation.')
-        onClose()
-        return
-      }
       const { data: user, error: userError } = await supabase.auth.getUser()
       if (userError || !user.user) { onNotice(`Sign in to leave a comment: ${userError?.message ?? 'Your session has ended.'}`); return }
       const { error } = await supabase.from('comments').insert({ post_id: post.id, user_id: user.user.id, body: comment.trim() })
@@ -987,7 +989,7 @@ function CommentsModal({ post, onClose, onNotice }: { post: Post; onClose: () =>
     onClose()
   }
   return <Modal title="Leave a little note" onClose={onClose} aboveViewer>
-    <div className="comment-memory"><div className={`comment-thumb ${post.image ? 'has-image' : `art-${post.art ?? 'coast'}`}`}>{post.image && !isLocalMediaPending(post.image) && <img src={post.image} alt="" />}</div><div><b>{post.title}</b><span>Shared by {post.author}</span></div></div>
+    <div className="comment-memory"><div className="comment-thumb">{post.image && !isLocalMediaPending(post.image) ? (post.image.startsWith('video:') ? <video src={post.image.slice(6)} muted /> : <img src={post.image} alt="" />) : <MediaPlaceholder />}</div><div><b>{post.title}</b><span>Shared by {post.author}</span></div></div>
     <div className="comment-list">{comments.length === 0 ? <div className="comment-placeholder"><MessageCircle size={17} /><span>Be the first to say something lovely.</span></div> : comments.map((item) => <article className="comment-item" key={item.id}><span className="avatar">{item.author.slice(0, 1).toUpperCase()}</span><div><b>{item.author} <small>{item.date}</small></b><p>{item.body}</p></div></article>)}</div>
     <form className="comment-form" onSubmit={(event) => void sendComment(event)}><input value={comment} onChange={(event) => setComment(event.target.value)} maxLength={500} placeholder="Write a little something…" aria-label="Your comment" /><button className="primary-btn" aria-label="Send comment"><Send size={16} /></button></form>
   </Modal>
