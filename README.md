@@ -21,7 +21,7 @@ For production, run `npm run build` and `npm start`. The Node server serves the 
 
 1. Create a Supabase project and copy `.env.example` to `.env.local`.
 2. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` to that project's public URL and anon/publishable key. Never put a service-role key in the frontend.
-3. Run [`supabase/schema.sql`](./supabase/schema.sql) in the Supabase SQL editor. For existing projects, apply any missing migrations: [`supabase/face_tags_migration.sql`](./supabase/face_tags_migration.sql) adds face tags, [`supabase/memory_features_migration.sql`](./supabase/memory_features_migration.sql) adds private memory notes and collections, and [`supabase/online_presence_migration.sql`](./supabase/online_presence_migration.sql) enables authenticated members-only live presence. Run each migration once.
+3. Run [`supabase/schema.sql`](./supabase/schema.sql) in the Supabase SQL editor. For existing projects, apply any missing migrations: [`supabase/face_tags_migration.sql`](./supabase/face_tags_migration.sql) adds face tags, [`supabase/memory_features_migration.sql`](./supabase/memory_features_migration.sql) adds private memory notes and collections, [`supabase/online_presence_migration.sql`](./supabase/online_presence_migration.sql) enables authenticated members-only live presence, and [`supabase/friendships_permissions_migration.sql`](./supabase/friendships_permissions_migration.sql) grants the app the RLS-protected read access it needs for friends and friend requests. Run each migration once.
 4. Seed one bootstrap invitation in the SQL editor. Replace the example value with a long, unique code and keep it for your initial registration:
 
    ```sql

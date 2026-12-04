@@ -412,6 +412,8 @@ alter table public.memory_collections enable row level security;
 alter table public.memory_collection_items enable row level security;
 alter table public.messages enable row level security;
 
+grant select on table public.friendships, public.friend_requests to authenticated;
+
 create policy "Profiles are visible to signed-in members" on public.profiles for select to authenticated using (true);
 create policy "Members can update their profile" on public.profiles for update to authenticated using (id = (select auth.uid())) with check (id = (select auth.uid()));
 create policy "Members can read online presence" on realtime.messages for select to authenticated using (
