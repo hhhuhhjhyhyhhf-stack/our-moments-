@@ -63,6 +63,19 @@ const isLocalMediaPending = (image?: string) => image === 'indexeddb:' || image 
 const normalizePeople = (value: unknown) => Array.isArray(value)
   ? value.filter((name): name is string => typeof name === 'string').map((name) => name.trim().slice(0, 60)).filter(Boolean).slice(0, 20)
   : []
+const loadProfileNames = async (ids: string[]) => {
+  const names = new Map<string, string>()
+  if (!supabase) return { names, error: new Error('Supabase is not connected.') }
+  const uniqueIds = [...new Set(ids)]
+  if (uniqueIds.length === 0) return { names, error: null }
+  const { data, error } = await supabase.from('profiles').select('id,display_name').in('id', uniqueIds)
+  if (error) return { names, error }
+  data.forEach((profile) => {
+    const name = profile.display_name.trim()
+    if (name) names.set(profile.id, name)
+  })
+  return { names, error: null }
+}
 const localDateValue = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 const readLocalNotes = (): Record<string, string> => {
   try {
@@ -367,12 +380,17 @@ function App() {
       setNotice(`Couldn't confirm your account: ${userError?.message ?? 'Please sign in again.'}`)
       return
     }
-    const { data, error } = await supabase.from('posts').select('id, caption, created_at, taken_at, album, location, media_type, face_tags, user_id, profiles!posts_user_id_fkey(display_name), likes(count), comments(count)').order('created_at', { ascending: false }).limit(250)
+    const { data, error } = await supabase.from('posts').select('id, caption, created_at, taken_at, album, location, media_type, face_tags, user_id, likes(count), comments(count)').order('created_at', { ascending: false }).limit(250)
     if (error) {
       setNotice(`Couldn't load your shared moments: ${error.message}`)
       return
     }
     if (!data) return
+    const { names: authorNames, error: namesError } = await loadProfileNames(data.map((row) => row.user_id))
+    if (namesError) {
+      setNotice(`Couldn't load member names: ${namesError.message}`)
+      return
+    }
     const [likedResult, savedResult] = await Promise.all([
       supabase.from('likes').select('post_id').eq('user_id', userData.user.id),
       supabase.from('saved_posts').select('post_id').eq('user_id', userData.user.id),
@@ -403,7 +421,7 @@ function App() {
     const mapped: Post[] = await Promise.all(data.map(async (row) => {
       const { data: photo, error: photoError } = await supabase!.storage.from('moments').createSignedUrl(`${row.user_id}/${row.id}`, 3600)
       if (photoError) setNotice(`Couldn't open a shared photo: ${photoError.message}`)
-      const authorName = row.profiles?.[0]?.display_name || (row.user_id === userData.user.id ? 'You' : 'Friend')
+      const authorName = authorNames.get(row.user_id) || (row.user_id === userData.user.id ? 'You' : 'A friend')
       return {
         id: row.id, title: row.caption || 'A moment worth keeping',
         date: new Date(row.taken_at || row.created_at).toLocaleDateString(undefined, { month: 'long', day: 'numeric' }),
@@ -1217,11 +1235,13 @@ function CommentsModal({ post, onClose, onNotice }: { post: Post; onClose: () =>
   const [comments, setComments] = useState<{ id: string; author: string; body: string; date: string }[]>([])
   const loadComments = useCallback(async () => {
     if (!supabase) return
-    const { data, error } = await supabase.from('comments').select('id,body,created_at,profiles!comments_user_id_fkey(display_name)').eq('post_id', post.id).order('created_at', { ascending: true })
+    const { data, error } = await supabase.from('comments').select('id,body,created_at,user_id').eq('post_id', post.id).order('created_at', { ascending: true })
     if (error) { onNotice(`Couldn't load comments: ${error.message}`); return }
+    const { names, error: namesError } = await loadProfileNames(data.map((item) => item.user_id))
+    if (namesError) { onNotice(`Couldn't load comment author names: ${namesError.message}`); return }
     setComments(data.map((item) => ({
       id: item.id,
-      author: item.profiles?.[0]?.display_name || 'A friend',
+      author: names.get(item.user_id) || 'A friend',
       body: item.body,
       date: new Date(item.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
     })))
@@ -1288,8 +1308,8 @@ function FriendsPanel({ email, onlineMembers, onSignIn, onNotice, onInvite }: { 
     if (userError || !user.user) { onNotice(`Couldn't load your friends: ${userError?.message ?? 'Please sign in again.'}`); setLoading(false); return }
     const [membersResult, friendsResult, requestsResult, outgoingResult] = await Promise.all([
       supabase.from('profiles').select('id,display_name').neq('id', user.user.id),
-      supabase.from('friendships').select('friend_id, profiles!friendships_friend_id_fkey(display_name)').eq('user_id', user.user.id),
-      supabase.from('friend_requests').select('id,sender_id,profiles!friend_requests_sender_id_fkey(display_name)').eq('receiver_id', user.user.id).eq('status', 'pending'),
+      supabase.from('friendships').select('friend_id').eq('user_id', user.user.id),
+      supabase.from('friend_requests').select('id,sender_id').eq('receiver_id', user.user.id).eq('status', 'pending'),
       supabase.from('friend_requests').select('receiver_id').eq('sender_id', user.user.id).eq('status', 'pending'),
     ])
     const failed = membersResult.error || friendsResult.error || requestsResult.error || outgoingResult.error
@@ -1300,8 +1320,9 @@ function FriendsPanel({ email, onlineMembers, onSignIn, onNotice, onInvite }: { 
     }
     setCurrentUserId(user.user.id)
     setMembers(membersResult.data.map((person) => ({ id: person.id, name: person.display_name || 'A friend' })))
-    setFriends(friendsResult.data.map((row) => ({ id: row.friend_id, name: row.profiles?.[0]?.display_name || 'A friend' })))
-    setRequests(requestsResult.data.map((row) => ({ id: row.id, senderId: row.sender_id, name: row.profiles?.[0]?.display_name || 'A friend' })))
+    const memberNames = new Map(membersResult.data.map((person) => [person.id, person.display_name.trim()]))
+    setFriends(friendsResult.data.map((row) => ({ id: row.friend_id, name: memberNames.get(row.friend_id) || 'A friend' })))
+    setRequests(requestsResult.data.map((row) => ({ id: row.id, senderId: row.sender_id, name: memberNames.get(row.sender_id) || 'A friend' })))
     setOutgoing(outgoingResult.data.map((row) => row.receiver_id))
     setLoading(false)
   }, [email, onNotice])
@@ -1379,10 +1400,13 @@ function MessagesPanel({ email, onlineMembers, onSignIn, onNotice, onFriends }: 
     const loadMembers = async () => {
       const { data: user, error: userError } = await supabase!.auth.getUser()
       if (userError || !user.user) { onNotice(`Couldn't open your inbox: ${userError?.message ?? 'Please sign in again.'}`); return }
-      const { data, error } = await supabase!.from('friendships').select('friend_id,profiles!friendships_friend_id_fkey(display_name)').eq('user_id', user.user.id)
+      const { data, error } = await supabase!.from('friendships').select('friend_id').eq('user_id', user.user.id)
       if (error) { onNotice(`Couldn't load your friends: ${error.message}`); return }
       if (!active) return
-      const profiles = data.map((row) => ({ id: row.friend_id, name: row.profiles?.[0]?.display_name || 'A friend' }))
+      const { names, error: namesError } = await loadProfileNames(data.map((row) => row.friend_id))
+      if (namesError) { onNotice(`Couldn't load friend names: ${namesError.message}`); return }
+      if (!active) return
+      const profiles = data.map((row) => ({ id: row.friend_id, name: names.get(row.friend_id) || 'A friend' }))
       setCurrentUserId(user.user.id)
       setFriends(profiles)
       setSelectedFriend((current) => current && profiles.some((friend) => friend.id === current.id) ? current : profiles[0] ?? null)
