@@ -414,6 +414,8 @@ alter table public.messages enable row level security;
 
 grant select on table public.friendships to authenticated;
 grant select, update on table public.friend_requests to authenticated;
+grant select on table public.albums to authenticated;
+grant select, insert, update on table public.messages to authenticated;
 
 create policy "Profiles are visible to signed-in members" on public.profiles for select to authenticated using (true);
 create policy "Members can update their profile" on public.profiles for update to authenticated using (id = (select auth.uid())) with check (id = (select auth.uid()));
