@@ -409,6 +409,18 @@ alter table public.messages enable row level security;
 
 create policy "Profiles are visible to signed-in members" on public.profiles for select to authenticated using (true);
 create policy "Members can update their profile" on public.profiles for update to authenticated using (id = (select auth.uid())) with check (id = (select auth.uid()));
+create policy "Members can read online presence" on realtime.messages for select to authenticated using (
+  private = true
+  and topic = 'online-members'
+  and extension = 'presence'
+  and exists (select 1 from public.profiles where id = (select auth.uid()))
+);
+create policy "Members can publish online presence" on realtime.messages for insert to authenticated with check (
+  private = true
+  and topic = 'online-members'
+  and extension = 'presence'
+  and exists (select 1 from public.profiles where id = (select auth.uid()))
+);
 create policy "Members can read their friend links" on public.friendships for select to authenticated using (user_id = (select auth.uid()) or friend_id = (select auth.uid()));
 create policy "Request participants can read" on public.friend_requests for select to authenticated using (sender_id = (select auth.uid()) or receiver_id = (select auth.uid()));
 create policy "Receivers can respond to requests" on public.friend_requests for update to authenticated using (receiver_id = (select auth.uid())) with check (receiver_id = (select auth.uid()));

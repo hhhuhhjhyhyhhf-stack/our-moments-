@@ -21,8 +21,7 @@ For production, run `npm run build` and `npm start`. The Node server serves the 
 
 1. Create a Supabase project and copy `.env.example` to `.env.local`.
 2. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` to that project's public URL and anon/publishable key. Never put a service-role key in the frontend.
-3. Run [`supabase/schema.sql`](./supabase/schema.sql) in the Supabase SQL editor.
-   If you already ran the schema, apply the migrations you do not already have: [`supabase/face_tags_migration.sql`](./supabase/face_tags_migration.sql) adds face tags and [`supabase/memory_features_migration.sql`](./supabase/memory_features_migration.sql) adds private memory notes and collections. Run each once.
+3. Run [`supabase/schema.sql`](./supabase/schema.sql) in the Supabase SQL editor. For existing projects, apply any missing migrations: [`supabase/face_tags_migration.sql`](./supabase/face_tags_migration.sql) adds face tags, [`supabase/memory_features_migration.sql`](./supabase/memory_features_migration.sql) adds private memory notes and collections, and [`supabase/online_presence_migration.sql`](./supabase/online_presence_migration.sql) enables authenticated members-only live presence. Run each migration once.
 4. Seed one bootstrap invitation in the SQL editor. Replace the example value with a long, unique code and keep it for your initial registration:
 
    ```sql
@@ -62,6 +61,6 @@ The bundled `@mediapipe/tasks-vision` runtime and BlazeFace model are distribute
 
 ## Current scope
 
-The app includes responsive navigation, light/dark themes, search, album filtering, an immersive keyboard/swipe viewer, local photo/video uploads with optional on-device face detection and manual name tagging, Supabase email sign-in/registration/password reset, signed private media uploads, reactions, comments, friend requests, private realtime messages with media, basic profile editing, invitation creation, a PWA app shell, and the multiplayer Arabic quiz game at `/game/`. The gallery contains only member-uploaded media, with neutral placeholders for missing media. The SQL schema also provisions albums, profiles, friendships, saved posts, comments, likes, and private messages with row-level security.
+The app includes responsive navigation, light/dark themes, search, album filtering, an immersive keyboard/swipe viewer, local photo/video uploads with optional on-device face detection and manual name tagging, Supabase email sign-in/registration/password reset, signed private media uploads, reactions, comments, friend requests, members-only live presence, private realtime messages with media, basic profile editing, invitation creation, a PWA app shell, and the multiplayer Arabic quiz game at `/game/`. The gallery contains only member-uploaded media, with neutral placeholders for missing media. The SQL schema also provisions albums, profiles, friendships, saved posts, comments, likes, and private messages with row-level security.
 
 The device-only photo preview is not a multi-user server. Cloud sharing, friends, and chat become live only after a Supabase project is configured and the SQL setup above is completed. The quiz game uses its own in-memory multiplayer rooms and does not require Supabase sign-in. A dedicated admin moderation dashboard and profile image/cover editing are not included yet.

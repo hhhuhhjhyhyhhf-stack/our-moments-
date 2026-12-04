@@ -32,6 +32,7 @@ type Post = {
   comments: number
 }
 type MemoryCollection = { id: string; title: string; postIds: string[] }
+type OnlineMember = { id: string; name: string }
 
 const views: { name: View; icon: typeof Image }[] = [
   { name: 'Home', icon: Images }, { name: 'Explore', icon: Compass },
@@ -117,6 +118,7 @@ function App() {
   const [notice, setNotice] = useState('')
   const [sessionEmail, setSessionEmail] = useState<string | null>(null)
   const [hasSession, setHasSession] = useState(false)
+  const [onlineMembers, setOnlineMembers] = useState<OnlineMember[]>([])
   const [authLoading, setAuthLoading] = useState(Boolean(supabase))
   const [passwordRecovery, setPasswordRecovery] = useState(false)
   const [commentsFor, setCommentsFor] = useState<Post | null>(null)
@@ -147,6 +149,7 @@ function App() {
       receivedAuthEvent = true
       setHasSession(Boolean(session?.user))
       setSessionEmail(session?.user.email ?? null)
+      if (!session?.user) setOnlineMembers([])
       setAuthLoading(false)
       if (event === 'PASSWORD_RECOVERY') {
         setPasswordRecovery(true)
@@ -173,6 +176,81 @@ function App() {
     })
     return () => { active = false; subscription.unsubscribe() }
   }, [])
+
+  useEffect(() => {
+    if (!supabase || !hasSession) return
+    const client = supabase
+
+    let active = true
+    let removeChannel: (() => void) | undefined
+    let lastMemberSignature = ''
+    let memberRequest = 0
+
+    const startPresence = async () => {
+      const { data: userData, error: userError } = await client.auth.getUser()
+      if (!active) return
+      if (userError || !userData.user) {
+        setNotice(`Couldn't start online status: ${userError?.message ?? 'Please sign in again.'}`)
+        return
+      }
+
+      const channel = client.channel('online-members', {
+        config: { private: true, presence: { key: userData.user.id } },
+      })
+      removeChannel = () => { void client.removeChannel(channel) }
+
+      const refreshOnlineMembers = async () => {
+        if (!active) return
+        const memberIds = Object.keys(channel.presenceState())
+          .filter((id) => /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id))
+          .sort()
+        const signature = memberIds.join(',')
+        if (signature === lastMemberSignature) return
+        lastMemberSignature = signature
+        const request = ++memberRequest
+        if (memberIds.length === 0) {
+          setOnlineMembers([])
+          return
+        }
+
+        const { data, error } = await client.from('profiles').select('id,display_name').in('id', memberIds)
+        if (!active || request !== memberRequest) return
+        if (error) {
+          onPresenceError(`Couldn't load online members: ${error.message}`)
+          return
+        }
+        setOnlineMembers((data ?? []).map((member) => ({
+          id: member.id,
+          name: member.display_name?.trim() || 'A friend',
+        })).sort((a, b) => a.name.localeCompare(b.name)))
+      }
+
+      channel.on('presence', { event: 'sync' }, () => { void refreshOnlineMembers() })
+      channel.subscribe((status, error) => {
+        if (!active) return
+        if (status === 'SUBSCRIBED') {
+          void channel.track({ userId: userData.user.id }).then((trackResult) => {
+            if (active && trackResult !== 'ok') onPresenceError(`Couldn't share your online status: ${trackResult}.`)
+          })
+        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          onPresenceError(`Couldn't connect online status: ${error?.message ?? status}. Apply the online-presence Supabase migration.`)
+        }
+      })
+    }
+
+    const onPresenceError = (message: string) => {
+      if (active) setNotice(message)
+    }
+
+    void startPresence().catch((error: unknown) => {
+      if (active) onPresenceError(`Couldn't start online status: ${error instanceof Error ? error.message : 'Please try again.'}`)
+    })
+
+    return () => {
+      active = false
+      removeChannel?.()
+    }
+  }, [hasSession])
 
   const loadCloudPosts = useCallback(async () => {
     if (!supabase || !sessionEmail) return
@@ -622,6 +700,10 @@ function App() {
             {sessionEmail ? <>Private cloud connected · signed in as <b>{sessionEmail}</b></> : <>Cloud is set up · <button onClick={() => setAuthOpen(true)}>Sign in</button> to access your private memories.</>}
           </div>}
           {!cloudReady && <div className="preview-banner"><Sparkles size={14} /> Private preview · your uploads stay on this device <button onClick={() => setAuthOpen(true)}>Connect your private space</button></div>}
+          {hasSession && onlineMembers.length > 0 && <div className="online-members-strip" role="status" aria-label="Members online">
+            <span className="online-members-label"><span className="online-dot" aria-hidden="true" /> Here now</span>
+            {onlineMembers.map((member) => <span className="online-member" key={member.id}><span className="online-dot" aria-hidden="true" />{member.name}</span>)}
+          </div>}
 
           {activeView === 'Home' && <section className="welcome-row">
             <div><p className="eyebrow"><span className="eyebrow-dot" />{todayLabel}</p><h1>A little more <em>together.</em></h1><p className="welcome-sub">Good memories look even better when they’re shared.</p></div>
@@ -724,7 +806,7 @@ function App() {
             {memoryCollections.length > 0 && <div className="memory-collection-chips">{memoryCollections.map((collection) => <button className={selectedMemoryCollection === collection.id ? 'active' : ''} key={collection.id} onClick={() => setSelectedMemoryCollection((current) => current === collection.id ? 'all' : collection.id)}>{collection.title}<span>{collection.postIds.length}</span></button>)}</div>}
           </section>}
 
-          {['Friends', 'Messages', 'Profile', 'Settings'].includes(activeView) && <UtilityPanel view={activeView} email={sessionEmail} onSignIn={() => setAuthOpen(true)} onNotice={setNotice} onInvite={() => void inviteFriend()} onFriends={() => selectView('Friends')} />}
+          {['Friends', 'Messages', 'Profile', 'Settings'].includes(activeView) && <UtilityPanel view={activeView} email={sessionEmail} onlineMembers={onlineMembers} onSignIn={() => setAuthOpen(true)} onNotice={setNotice} onInvite={() => void inviteFriend()} onFriends={() => selectView('Friends')} />}
 
           {activeView !== 'Friends' && activeView !== 'Messages' && activeView !== 'Profile' && activeView !== 'Settings' && activeView !== 'Games' && <>
             <div className={`gallery-grid ${activeView === 'Home' ? '' : 'gallery-page'}`}>
@@ -1016,7 +1098,7 @@ function MemoryNoteModal({ post, value, saving, onChange, onSave, onDelete, onCl
 type FriendProfile = { id: string; name: string }
 type PendingRequest = { id: string; senderId: string; name: string }
 
-function FriendsPanel({ email, onSignIn, onNotice, onInvite }: { email: string | null; onSignIn: () => void; onNotice: (message: string) => void; onInvite: () => void }) {
+function FriendsPanel({ email, onlineMembers, onSignIn, onNotice, onInvite }: { email: string | null; onlineMembers: OnlineMember[]; onSignIn: () => void; onNotice: (message: string) => void; onInvite: () => void }) {
   const [currentUserId, setCurrentUserId] = useState('')
   const [members, setMembers] = useState<FriendProfile[]>([])
   const [friends, setFriends] = useState<FriendProfile[]>([])
@@ -1024,6 +1106,7 @@ function FriendsPanel({ email, onSignIn, onNotice, onInvite }: { email: string |
   const [outgoing, setOutgoing] = useState<string[]>([])
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
+  const onlineMemberIds = new Set(onlineMembers.map((member) => member.id))
 
   const loadFriends = useCallback(async () => {
     if (!supabase || !email) return
@@ -1080,11 +1163,11 @@ function FriendsPanel({ email, onSignIn, onNotice, onInvite }: { email: string |
     <div className="member-list">{loading ? <small>Finding your people…</small> : matchingMembers.length === 0 ? <small>{search ? 'No matching members.' : 'Everyone here is already your friend.'}</small> : matchingMembers.map((person) => {
       const request = requests.find((item) => item.senderId === person.id)
       const sent = outgoing.includes(person.id)
-      return <div className="member-row" key={person.id}><span className="avatar">{person.name.slice(0, 1).toUpperCase()}</span><div><b>{person.name}</b><small>{request ? 'Wants to connect' : sent ? 'Request sent' : 'Member of your private space'}</small></div>{request ? <button className="secondary-btn" onClick={() => void respond(request.id, 'accepted')}><Check size={14} /> Accept</button> : <button className="secondary-btn" disabled={sent} onClick={() => void requestFriend(person.id)}>{sent ? 'Pending' : 'Add friend'}</button>}</div>
+      return <div className="member-row" key={person.id}><span className="avatar">{person.name.slice(0, 1).toUpperCase()}</span><div><b className="name-with-presence">{person.name}{onlineMemberIds.has(person.id) && <span className="online-dot" role="img" aria-label="Online" />}</b><small>{request ? 'Wants to connect' : sent ? 'Request sent' : 'Member of your private space'}</small></div>{request ? <button className="secondary-btn" onClick={() => void respond(request.id, 'accepted')}><Check size={14} /> Accept</button> : <button className="secondary-btn" disabled={sent} onClick={() => void requestFriend(person.id)}>{sent ? 'Pending' : 'Add friend'}</button>}</div>
     })}</div>
   </section><section className="utility-card friends-list"><p className="eyebrow">YOUR PEOPLE · {friends.length}</p>
-    {requests.length > 0 && <div className="requests-block"><b>Friend requests</b>{requests.map((request) => <div className="member-row" key={request.id}><span className="avatar">{request.name.slice(0, 1).toUpperCase()}</span><div><b>{request.name}</b><small>Wants to connect</small></div><button className="secondary-btn" onClick={() => void respond(request.id, 'accepted')}><Check size={14} /> Accept</button><button className="icon-btn tiny" onClick={() => void respond(request.id, 'declined')} aria-label={`Decline ${request.name}'s request`}><X size={15} /></button></div>)}</div>}
-    {friends.length === 0 ? <div className="empty-friends"><Users size={20} /><span>Your friends will show up here.</span></div> : friends.map((friend) => <div className="friend-row" key={friend.id}><span className="avatar">{friend.name.slice(0, 1).toUpperCase()}</span><div><b>{friend.name}</b><small>Part of your little corner</small></div><button className="icon-btn tiny" onClick={() => void removeFriend(friend)} aria-label={`Remove ${friend.name}`}><X size={15} /></button></div>)}
+    {requests.length > 0 && <div className="requests-block"><b>Friend requests</b>{requests.map((request) => <div className="member-row" key={request.id}><span className="avatar">{request.name.slice(0, 1).toUpperCase()}</span><div><b className="name-with-presence">{request.name}{onlineMemberIds.has(request.senderId) && <span className="online-dot" role="img" aria-label="Online" />}</b><small>Wants to connect</small></div><button className="secondary-btn" onClick={() => void respond(request.id, 'accepted')}><Check size={14} /> Accept</button><button className="icon-btn tiny" onClick={() => void respond(request.id, 'declined')} aria-label={`Decline ${request.name}'s request`}><X size={15} /></button></div>)}</div>}
+    {friends.length === 0 ? <div className="empty-friends"><Users size={20} /><span>Your friends will show up here.</span></div> : friends.map((friend) => <div className="friend-row" key={friend.id}><span className="avatar">{friend.name.slice(0, 1).toUpperCase()}</span><div><b className="name-with-presence">{friend.name}{onlineMemberIds.has(friend.id) && <span className="online-dot" role="img" aria-label="Online" />}</b><small>{onlineMemberIds.has(friend.id) ? 'Online now' : 'Part of your little corner'}</small></div><button className="icon-btn tiny" onClick={() => void removeFriend(friend)} aria-label={`Remove ${friend.name}`}><X size={15} /></button></div>)}
   </section></div>
 }
 
@@ -1101,7 +1184,7 @@ const isChatMessage = (value: unknown): value is ChatMessage => {
     && (typeof row.read_at === 'string' || row.read_at === null)
 }
 
-function MessagesPanel({ email, onSignIn, onNotice, onFriends }: { email: string | null; onSignIn: () => void; onNotice: (message: string) => void; onFriends: () => void }) {
+function MessagesPanel({ email, onlineMembers, onSignIn, onNotice, onFriends }: { email: string | null; onlineMembers: OnlineMember[]; onSignIn: () => void; onNotice: (message: string) => void; onFriends: () => void }) {
   const [currentUserId, setCurrentUserId] = useState('')
   const [friends, setFriends] = useState<FriendProfile[]>([])
   const [selectedFriend, setSelectedFriend] = useState<FriendProfile | null>(null)
@@ -1110,6 +1193,7 @@ function MessagesPanel({ email, onSignIn, onNotice, onFriends }: { email: string
   const [sending, setSending] = useState(false)
   const [attachmentSelected, setAttachmentSelected] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
+  const onlineMemberIds = new Set(onlineMembers.map((member) => member.id))
 
   useEffect(() => {
     if (!supabase || !email) return
@@ -1200,7 +1284,7 @@ function MessagesPanel({ email, onSignIn, onNotice, onFriends }: { email: string
   if (!supabase || !email) return <div className="utility-card message-empty"><span className="utility-icon"><MessageCircle size={21} /></span><p className="eyebrow">A QUIET LITTLE INBOX</p><h2>Good conversations start somewhere.</h2><p>Sign in to send private messages and photos to friends in your shared space.</p><button className="primary-btn" onClick={onSignIn}>Sign in to your private space</button></div>
   if (!friends.length) return <div className="utility-card message-empty"><span className="utility-icon"><MessageCircle size={21} /></span><p className="eyebrow">A QUIET LITTLE INBOX</p><h2>Your conversations start with a friend.</h2><p>Add a friend to start a private chat with messages, photos, and videos.</p><button className="primary-btn" onClick={onFriends}><Users size={16} /> Find your people</button></div>
 
-  return <section className="chat-panel utility-card"><aside className="chat-people"><p className="eyebrow">YOUR PEOPLE</p>{friends.map((friend) => <button key={friend.id} className={`chat-person ${selectedFriend?.id === friend.id ? 'active' : ''}`} onClick={() => setSelectedFriend(friend)}><span className="avatar">{friend.name.slice(0, 1).toUpperCase()}</span><span>{friend.name}</span></button>)}</aside>
+  return <section className="chat-panel utility-card"><aside className="chat-people"><p className="eyebrow">YOUR PEOPLE</p>{friends.map((friend) => <button key={friend.id} className={`chat-person ${selectedFriend?.id === friend.id ? 'active' : ''}`} onClick={() => setSelectedFriend(friend)}><span className="avatar">{friend.name.slice(0, 1).toUpperCase()}</span><span className="name-with-presence">{friend.name}{onlineMemberIds.has(friend.id) && <span className="online-dot" role="img" aria-label="Online" />}</span></button>)}</aside>
     <div className="chat-room">{selectedFriend && <><header className="chat-header"><span className="avatar">{selectedFriend.name.slice(0, 1).toUpperCase()}</span><div><b>{selectedFriend.name}</b><small>Your private conversation</small></div></header>
       <div className="chat-messages">{messages.length === 0 ? <div className="chat-placeholder"><MessageCircle size={19} /><span>A little hello can go a long way.</span></div> : messages.map((message) => <div className={`chat-bubble ${message.sender_id === currentUserId ? 'mine' : ''}`} key={message.id}>{message.mediaUrl && (message.mediaUrl.startsWith('video:') ? <video src={message.mediaUrl.slice(6)} controls playsInline /> : <img src={message.mediaUrl} alt="Shared in chat" />)}{message.body && <p>{message.body}</p>}<small>{new Date(message.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</small></div>)}<div ref={bottomRef} /></div>
       <form className="chat-compose" onSubmit={(event) => void sendMessage(event)}><label className="chat-attach" aria-label="Attach a photo or video"><Plus size={18} /><input type="file" name="attachment" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime" onChange={(event) => setAttachmentSelected(Boolean(event.target.files?.length))} /></label><input value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={4000} placeholder={`Write to ${selectedFriend.name}…`} aria-label="Message" /><button className="primary-btn" disabled={sending || (!draft.trim() && !attachmentSelected)} aria-label="Send message"><Send size={16} /></button></form>
@@ -1208,9 +1292,9 @@ function MessagesPanel({ email, onSignIn, onNotice, onFriends }: { email: string
   </section>
 }
 
-function UtilityPanel({ view, email, onSignIn, onNotice, onInvite, onFriends }: { view: View; email: string | null; onSignIn: () => void; onNotice: (message: string) => void; onInvite: () => void; onFriends: () => void }) {
-  if (view === 'Friends') return <FriendsPanel email={email} onSignIn={onSignIn} onNotice={onNotice} onInvite={onInvite} />
-  if (view === 'Messages') return <MessagesPanel email={email} onSignIn={onSignIn} onNotice={onNotice} onFriends={onFriends} />
+function UtilityPanel({ view, email, onlineMembers, onSignIn, onNotice, onInvite, onFriends }: { view: View; email: string | null; onlineMembers: OnlineMember[]; onSignIn: () => void; onNotice: (message: string) => void; onInvite: () => void; onFriends: () => void }) {
+  if (view === 'Friends') return <FriendsPanel email={email} onlineMembers={onlineMembers} onSignIn={onSignIn} onNotice={onNotice} onInvite={onInvite} />
+  if (view === 'Messages') return <MessagesPanel email={email} onlineMembers={onlineMembers} onSignIn={onSignIn} onNotice={onNotice} onFriends={onFriends} />
   if (view === 'Profile') return <ProfilePanel email={email} onSignIn={onSignIn} onNotice={onNotice} />
   return <div className="settings-list">{settingItems.map(({ title, detail, icon: Icon }) => {
     return <button className="settings-row" key={title} onClick={() => title === 'Appearance' ? document.querySelector<HTMLButtonElement>('.theme-toggle')?.click() : onNotice(title === 'Your privacy' ? email ? 'Shared moments are visible to your accepted friends only.' : 'Your device-only preview is not published to anyone.' : 'Thanks for reaching out. Your private space is still being set up.')}><span className="utility-icon"><Icon size={18} /></span><span><b>{title}</b><small>{detail}</small></span><ChevronRight size={17} /></button>
