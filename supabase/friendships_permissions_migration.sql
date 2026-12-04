@@ -1,5 +1,5 @@
 grant select on table public.friendships to authenticated;
-grant select on table public.friend_requests to authenticated;
+grant select, update on table public.friend_requests to authenticated;
 
 drop policy if exists "Members can read their friend links" on public.friendships;
 create policy "Members can read their friend links"
