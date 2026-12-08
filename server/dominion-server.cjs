@@ -488,4 +488,4 @@ function attachDominionServer() {
   return webSocketServer
 }
 
-module.exports = { attachDominionServer }
+module.exports = { assertRoomFriends, attachDominionServer, authenticateMember }

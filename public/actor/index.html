@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#2A0E00">
+    <meta name="description" content="لعبة أدوار سرية لأصدقاء Our Moments.">
+    <title>الممثل — لعبة الأدوار السرية</title>
+    <link rel="stylesheet" href="/actor/style.css">
+  </head>
+  <body>
+    <div class="ambient ambient-one"></div>
+    <div class="ambient ambient-two"></div>
+    <main class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="العودة إلى Our Moments">
+          <span class="brand-mark">م</span>
+          <span><b>الممثل</b><small>لعبة الأدوار السرية</small></span>
+        </a>
+        <div class="connection"><i id="connection-dot"></i><span id="connection-label">جارٍ الاتصال…</span></div>
+      </header>
+
+      <section id="setup-view" class="view setup-view">
+        <div class="intro">
+          <span class="eyebrow"><span class="eyebrow-dot"></span> مين فيكم الممثل؟</span>
+          <h1>مهمة واحدة.<br>وشخص <em>يتظاهر.</em></h1>
+          <p>كل لاعب يرى دوره سرًا على هاتفه. نفّذوا المهمة، ناقشوا الشكوك، ثم صوّتوا قبل أن ينجو الممثل.</p>
+          <div class="feature-pills"><span>١ · استلم دورك سرًا</span><span>٢ · نفّذوا المهمة</span><span>٣ · اكشفوا الممثل</span></div>
+          <div class="stage-art" aria-hidden="true"><span class="stage-orbit"></span><span class="stage-mask">؟</span><span class="stage-star">✦</span><span class="stage-dot">●</span></div>
+        </div>
+
+        <div class="setup-card">
+          <div class="setup-card-heading">
+            <div><p class="eyebrow">ليلتكم تبدأ هنا</p><h2>اجمعوا الأصدقاء.</h2></div>
+            <span class="live-pill"><i></i> لعب مباشر</span>
+          </div>
+          <form id="create-form" class="setup-form">
+            <label class="field-label">اسمك<input id="display-name" maxlength="40" autocomplete="nickname" placeholder="كيف يناديك أصدقاؤك؟" required></label>
+            <button class="primary-button" type="submit">أنشئ غرفة خاصة <span>↗</span></button>
+          </form>
+          <div class="join-panel">
+            <div class="join-divider"><span>أو انضم إلى أصدقائك</span></div>
+            <form id="join-form" class="join-form">
+              <label class="field-label">رمز الغرفة<input id="room-code-input" maxlength="16" autocomplete="off" placeholder="مثال: 4A8F20BC42D9317E" required></label>
+              <button type="submit" class="secondary-button">انضم للغرفة</button>
+            </form>
+          </div>
+          <p id="setup-error" class="inline-error" role="alert"></p>
+          <p class="privacy-note"><span>◈</span> اللعب خاص للأصدقاء المقبولين في Our Moments · من ٣ إلى ١٦ لاعبًا.</p>
+        </div>
+      </section>
+
+      <section id="lobby-view" class="view lobby-view hidden">
+        <div class="lobby-heading">
+          <div><p class="eyebrow">غرفة خاصة · بانتظار دائرتكم</p><h1>اجمعوا <em>الفريق.</em></h1></div>
+          <button id="leave-lobby" class="ghost-button" type="button">مغادرة الغرفة</button>
+        </div>
+        <div class="room-code-card">
+          <div><span class="eyebrow">أرسلوا هذا الرمز لأصدقائكم</span><strong id="room-code"></strong><small>يستطيع أصدقاؤك الانضمام من هواتفهم.</small></div>
+          <button id="copy-invite" class="secondary-button" type="button">نسخ رابط الدعوة</button>
+        </div>
+        <div class="panel-card">
+          <div class="panel-heading"><h2>اللاعبون</h2><span id="lobby-count"></span></div>
+          <div id="lobby-players" class="lobby-players"></div>
+          <button id="start-game" class="primary-button" type="button">ابدأوا اللعبة <span>↗</span></button>
+          <p id="lobby-error" class="inline-error" role="alert"></p>
+        </div>
+      </section>
+
+      <section id="game-view" class="view game-view hidden">
+        <div class="game-heading">
+          <div><p id="round-label" class="eyebrow"></p><h1 id="game-title"></h1></div>
+          <button id="leave-game" class="ghost-button" type="button">مغادرة</button>
+        </div>
+        <div class="game-card">
+          <span id="role-chip" class="role-chip"></span>
+          <div id="task-content" class="task-content"></div>
+          <p id="task-hint" class="task-hint"></p>
+          <button id="begin-vote" class="primary-button hidden" type="button">انتهت المهمة · ابدأوا التصويت <span>↗</span></button>
+          <div id="vote-content" class="vote-content hidden"></div>
+          <div id="result-content" class="result-content hidden"></div>
+          <p id="game-error" class="inline-error" role="alert"></p>
+        </div>
+      </section>
+
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    </main>
+    <script src="/actor/app.js" defer></script>
+  </body>
+</html>

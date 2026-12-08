@@ -52,6 +52,7 @@ const views: { name: View; icon: typeof Image }[] = [
   { name: 'Messages', icon: MessageCircle },
 ]
 const gameLibrary: { id: string; name: string; category: string; description: string; icon: typeof Gamepad2 }[] = [
+  { id: 'actor', name: 'الممثل', category: 'لعبة جماعية · أدوار سرية', description: 'نفّذوا مهمات سرية، اكتشفوا الممثل بينكم، وصوّتوا من هواتفكم قبل أن ينجو.', icon: Gamepad2 },
   { id: 'dominion', name: 'DOMINION — THE QUIZ ARENA', category: 'STRATEGY TRIVIA · TERRITORY CONTROL', description: 'Win live trivia duels, claim neighboring territories, and take over the floor with friends or AI rivals.', icon: Compass },
   { id: 'laabati', name: 'لعبتي', category: 'MULTIPLAYER TEAM QUIZ', description: 'Challenge your friends to guess the most popular answers. Create a room and let every player join from their phone.', icon: Gamepad2 },
 ]
@@ -135,6 +136,7 @@ function App() {
   const [gameOpen, setGameOpen] = useState(false)
   const [selectedGameId, setSelectedGameId] = useState('laabati')
   const [dominionInviteCode, setDominionInviteCode] = useState('')
+  const [actorInviteCode, setActorInviteCode] = useState('')
   const openGame = (id: string) => {
     setSelectedGameId(id)
     setGameOpen(true)
@@ -166,7 +168,7 @@ function App() {
   const [newCollectionTitle, setNewCollectionTitle] = useState('')
   const [collectionSaving, setCollectionSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
-  const dominionIframeRef = useRef<HTMLIFrameElement>(null)
+  const gameIframeRef = useRef<HTMLIFrameElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
   const uploadPreparationId = useRef(0)
   const mediaToRestore = useRef(posts.filter((post) => post.image?.startsWith('indexeddb:') || post.image?.startsWith('video:indexeddb:')))
@@ -222,15 +224,17 @@ function App() {
   }, [])
 
   useEffect(() => {
-    const handleDominionAuthRequest = async (event: MessageEvent<unknown>) => {
-      const frameWindow = dominionIframeRef.current?.contentWindow
+    const handleGameAuthRequest = async (event: MessageEvent<unknown>) => {
+      const frameWindow = gameIframeRef.current?.contentWindow
       if (event.origin !== window.location.origin || !frameWindow || event.source !== frameWindow) return
       if (!event.data || typeof event.data !== 'object') return
       const request = event.data as { type?: unknown; requestId?: unknown }
-      if (request.type !== 'dominion:auth-request' || typeof request.requestId !== 'string') return
+      const game = request.type === 'dominion:auth-request' ? 'dominion' : request.type === 'actor:auth-request' ? 'actor' : null
+      if (!game || typeof request.requestId !== 'string') return
+      const responseType = `${game}:auth-response`
 
       if (!supabase) {
-        frameWindow.postMessage({ type: 'dominion:auth-response', requestId: request.requestId, error: 'Sign in to Our Moments to play online.' }, event.origin)
+        frameWindow.postMessage({ type: responseType, requestId: request.requestId, error: 'Sign in to Our Moments to play online.' }, event.origin)
         return
       }
       try {
@@ -238,16 +242,16 @@ function App() {
         if (error) throw error
         const accessToken = data.session?.access_token
         if (!accessToken) {
-          frameWindow.postMessage({ type: 'dominion:auth-response', requestId: request.requestId, error: 'Sign in to Our Moments to play online.' }, event.origin)
+          frameWindow.postMessage({ type: responseType, requestId: request.requestId, error: 'Sign in to Our Moments to play online.' }, event.origin)
           return
         }
-        frameWindow.postMessage({ type: 'dominion:auth-response', requestId: request.requestId, accessToken }, event.origin)
+        frameWindow.postMessage({ type: responseType, requestId: request.requestId, accessToken }, event.origin)
       } catch {
-        frameWindow.postMessage({ type: 'dominion:auth-response', requestId: request.requestId, error: 'Your Our Moments session could not be checked. Please sign in again.' }, event.origin)
+        frameWindow.postMessage({ type: responseType, requestId: request.requestId, error: 'Your Our Moments session could not be checked. Please sign in again.' }, event.origin)
       }
     }
-    window.addEventListener('message', handleDominionAuthRequest)
-    return () => window.removeEventListener('message', handleDominionAuthRequest)
+    window.addEventListener('message', handleGameAuthRequest)
+    return () => window.removeEventListener('message', handleGameAuthRequest)
   }, [])
 
   useEffect(() => {
@@ -265,6 +269,24 @@ function App() {
     }
     setDominionInviteCode(inviteCode.toUpperCase())
     setSelectedGameId('dominion')
+    setGameOpen(true)
+  }, [hasSession])
+
+  useEffect(() => {
+    if (!hasSession) return
+    const params = new URLSearchParams(window.location.search)
+    const inviteCode = params.get('actorRoom')
+    if (!inviteCode) return
+    params.delete('actorRoom')
+    const remainingQuery = params.toString()
+    window.history.replaceState(null, '', `${window.location.pathname}${remainingQuery ? `?${remainingQuery}` : ''}${window.location.hash}`)
+    if (!/^[a-f0-9]{16}$/i.test(inviteCode)) {
+      // oxlint-disable-next-line react/set-state-in-effect
+      setNotice('رمز دعوة «الممثل» غير صالح.')
+      return
+    }
+    setActorInviteCode(inviteCode.toUpperCase())
+    setSelectedGameId('actor')
     setGameOpen(true)
   }, [hasSession])
 
@@ -1009,8 +1031,8 @@ function App() {
             <div className="games-library-heading"><div><p className="eyebrow">YOUR GAME LIBRARY</p><h2>Pick a game to play.</h2></div><span>{gameLibrary.length} {gameLibrary.length === 1 ? 'GAME' : 'GAMES'}</span></div>
             <div className="games-library">
               {gameLibrary.map(({ id, name, category, description, icon: Icon }) => <button key={id} className="game-library-card" onClick={() => openGame(id)}>
-                <span className="game-card-art"><span className="game-card-icon"><Icon size={34} strokeWidth={1.7} /></span><span className="game-card-spark game-card-spark-one">✦</span><span className="game-card-spark game-card-spark-two">✧</span><span className={`game-card-play-label${id === 'dominion' ? ' game-card-new-label' : ''}`}>{id === 'dominion' ? 'NEW GAME' : 'READY TO PLAY'}</span></span>
-                <span className="game-card-details"><span className="game-card-category">{category}</span><b>{name}</b><span className="game-card-description">{description}</span><span className="game-card-action">Play with friends <ArrowRight size={15} /></span></span>
+                <span className="game-card-art"><span className="game-card-icon"><Icon size={34} strokeWidth={1.7} /></span><span className="game-card-spark game-card-spark-one">✦</span><span className="game-card-spark game-card-spark-two">✧</span><span className={`game-card-play-label${id === 'actor' ? ' game-card-new-label' : ''}`}>{id === 'actor' ? 'لعبة جديدة' : 'READY TO PLAY'}</span></span>
+                <span className="game-card-details"><span className="game-card-category">{category}</span><b>{name}</b><span className="game-card-description">{description}</span><span className="game-card-action">{id === 'actor' ? 'العبوا مع الأصدقاء' : 'Play with friends'} <ArrowRight size={15} /></span></span>
               </button>)}
             </div>
           </section>}
@@ -1098,7 +1120,7 @@ function App() {
           <p className="privacy-note"><Shield size={14} /> Shared only with your private space.</p>
           <button className="primary-btn modal-submit" disabled={uploading || preparingUpload || !preparedUploadFile}>{uploading ? 'Saving your moment…' : preparingUpload ? 'Preparing your photo…' : <><Plus size={16} /> Share this moment</>}</button>
         </form></Modal>}
-        {gameOpen && <Modal onClose={() => { setGameOpen(false); setDominionInviteCode('') }} title={selectedGameId === 'dominion' ? 'DOMINION — THE QUIZ ARENA' : 'لعبتي — تحدي الإجابات'} wide fullScreen><iframe ref={selectedGameId === 'dominion' ? dominionIframeRef : undefined} className="game-iframe" src={selectedGameId === 'dominion' ? `/dominion/${dominionInviteCode ? `?room=${encodeURIComponent(dominionInviteCode)}` : ''}` : '/game/'} title={selectedGameId === 'dominion' ? 'Dominion, the quiz arena' : 'لعبتي، لعبة استطلاع جماعية'} allow="clipboard-write" /></Modal>}
+        {gameOpen && <Modal onClose={() => { setGameOpen(false); setDominionInviteCode(''); setActorInviteCode('') }} title={selectedGameId === 'dominion' ? 'DOMINION — THE QUIZ ARENA' : selectedGameId === 'actor' ? 'الممثل — لعبة الأدوار السرية' : 'لعبتي — تحدي الإجابات'} wide fullScreen><iframe ref={selectedGameId === 'dominion' || selectedGameId === 'actor' ? gameIframeRef : undefined} className="game-iframe" src={selectedGameId === 'dominion' ? `/dominion/${dominionInviteCode ? `?room=${encodeURIComponent(dominionInviteCode)}` : ''}` : selectedGameId === 'actor' ? `/actor/${actorInviteCode ? `?room=${encodeURIComponent(actorInviteCode)}` : ''}` : '/game/'} title={selectedGameId === 'dominion' ? 'Dominion, the quiz arena' : selectedGameId === 'actor' ? 'الممثل، لعبة الأدوار السرية' : 'لعبتي، لعبة استطلاع جماعية'} allow="clipboard-write" /></Modal>}
         {authOpen && <AuthModal initialMode={passwordRecovery ? 'update' : 'signin'} onClose={() => { setAuthOpen(false); setPasswordRecovery(false) }} onNotice={setNotice} />}
         {viewer && <PhotoViewer post={viewer} posts={viewerPosts} onClose={() => setViewer(null)} onNext={(post) => setViewer(post)} onLike={() => void toggleLike(viewer)} onComment={() => setCommentsFor(viewer)} />}
         {commentsFor && <CommentsModal post={commentsFor} onClose={() => setCommentsFor(null)} onNotice={setNotice} />}

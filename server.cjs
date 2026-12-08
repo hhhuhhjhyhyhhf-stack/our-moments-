@@ -15,10 +15,13 @@ if (fs.existsSync(localEnvFile)) {
 const { attachDominionServer } = require("./server/dominion-server.cjs");
 const { PLAYER_COUNTS } = require("./server/dominion-engine.cjs");
 const { categories: DOMINION_CATEGORIES } = require("./server/dominion-questions.cjs");
+const { attachActorServer } = require("./server/actor-server.cjs");
+const { MAX_PLAYERS: ACTOR_MAX_PLAYERS, MAX_ROUNDS: ACTOR_MAX_ROUNDS } = require("./server/actor-engine.cjs");
 
 const PORT = Number(process.env.PORT) || 3000;
 const GAME_PUBLIC_DIR = path.join(__dirname, "public", "game");
 const DOMINION_PUBLIC_DIR = path.join(__dirname, "public", "dominion");
+const ACTOR_PUBLIC_DIR = path.join(__dirname, "public", "actor");
 const APP_DIST_DIR = path.join(__dirname, "dist");
 const MIME_TYPES = {
   ".css": "text/css; charset=utf-8",
@@ -1181,7 +1184,8 @@ const server = http.createServer((request, response) => {
   const pathname = requestUrl.pathname;
   const isGamePath = pathname === "/game" || pathname.startsWith("/game/");
   const isDominionPath = pathname === "/dominion" || pathname.startsWith("/dominion/");
-  const isEmbeddedGamePath = isGamePath || isDominionPath;
+  const isActorPath = pathname === "/actor" || pathname.startsWith("/actor/");
+  const isEmbeddedGamePath = isGamePath || isDominionPath || isActorPath;
   const frameAncestors = isEmbeddedGamePath ? "'self'" : "'none'";
   response.setHeader("X-Content-Type-Options", "nosniff");
   response.setHeader("X-Frame-Options", isEmbeddedGamePath ? "SAMEORIGIN" : "DENY");
@@ -1211,6 +1215,22 @@ const server = http.createServer((request, response) => {
     response.end(JSON.stringify({
       categories: DOMINION_CATEGORIES,
       playerCounts: PLAYER_COUNTS,
+      onlineEnabled: Boolean(supabaseUrl && supabaseAnonKey),
+    }));
+    return;
+  }
+
+  if (request.method === "GET" && pathname === "/actor/api/config") {
+    const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+    const supabaseAnonKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
+    response.writeHead(200, {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+    });
+    response.end(JSON.stringify({
+      minPlayers: 3,
+      maxPlayers: ACTOR_MAX_PLAYERS,
+      maxRounds: ACTOR_MAX_ROUNDS,
       onlineEnabled: Boolean(supabaseUrl && supabaseAnonKey),
     }));
     return;
@@ -1287,11 +1307,12 @@ const server = http.createServer((request, response) => {
     return;
   }
 
-  if (isGamePath || isDominionPath) {
-    const publicDirectory = isDominionPath ? DOMINION_PUBLIC_DIR : GAME_PUBLIC_DIR;
-    const basePath = isDominionPath ? "/dominion/" : "/game/";
+  if (isGamePath || isDominionPath || isActorPath) {
+    const publicDirectory = isActorPath ? ACTOR_PUBLIC_DIR : isDominionPath ? DOMINION_PUBLIC_DIR : GAME_PUBLIC_DIR;
+    const basePath = isActorPath ? "/actor/" : isDominionPath ? "/dominion/" : "/game/";
     const requestedFile = pathname === "/game" || pathname === "/game/" ||
-      pathname === "/dominion" || pathname === "/dominion/"
+      pathname === "/dominion" || pathname === "/dominion/" ||
+      pathname === "/actor" || pathname === "/actor/"
       ? "index.html"
       : pathname.slice(basePath.length);
     if (!["index.html", "app.js", "style.css"].includes(requestedFile)) {
@@ -1396,6 +1417,7 @@ webSocketServer.on("connection", (socket) => {
 });
 
 const dominionWebSocketServer = attachDominionServer();
+const { webSocketServer: actorWebSocketServer } = attachActorServer();
 server.on("upgrade", (request, socket, head) => {
   let pathname;
   try {
@@ -1408,6 +1430,8 @@ server.on("upgrade", (request, socket, head) => {
     ? webSocketServer
     : pathname === "/dominion/ws"
       ? dominionWebSocketServer
+      : pathname === "/actor/ws"
+        ? actorWebSocketServer
       : null;
   if (!target) {
     socket.destroy();
