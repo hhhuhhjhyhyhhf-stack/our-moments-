@@ -112,7 +112,7 @@ function advanceRound(game) {
   game.result = null
 }
 
-function getPrivateState(game, viewerId, roomCode, hostId) {
+function getPrivateState(game, viewerId, roomCode, hostId, rematch = null) {
   const viewer = game.players.find((player) => player.id === viewerId)
   if (!viewer) throw new Error("This player is not in the match.")
   return {
@@ -131,6 +131,9 @@ function getPrivateState(game, viewerId, roomCode, hostId) {
     hasVoted: game.votes.has(viewerId),
     result: game.result,
     winner: game.winner,
+    rematchRequested: rematch?.requestedPlayerIds?.has(viewerId) ?? false,
+    rematchAccepted: rematch?.requestedPlayerIds?.size ?? 0,
+    rematchNeeded: rematch?.neededPlayerIds?.length ?? game.players.length,
     actorName: game.phase === "finished"
       ? game.players.find((player) => player.id === game.actorId).name
       : null,

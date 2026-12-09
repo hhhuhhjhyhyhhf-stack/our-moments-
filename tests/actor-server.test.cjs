@@ -197,4 +197,17 @@ test("private rooms require a signed-in friend and complete secret-vote rounds",
   const finished = await waitFor(host, (message) => message.type === "state" && message.phase === "finished")
   assert.equal(finished.winner, "players")
   assert.equal(finished.actorName, playersById.get(actorState.myId).name)
+
+  send(host, { type: "rematch" })
+  const hostWaiting = await waitFor(host, (message) => message.type === "state" && message.phase === "finished" && message.rematchAccepted === 1)
+  assert.equal(hostWaiting.rematchRequested, true)
+
+  send(guest, { type: "rematch" })
+  await waitFor(guest, (message) => message.type === "state" && message.phase === "finished" && message.rematchAccepted === 2)
+
+  send(third, { type: "rematch" })
+  const rematchStates = await Promise.all([host, guest, third].map((client) =>
+    waitFor(client, (message) => message.type === "state" && message.phase === "task" && message.round === 1)))
+  assert.equal(rematchStates.length, 3)
+  assert.equal(rematchStates.filter((state) => state.role === "actor").length, 1)
 })

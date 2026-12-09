@@ -186,7 +186,9 @@ function renderGame(state) {
         ? `<h2>نجا الممثل!</h2><p>اتهمتم ${escapeHtml(state.result.targetName)} ظلمًا، فاز الممثل <b>${escapeHtml(state.actorName)}</b>.</p>`
         : `<h2>نجا الممثل حتى النهاية!</h2><p>لم يحصل أحد على أغلبية خلال ${state.maxRounds} محاولات. كان الممثل <b>${escapeHtml(state.actorName)}</b>.</p>`
     resultContent.innerHTML = `<span class="result-mark">${state.winner === "players" ? "✓" : "؟"}</span>${text}
-      ${state.hostId === state.myId ? '<button id="rematch" class="primary-button" type="button">العبوا مرة أخرى ↗</button>' : '<p class="task-hint">يمكن للمضيف بدء مباراة جديدة.</p>'}
+      <button id="rematch" class="primary-button" type="button" ${state.rematchRequested ? "disabled" : ""}>${state.rematchRequested
+        ? `انتظار موافقة البقية · ${state.rematchAccepted} من ${state.rematchNeeded}`
+        : "العبوا مرة أخرى ↗"}</button>
       <button id="leave-finished" class="secondary-button" type="button">العودة إلى الردهة</button>`
     $("#rematch")?.addEventListener("click", () => send({ type: "rematch" }))
     $("#leave-finished").addEventListener("click", leaveRoom)

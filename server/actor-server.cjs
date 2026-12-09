@@ -60,7 +60,10 @@ function broadcast(room) {
     for (const socket of room.sockets) {
       const playerId = socket.connection?.playerId
       if (!playerId) continue
-      send(socket, getPrivateState(room.game, playerId, room.code, room.hostId))
+      send(socket, getPrivateState(room.game, playerId, room.code, room.hostId, {
+        requestedPlayerIds: room.rematchRequests,
+        neededPlayerIds: [...room.members.keys()],
+      }))
     }
     return
   }
@@ -94,6 +97,7 @@ async function handleCreate(socket, message) {
       sockets: new Set([socket]),
       game: null,
       timer: null,
+      rematchRequests: new Set(),
     }
     rooms.set(code, room)
     socket.connection = { roomCode: code, playerId: member.id }
@@ -133,6 +137,7 @@ async function handleJoin(socket, message) {
 function startMatch(room) {
   if (room.game) throw new Error("بدأت المباراة بالفعل.")
   if (room.members.size < 3) throw new Error("تحتاج المباراة إلى 3 لاعبين على الأقل.")
+  room.rematchRequests.clear()
   room.game = createMatch([...room.members.values()])
   broadcast(room)
 }
@@ -184,9 +189,14 @@ async function handleMessage(socket, raw, resultPauseMs) {
     } else if (message.type === "vote") {
       handleVote(socket, room, message, resultPauseMs)
     } else if (message.type === "rematch") {
-      if (socket.connection.playerId !== room.hostId) throw new Error("المضيف وحده يستطيع بدء مباراة جديدة.")
       if (room.game?.phase !== "finished") throw new Error("أنهِ المباراة الحالية أولاً.")
-      startMatch(room)
+      room.rematchRequests.add(socket.connection.playerId)
+      if (room.rematchRequests.size === room.members.size) {
+        clearTimer(room)
+        room.rematchRequests.clear()
+        room.game = createMatch([...room.members.values()])
+      }
+      broadcast(room)
     } else {
       throw new Error("هذا الإجراء غير معروف.")
     }
@@ -203,6 +213,7 @@ function handleClose(socket) {
   if (!room) return
   room.sockets.delete(socket)
   room.members.delete(connection.playerId)
+  room.rematchRequests.delete(connection.playerId)
   if (room.members.size === 0) {
     deleteRoom(room)
     return
