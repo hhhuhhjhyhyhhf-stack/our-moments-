@@ -1559,6 +1559,10 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
   const [voiceRecording, setVoiceRecording] = useState(false)
   const [voiceStarting, setVoiceStarting] = useState(false)
   const [voiceNote, setVoiceNote] = useState<VoiceNote | null>(null)
+  const [voiceConsent, setVoiceConsent] = useState(() => {
+    try { return localStorage.getItem('our-moments-voice-consent') === 'granted' } catch { return false }
+  })
+  const [voiceConsentOpen, setVoiceConsentOpen] = useState(false)
   const attachmentInputRef = useRef<HTMLInputElement>(null)
   const voiceRecorderRef = useRef<MediaRecorder | null>(null)
   const voiceStreamRef = useRef<MediaStream | null>(null)
@@ -1729,6 +1733,11 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
       })
     return () => { void client.removeChannel(channel) }
   }, [currentUserId, loadMessages, onNotice, selectedFriendId, selectedGroupId])
+  useEffect(() => {
+    if (!currentUserId || (!selectedFriendId && !selectedGroupId)) return
+    const refresh = window.setInterval(() => { void loadMessages() }, 5000)
+    return () => window.clearInterval(refresh)
+  }, [currentUserId, loadMessages, selectedFriendId, selectedGroupId])
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }) }, [messages])
 
   const discardVoiceRecording = () => {
@@ -1744,7 +1753,7 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
     setVoiceNote(null)
     setAttachmentSelected(false)
   }
-  const toggleVoiceRecording = async () => {
+  const startVoiceRecording = async () => {
     if (voiceRecording) {
       voiceRecorderRef.current?.stop()
       return
@@ -1813,6 +1822,17 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
     } finally {
       if (requestId === voiceStartRequestRef.current) setVoiceStarting(false)
     }
+  }
+  const toggleVoiceRecording = async () => {
+    if (voiceRecording) {
+      voiceRecorderRef.current?.stop()
+      return
+    }
+    if (!voiceConsent) {
+      setVoiceConsentOpen(true)
+      return
+    }
+    await startVoiceRecording()
   }
 
   const openNewGroup = () => {
@@ -2037,6 +2057,22 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
         </> : <div className="chat-placeholder"><MessageCircle size={19} /><span>Choose a conversation or create a group chat.</span></div>}
       </div>
     </section>
+    {voiceConsentOpen && <Modal title="Allow voice messages" onClose={() => setVoiceConsentOpen(false)}>
+      <div className="voice-consent-copy">
+        <span className="voice-consent-icon"><Mic size={21} /></span>
+        <p>This conversation can use your microphone to record and send private voice messages.</p>
+        <small>Your browser will ask for microphone permission. You can stop recording at any time.</small>
+      </div>
+      <div className="voice-consent-actions">
+        <button type="button" className="secondary-btn" onClick={() => setVoiceConsentOpen(false)}>Not now</button>
+        <button type="button" className="primary-btn" onClick={() => {
+          try { localStorage.setItem('our-moments-voice-consent', 'granted') } catch { /* Browser storage is optional. */ }
+          setVoiceConsent(true)
+          setVoiceConsentOpen(false)
+          void startVoiceRecording()
+        }}><Mic size={15} /> Allow and record</button>
+      </div>
+    </Modal>}
     {groupDialogMode && <Modal title={groupDialogMode === 'create' ? 'Create a group chat' : 'Add friends to your group'} onClose={() => setGroupDialogMode(null)}>
       <form className="auth-form group-create-form" onSubmit={(event) => void saveGroupMembers(event)}>
         {groupDialogMode === 'create' && <label className="form-label">Group name<input value={groupTitle} onChange={(event) => setGroupTitle(event.currentTarget.value)} maxLength={60} placeholder="Weekend plans" required /></label>}
