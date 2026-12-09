@@ -1481,7 +1481,8 @@ function FriendsPanel({ email, onlineMembers, onSignIn, onNotice, onInvite }: { 
   </section></div>
 }
 
-type ChatMessage = { id: string; sender_id: string; receiver_id: string; body: string; media_path: string | null; created_at: string; updated_at: string; read_at: string | null; mediaUrl?: string }
+type ChatGroup = { id: string; title: string; created_by: string; memberIds: string[]; memberCount: number }
+type ChatMessage = { id: string; sender_id: string; receiver_id?: string | null; group_id?: string; body: string; media_path: string | null; created_at: string; updated_at: string; read_at?: string | null; mediaUrl?: string }
 const isChatMessage = (value: unknown): value is ChatMessage => {
   if (!value || typeof value !== 'object') return false
   const row = value as Record<string, unknown>
@@ -1494,13 +1495,31 @@ const isChatMessage = (value: unknown): value is ChatMessage => {
     && typeof row.updated_at === 'string'
     && (typeof row.read_at === 'string' || row.read_at === null)
 }
+const isGroupChatMessage = (value: unknown): value is ChatMessage => {
+  if (!value || typeof value !== 'object') return false
+  const row = value as Record<string, unknown>
+  return typeof row.id === 'string'
+    && typeof row.group_id === 'string'
+    && typeof row.sender_id === 'string'
+    && typeof row.body === 'string'
+    && (typeof row.media_path === 'string' || row.media_path === null)
+    && typeof row.created_at === 'string'
+    && typeof row.updated_at === 'string'
+}
 
 function MessagesPanel({ email, onlineMembers, onSignIn, onNotice, onFriends }: { email: string | null; onlineMembers: OnlineMember[]; onSignIn: () => void; onNotice: (message: string) => void; onFriends: () => void }) {
   const [currentUserId, setCurrentUserId] = useState('')
   const [friends, setFriends] = useState<FriendProfile[]>([])
+  const [groups, setGroups] = useState<ChatGroup[]>([])
   const [selectedFriend, setSelectedFriend] = useState<FriendProfile | null>(null)
+  const [selectedGroup, setSelectedGroup] = useState<ChatGroup | null>(null)
+  const [groupMemberNames, setGroupMemberNames] = useState<Record<string, string>>({})
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [draft, setDraft] = useState('')
+  const [groupDialogMode, setGroupDialogMode] = useState<'create' | 'add' | null>(null)
+  const [groupTitle, setGroupTitle] = useState('')
+  const [selectedGroupMemberIds, setSelectedGroupMemberIds] = useState<string[]>([])
+  const [savingGroup, setSavingGroup] = useState(false)
   const [sending, setSending] = useState(false)
   const [editingMessageId, setEditingMessageId] = useState<string | null>(null)
   const [deletingMessageId, setDeletingMessageId] = useState<string | null>(null)
@@ -1508,6 +1527,40 @@ function MessagesPanel({ email, onlineMembers, onSignIn, onNotice, onFriends }: 
   const attachmentInputRef = useRef<HTMLInputElement>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
   const onlineMemberIds = new Set(onlineMembers.map((member) => member.id))
+
+  const loadGroups = useCallback(async (userId: string): Promise<ChatGroup[]> => {
+    const client = supabase
+    if (!client) return []
+    const { data: membershipRows, error: membershipError } = await client.from('chat_group_members').select('group_id').eq('user_id', userId)
+    if (membershipError) {
+      onNotice(`Couldn't load your group chats: ${membershipError.message}`)
+      return []
+    }
+    const groupIds = [...new Set(membershipRows.map((row) => row.group_id))]
+    if (!groupIds.length) { setGroups([]); return [] }
+    const [groupsResult, membersResult] = await Promise.all([
+      client.from('chat_groups').select('id,title,created_by').in('id', groupIds),
+      client.from('chat_group_members').select('group_id,user_id').in('group_id', groupIds),
+    ])
+    const error = groupsResult.error || membersResult.error
+    if (error || !groupsResult.data || !membersResult.data) {
+      onNotice(`Couldn't load your group chats: ${error?.message ?? 'The server returned incomplete data.'}`)
+      return []
+    }
+    const memberIdsByGroup = new Map<string, string[]>()
+    membersResult.data.forEach((member) => {
+      const current = memberIdsByGroup.get(member.group_id) ?? []
+      current.push(member.user_id)
+      memberIdsByGroup.set(member.group_id, current)
+    })
+    const loadedGroups = groupsResult.data.map((group) => {
+      const memberIds = memberIdsByGroup.get(group.id) ?? []
+      return { ...group, memberIds, memberCount: memberIds.length }
+    })
+    setGroups(loadedGroups)
+    setSelectedGroup((current) => current ? loadedGroups.find((group) => group.id === current.id) ?? null : null)
+    return loadedGroups
+  }, [onNotice])
 
   useEffect(() => {
     if (!supabase || !email) return
@@ -1522,59 +1575,183 @@ function MessagesPanel({ email, onlineMembers, onSignIn, onNotice, onFriends }: 
       if (namesError) { onNotice(`Couldn't load friend names: ${namesError.message}`); return }
       if (!active) return
       const profiles = data.map((row) => ({ id: row.friend_id, name: names.get(row.friend_id) || 'A friend' }))
+      const loadedGroups = await loadGroups(user.user.id)
+      if (!active) return
       setCurrentUserId(user.user.id)
       setFriends(profiles)
       setSelectedFriend((current) => current && profiles.some((friend) => friend.id === current.id) ? current : profiles[0] ?? null)
+      setSelectedGroup((current) => current ? loadedGroups.find((group) => group.id === current.id) ?? null : null)
     }
     void loadMembers()
     return () => { active = false }
-  }, [email, onNotice])
+  }, [email, loadGroups, onNotice])
+
+  useEffect(() => {
+    const client = supabase
+    if (!client || !currentUserId) return
+    const channel = client.channel(`chat-group-members-${currentUserId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_group_members' }, () => { void loadGroups(currentUserId) })
+      .subscribe((status) => {
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') onNotice('Live group updates are unavailable. Reopen Messages to refresh your groups.')
+      })
+    return () => { void client.removeChannel(channel) }
+  }, [currentUserId, loadGroups, onNotice])
+
+  const selectedGroupId = selectedGroup?.id
+  useEffect(() => {
+    const client = supabase
+    if (!client || !selectedGroupId) return
+    let active = true
+    const loadGroupMemberNames = async () => {
+      const { data, error } = await client.from('chat_group_members').select('user_id').eq('group_id', selectedGroupId)
+      if (error) { onNotice(`Couldn't load group members: ${error.message}`); return }
+      const { names, error: namesError } = await loadProfileNames(data.map((member) => member.user_id))
+      if (namesError) { onNotice(`Couldn't load group member names: ${namesError.message}`); return }
+      if (active) setGroupMemberNames(Object.fromEntries(names))
+    }
+    void loadGroupMemberNames()
+    return () => { active = false }
+  }, [onNotice, selectedGroupId])
 
   const loadMessages = useCallback(async () => {
-    if (!supabase || !currentUserId || !selectedFriend) return
-    const { data, error } = await supabase.rpc('read_conversation', { other_user: selectedFriend.id, page_size: 200 })
-    if (error) { onNotice(`Couldn't load this conversation: ${error.message}`); return }
-    if (!Array.isArray(data)) { onNotice('The server returned an invalid conversation.'); return }
-    const rows = data.filter(isChatMessage)
-    if (rows.length !== data.length) { onNotice('The server returned an invalid message.'); return }
+    const client = supabase
+    if (!client || !currentUserId || (!selectedFriend && !selectedGroup)) return
+    let rows: ChatMessage[]
+    if (selectedGroup) {
+      const { data, error } = await client.from('chat_group_messages')
+        .select('id,group_id,sender_id,body,media_path,created_at,updated_at')
+        .eq('group_id', selectedGroup.id).order('created_at', { ascending: true }).limit(200)
+      if (error) { onNotice(`Couldn't load this group chat: ${error.message}`); return }
+      if (!Array.isArray(data)) { onNotice('The server returned an invalid group chat.'); return }
+      rows = data.filter(isGroupChatMessage)
+      if (rows.length !== data.length) { onNotice('The server returned an invalid group message.'); return }
+    } else {
+      const { data, error } = await client.rpc('read_conversation', { other_user: selectedFriend!.id, page_size: 200 })
+      if (error) { onNotice(`Couldn't load this conversation: ${error.message}`); return }
+      if (!Array.isArray(data)) { onNotice('The server returned an invalid conversation.'); return }
+      rows = data.filter(isChatMessage)
+      if (rows.length !== data.length) { onNotice('The server returned an invalid message.'); return }
+    }
     const withMedia = await Promise.all(rows.map(async (message) => {
       if (!message.media_path) return message
-      const { data: signed, error: mediaError } = await supabase!.storage.from('moments').createSignedUrl(message.media_path, 3600)
+      const { data: signed, error: mediaError } = await client.storage.from('moments').createSignedUrl(message.media_path, 3600)
       if (mediaError) onNotice(`Couldn't open a message attachment: ${mediaError.message}`)
       return { ...message, mediaUrl: signed?.signedUrl ? (message.media_path.match(/\.(mp4|quicktime)$/i) ? `video:${signed.signedUrl}` : signed.signedUrl) : undefined }
     }))
     setMessages(withMedia)
-    const unread = rows.filter((message) => message.receiver_id === currentUserId && !message.read_at).map((message) => message.id)
-    if (unread.length) {
-      const { error: readError } = await supabase.from('messages').update({ read_at: new Date().toISOString() }).in('id', unread)
-      if (readError) onNotice(`Couldn't mark messages as read: ${readError.message}`)
+    if (selectedFriend) {
+      const unread = rows.filter((message) => message.receiver_id === currentUserId && !message.read_at).map((message) => message.id)
+      if (unread.length) {
+        const { error: readError } = await client.from('messages').update({ read_at: new Date().toISOString() }).in('id', unread)
+        if (readError) onNotice(`Couldn't mark messages as read: ${readError.message}`)
+      }
     }
-  }, [currentUserId, onNotice, selectedFriend])
+  }, [currentUserId, onNotice, selectedFriend, selectedGroup])
 
   const selectedFriendId = selectedFriend?.id
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect
     void loadMessages()
-    if (!currentUserId || !selectedFriendId) return
-    const channel = supabase?.channel(`messages-${currentUserId}-${selectedFriendId}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, () => { void loadMessages() })
+    const client = supabase
+    if (!client || !currentUserId || (!selectedFriendId && !selectedGroupId)) return
+    const channel = client.channel(`messages-${currentUserId}-${selectedGroupId || selectedFriendId}`)
+    if (selectedGroupId) {
+      channel.on('postgres_changes', { event: '*', schema: 'public', table: 'chat_group_messages', filter: `group_id=eq.${selectedGroupId}` }, () => { void loadMessages() })
+    } else {
+      channel.on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, () => { void loadMessages() })
+    }
+    channel
       .subscribe((status) => {
         if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') onNotice('Live chat updates are unavailable. Messages can still be refreshed by reopening this chat.')
       })
-    return () => { if (channel) void supabase?.removeChannel(channel) }
-  }, [currentUserId, loadMessages, onNotice, selectedFriendId])
+    return () => { void client.removeChannel(channel) }
+  }, [currentUserId, loadMessages, onNotice, selectedFriendId, selectedGroupId])
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }) }, [messages])
+
+  const openNewGroup = () => {
+    setGroupTitle('')
+    setSelectedGroupMemberIds([])
+    setGroupDialogMode('create')
+  }
+  const openAddGroupMembers = () => {
+    setSelectedGroupMemberIds([])
+    setGroupDialogMode('add')
+  }
+  const availableGroupFriends = groupDialogMode === 'add' && selectedGroup
+    ? friends.filter((friend) => !selectedGroup.memberIds.includes(friend.id))
+    : friends
+  const groupMemberLimit = groupDialogMode === 'add' && selectedGroup ? 30 - selectedGroup.memberCount : 29
+  const saveGroupMembers = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const client = supabase
+    if (!client || !currentUserId) { onSignIn(); return }
+    if (selectedGroupMemberIds.length === 0) { onNotice('Choose at least one friend.'); return }
+    if (selectedGroupMemberIds.length > groupMemberLimit) { onNotice('Groups can have up to 30 members.'); return }
+    if (groupDialogMode === 'create' && !groupTitle.trim()) { onNotice('Give your group a name.'); return }
+    if (groupDialogMode === 'add' && !selectedGroup) return
+    setSavingGroup(true)
+    try {
+      let groupId = selectedGroup?.id
+      if (groupDialogMode === 'create') {
+        const { data, error } = await client.rpc('create_chat_group', {
+          group_title: groupTitle.trim(), member_ids: selectedGroupMemberIds,
+        })
+        if (error) throw error
+        if (typeof data !== 'string') throw new Error('The server returned an invalid group.')
+        groupId = data
+      } else {
+        const { error } = await client.rpc('add_chat_group_members', {
+          target_group: selectedGroup!.id, member_ids: selectedGroupMemberIds,
+        })
+        if (error) throw error
+      }
+      const loadedGroups = await loadGroups(currentUserId)
+      const loadedGroup = loadedGroups.find((group) => group.id === groupId)
+      const fallbackGroup: ChatGroup = groupDialogMode === 'create'
+        ? { id: groupId!, title: groupTitle.trim(), created_by: currentUserId, memberIds: [currentUserId, ...selectedGroupMemberIds], memberCount: selectedGroupMemberIds.length + 1 }
+        : { ...selectedGroup!, memberIds: [...selectedGroup!.memberIds, ...selectedGroupMemberIds], memberCount: selectedGroup!.memberCount + selectedGroupMemberIds.length }
+      setSelectedFriend(null)
+      setSelectedGroup(loadedGroup ?? fallbackGroup)
+      setMessages([])
+      setEditingMessageId(null)
+      setDraft('')
+      setGroupDialogMode(null)
+      setSelectedGroupMemberIds([])
+      onNotice(groupDialogMode === 'create' ? 'Your group chat is ready.' : 'Friends added to the group.')
+    } catch (error) {
+      onNotice(`Couldn't update the group: ${error instanceof Error ? error.message : 'Please try again.'}`)
+    } finally { setSavingGroup(false) }
+  }
+  const selectFriend = (friend: FriendProfile) => {
+    setSelectedFriend(friend)
+    setSelectedGroup(null)
+    setMessages([])
+    setEditingMessageId(null)
+    setDraft('')
+    setAttachmentSelected(false)
+    if (attachmentInputRef.current) attachmentInputRef.current.value = ''
+  }
+  const selectGroup = (group: ChatGroup) => {
+    setSelectedFriend(null)
+    setSelectedGroup(group)
+    setMessages([])
+    setEditingMessageId(null)
+    setDraft('')
+    setAttachmentSelected(false)
+    if (attachmentInputRef.current) attachmentInputRef.current.value = ''
+  }
 
   const sendMessage = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (!supabase || !currentUserId || !selectedFriend) { onSignIn(); return }
+    if (!supabase || !currentUserId || (!selectedFriend && !selectedGroup)) { onSignIn(); return }
     const form = event.currentTarget
     if (editingMessageId) {
       const body = draft.trim()
       if (!body) return
       setSending(true)
       try {
-        const { data, error } = await supabase.from('messages').update({ body })
+        const messageTable = selectedGroup ? 'chat_group_messages' : 'messages'
+        const { data, error } = await supabase.from(messageTable).update({ body })
           .eq('id', editingMessageId).eq('sender_id', currentUserId).select('id').maybeSingle()
         if (error) throw error
         if (!data) throw new Error('This message is no longer available to edit.')
@@ -1599,13 +1776,19 @@ function MessagesPanel({ email, onlineMembers, onSignIn, onNotice, onFriends }: 
         if (file.size > 50 * 1024 * 1024) throw new Error('Choose a photo or video that is smaller than 50 MB after conversion.')
         if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/quicktime'].includes(file.type)) throw new Error('Choose a supported photo or video.')
         const extension = file.type.split('/')[1] || 'bin'
-        mediaPath = `${currentUserId}/messages/${crypto.randomUUID()}.${extension}`
+        mediaPath = selectedGroup
+          ? `${currentUserId}/group-messages/${selectedGroup.id}/${crypto.randomUUID()}.${extension}`
+          : `${currentUserId}/messages/${crypto.randomUUID()}.${extension}`
         const { error: uploadError } = await supabase.storage.from('moments').upload(mediaPath, file, { contentType: file.type })
         if (uploadError) throw uploadError
       }
-      const { error } = await supabase.from('messages').insert({
-        sender_id: currentUserId, receiver_id: selectedFriend.id, body: draft.trim(), media_path: mediaPath,
-      })
+      const { error } = selectedGroup
+        ? await supabase.from('chat_group_messages').insert({
+          group_id: selectedGroup.id, sender_id: currentUserId, body: draft.trim(), media_path: mediaPath,
+        })
+        : await supabase.from('messages').insert({
+          sender_id: currentUserId, receiver_id: selectedFriend!.id, body: draft.trim(), media_path: mediaPath,
+        })
       if (error) {
         if (mediaPath) await supabase.storage.from('moments').remove([mediaPath])
         throw error
@@ -1623,7 +1806,8 @@ function MessagesPanel({ email, onlineMembers, onSignIn, onNotice, onFriends }: 
     if (!supabase || message.sender_id !== currentUserId || !window.confirm('Delete this message for everyone in the conversation?')) return
     setDeletingMessageId(message.id)
     try {
-      const { data, error } = await supabase.from('messages').delete()
+      const messageTable = selectedGroup ? 'chat_group_messages' : 'messages'
+      const { data, error } = await supabase.from(messageTable).delete()
         .eq('id', message.id).eq('sender_id', currentUserId).select('id').maybeSingle()
       if (error) throw error
       if (!data) throw new Error('This message is no longer available to delete.')
@@ -1649,14 +1833,45 @@ function MessagesPanel({ email, onlineMembers, onSignIn, onNotice, onFriends }: 
   }
 
   if (!supabase || !email) return <div className="utility-card message-empty"><span className="utility-icon"><MessageCircle size={21} /></span><p className="eyebrow">A QUIET LITTLE INBOX</p><h2>Good conversations start somewhere.</h2><p>Sign in to send private messages and photos to friends in your shared space.</p><button className="primary-btn" onClick={onSignIn}>Sign in to your private space</button></div>
-  if (!friends.length) return <div className="utility-card message-empty"><span className="utility-icon"><MessageCircle size={21} /></span><p className="eyebrow">A QUIET LITTLE INBOX</p><h2>Your conversations start with a friend.</h2><p>Add a friend to start a private chat with messages, photos, and videos.</p><button className="primary-btn" onClick={onFriends}><Users size={16} /> Find your people</button></div>
+  if (!friends.length && !groups.length) return <div className="utility-card message-empty"><span className="utility-icon"><MessageCircle size={21} /></span><p className="eyebrow">A QUIET LITTLE INBOX</p><h2>Your conversations start with a friend.</h2><p>Add a friend to start a private chat with messages, photos, and videos.</p><button className="primary-btn" onClick={onFriends}><Users size={16} /> Find your people</button></div>
 
-  return <section className="chat-panel utility-card"><aside className="chat-people"><p className="eyebrow">YOUR PEOPLE</p>{friends.map((friend) => <button key={friend.id} className={`chat-person ${selectedFriend?.id === friend.id ? 'active' : ''}`} onClick={() => { setSelectedFriend(friend); setEditingMessageId(null); setDraft(''); setAttachmentSelected(false); if (attachmentInputRef.current) attachmentInputRef.current.value = '' }}><span className="avatar">{friend.name.slice(0, 1).toUpperCase()}</span><span className="name-with-presence">{friend.name}{onlineMemberIds.has(friend.id) && <span className="online-dot" role="img" aria-label="Online" />}</span></button>)}</aside>
-    <div className="chat-room">{selectedFriend && <><header className="chat-header"><span className="avatar">{selectedFriend.name.slice(0, 1).toUpperCase()}</span><div><b>{selectedFriend.name}</b><small>Your private conversation</small></div></header>
-      <div className="chat-messages">{messages.length === 0 ? <div className="chat-placeholder"><MessageCircle size={19} /><span>A little hello can go a long way.</span></div> : messages.map((message) => <div className={`chat-bubble ${message.sender_id === currentUserId ? 'mine' : ''}`} key={message.id}>{message.mediaUrl && (message.mediaUrl.startsWith('video:') ? <video src={message.mediaUrl.slice(6)} controls playsInline /> : <img src={message.mediaUrl} alt="Shared in chat" />)}{message.body && <p>{message.body}</p>}<small>{new Date(message.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}{message.updated_at !== message.created_at && ' · edited'}</small>{message.sender_id === currentUserId && <div className="chat-message-actions">{message.body.trim() && <button className="icon-btn tiny" onClick={() => editMessage(message)} aria-label="Edit message" title="Edit message" disabled={Boolean(deletingMessageId)}><Pencil size={13} /></button>}<button className="icon-btn tiny" onClick={() => void deleteMessage(message)} aria-label="Delete message" title="Delete message" disabled={deletingMessageId === message.id}><Trash2 size={13} /></button></div>}</div>)}<div ref={bottomRef} /></div>
-      <form className="chat-compose" onSubmit={(event) => void sendMessage(event)}>{editingMessageId ? <button type="button" className="icon-btn tiny" onClick={() => { setEditingMessageId(null); setDraft(''); setAttachmentSelected(false); if (attachmentInputRef.current) attachmentInputRef.current.value = '' }} aria-label="Cancel editing"><X size={15} /></button> : <label className="chat-attach" aria-label="Attach a photo or video"><Plus size={18} /><input ref={attachmentInputRef} type="file" name="attachment" accept=".heic,.heif,image/heic,image/heif,image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime" onChange={(event) => setAttachmentSelected(Boolean(event.target.files?.length))} /></label>}<input value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={4000} placeholder={editingMessageId ? 'Edit your message…' : `Write to ${selectedFriend.name}…`} aria-label={editingMessageId ? 'Edit message' : 'Message'} /><button className="primary-btn" disabled={sending || (!draft.trim() && !attachmentSelected)} aria-label={editingMessageId ? 'Save message' : 'Send message'}>{editingMessageId ? <Check size={16} /> : <Send size={16} />}</button></form>
-    </>}</div>
-  </section>
+  return <>
+    <section className="chat-panel utility-card">
+      <aside className="chat-people">
+        <div className="chat-people-heading"><p className="eyebrow">YOUR PEOPLE</p><button className="icon-btn tiny" onClick={openNewGroup} disabled={!friends.length} aria-label="Create a group chat" title="Create a group chat"><Plus size={16} /></button></div>
+        {friends.map((friend) => <button key={friend.id} className={`chat-person ${selectedFriend?.id === friend.id ? 'active' : ''}`} onClick={() => selectFriend(friend)}><span className="avatar">{friend.avatarUrl ? <img src={friend.avatarUrl} alt="" /> : friend.name.slice(0, 1).toUpperCase()}</span><span className="name-with-presence">{friend.name}{onlineMemberIds.has(friend.id) && <span className="online-dot" role="img" aria-label="Online" />}</span></button>)}
+        {groups.length > 0 && <p className="eyebrow chat-group-label">GROUP CHATS</p>}
+        {groups.map((group) => <button key={group.id} className={`chat-person ${selectedGroup?.id === group.id ? 'active' : ''}`} onClick={() => selectGroup(group)}><span className="avatar chat-group-avatar"><Users size={14} /></span><span className="chat-group-copy"><b>{group.title}</b><small>{group.memberCount} members</small></span></button>)}
+      </aside>
+      <div className="chat-room">
+        {(selectedFriend || selectedGroup) ? <>
+          <header className="chat-header">
+            {selectedGroup ? <span className="avatar chat-group-avatar"><Users size={16} /></span> : <span className="avatar">{selectedFriend?.name.slice(0, 1).toUpperCase()}</span>}
+            <div><b>{selectedGroup?.title || selectedFriend?.name}</b><small>{selectedGroup ? `${selectedGroup.memberCount} members · group chat` : 'Your private conversation'}</small></div>
+            {selectedGroup?.created_by === currentUserId && selectedGroup.memberCount < 30 && <button className="secondary-btn chat-add-members" onClick={openAddGroupMembers}><Plus size={14} /> Add people</button>}
+          </header>
+          <div className="chat-messages">
+            {messages.length === 0 ? <div className="chat-placeholder"><MessageCircle size={19} /><span>A little hello can go a long way.</span></div> : messages.map((message) => <div className={`chat-bubble ${message.sender_id === currentUserId ? 'mine' : ''}`} key={message.id}>{selectedGroup && message.sender_id !== currentUserId && <b className="chat-sender">{groupMemberNames[message.sender_id] || 'A friend'}</b>}{message.mediaUrl && (message.mediaUrl.startsWith('video:') ? <video src={message.mediaUrl.slice(6)} controls playsInline /> : <img src={message.mediaUrl} alt="Shared in chat" />)}{message.body && <p>{message.body}</p>}<small>{new Date(message.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}{message.updated_at !== message.created_at && ' · edited'}</small>{message.sender_id === currentUserId && <div className="chat-message-actions">{message.body.trim() && <button className="icon-btn tiny" onClick={() => editMessage(message)} aria-label="Edit message" title="Edit message" disabled={Boolean(deletingMessageId)}><Pencil size={13} /></button>}<button className="icon-btn tiny" onClick={() => void deleteMessage(message)} aria-label="Delete message" title="Delete message" disabled={deletingMessageId === message.id}><Trash2 size={13} /></button></div>}</div>)}<div ref={bottomRef} />
+          </div>
+          <form className="chat-compose" onSubmit={(event) => void sendMessage(event)}>{editingMessageId ? <button type="button" className="icon-btn tiny" onClick={() => { setEditingMessageId(null); setDraft(''); setAttachmentSelected(false); if (attachmentInputRef.current) attachmentInputRef.current.value = '' }} aria-label="Cancel editing"><X size={15} /></button> : <label className="chat-attach" aria-label="Attach a photo or video"><Plus size={18} /><input ref={attachmentInputRef} type="file" name="attachment" accept=".heic,.heif,image/heic,image/heif,image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime" onChange={(event) => setAttachmentSelected(Boolean(event.target.files?.length))} /></label>}<input value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={4000} placeholder={editingMessageId ? 'Edit your message…' : `Write to ${selectedGroup?.title || selectedFriend?.name}…`} aria-label={editingMessageId ? 'Edit message' : 'Message'} /><button className="primary-btn" disabled={sending || (!draft.trim() && !attachmentSelected)} aria-label={editingMessageId ? 'Save message' : 'Send message'}>{editingMessageId ? <Check size={16} /> : <Send size={16} />}</button></form>
+        </> : <div className="chat-placeholder"><MessageCircle size={19} /><span>Choose a conversation or create a group chat.</span></div>}
+      </div>
+    </section>
+    {groupDialogMode && <Modal title={groupDialogMode === 'create' ? 'Create a group chat' : 'Add friends to your group'} onClose={() => setGroupDialogMode(null)}>
+      <form className="auth-form group-create-form" onSubmit={(event) => void saveGroupMembers(event)}>
+        {groupDialogMode === 'create' && <label className="form-label">Group name<input value={groupTitle} onChange={(event) => setGroupTitle(event.currentTarget.value)} maxLength={60} placeholder="Weekend plans" required /></label>}
+        <fieldset className="group-member-picker">
+          <legend>{groupDialogMode === 'create' ? 'Choose friends to add' : 'Choose friends to invite'}</legend>
+          {availableGroupFriends.length === 0 ? <p className="group-member-empty">{groupDialogMode === 'add' ? 'All your friends are already in this group.' : 'Add friends before creating a group chat.'}</p> : availableGroupFriends.map((friend) => {
+            const checked = selectedGroupMemberIds.includes(friend.id)
+            return <label className="group-member-option" key={friend.id}><input type="checkbox" checked={checked} disabled={!checked && selectedGroupMemberIds.length >= groupMemberLimit} onChange={(event) => { const selected = event.currentTarget.checked; setSelectedGroupMemberIds((current) => selected ? [...current, friend.id] : current.filter((id) => id !== friend.id)) }} /><span className="avatar">{friend.avatarUrl ? <img src={friend.avatarUrl} alt="" /> : friend.name.slice(0, 1).toUpperCase()}</span><span>{friend.name}</span></label>
+          })}
+        </fieldset>
+        <p className="group-member-hint">Only you can add members. Group chats are private to the people you choose, with a limit of 30.</p>
+        <button className="primary-btn modal-submit" disabled={savingGroup || !selectedGroupMemberIds.length}>{savingGroup ? 'Saving…' : groupDialogMode === 'create' ? 'Create group' : 'Add to group'}</button>
+      </form>
+    </Modal>}
+  </>
 }
 
 function UtilityPanel({ view, email, onlineMembers, avatarUrl, avatarPath, onAvatarChange, onSignIn, onNotice, onInvite, onFriends }: { view: View; email: string | null; onlineMembers: OnlineMember[]; avatarUrl: string | null; avatarPath: string | null; onAvatarChange: (url: string | null, path: string | null) => void; onSignIn: () => void; onNotice: (message: string) => void; onInvite: () => void; onFriends: () => void }) {
