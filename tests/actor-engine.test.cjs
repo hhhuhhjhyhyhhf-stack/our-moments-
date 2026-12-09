@@ -1,6 +1,11 @@
 const assert = require("node:assert/strict")
 const { test } = require("node:test")
-const { advanceRound, beginVoting, castVote, createMatch, getPrivateState, MAX_ROUNDS } = require("../server/actor-engine.cjs")
+const { advanceRound, beginVoting, castVote, createMatch, getPrivateState, MAX_ROUNDS, PROMPTS } = require("../server/actor-engine.cjs")
+
+test("actor prompt bank contains more than one thousand unique tasks", () => {
+  assert.equal(PROMPTS.length > 1000, true)
+  assert.equal(new Set(PROMPTS).size, PROMPTS.length)
+})
 
 function players(count = 3) {
   return Array.from({ length: count }, (_, index) => ({ id: `player-${index + 1}`, name: `Player ${index + 1}` }))

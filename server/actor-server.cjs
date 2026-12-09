@@ -1,4 +1,4 @@
-const { randomBytes } = require("node:crypto")
+const { randomInt } = require("node:crypto")
 const { WebSocketServer } = require("ws")
 const { assertRoomFriends, authenticateMember } = require("./dominion-server.cjs")
 const { advanceRound, beginVoting, castVote, createMatch, getPrivateState, MAX_PLAYERS } = require("./actor-engine.cjs")
@@ -24,9 +24,10 @@ function cleanName(value) {
 }
 
 function createRoomCode() {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
   let code
   do {
-    code = randomBytes(8).toString("hex").toUpperCase()
+    code = Array.from({ length: 5 }, () => alphabet[randomInt(alphabet.length)]).join("")
   } while (rooms.has(code))
   return code
 }
@@ -114,7 +115,7 @@ async function handleJoin(socket, message) {
   try {
     const code = typeof message.code === "string" ? message.code.trim().toUpperCase() : ""
     const name = cleanName(message.name)
-    if (!/^[A-F0-9]{16}$/.test(code)) throw new Error("أدخل رمز الغرفة المكوّن من 16 حرفًا.")
+    if (!/^[A-Z0-9]{5}$/.test(code)) throw new Error("أدخل رمز الغرفة المكوّن من 5 أحرف وأرقام.")
     if (!name) throw new Error("اكتب اسمك قبل الانضمام.")
     const member = await authenticateMember(message.accessToken)
     const room = rooms.get(code)

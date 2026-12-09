@@ -269,7 +269,7 @@ $("#copy-invite").addEventListener("click", async () => {
 })
 
 const inviteCode = new URLSearchParams(location.search).get("room")
-if (inviteCode && /^[A-F0-9]{16}$/i.test(inviteCode)) {
+if (inviteCode && /^[A-Z0-9]{5}$/i.test(inviteCode)) {
   $("#room-code-input").value = inviteCode.toUpperCase()
 }
 void loadConfig()

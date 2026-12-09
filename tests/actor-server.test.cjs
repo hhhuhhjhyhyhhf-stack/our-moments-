@@ -145,7 +145,7 @@ test("private rooms require a signed-in friend and complete secret-vote rounds",
 
   send(host, { type: "create", name: "Host", accessToken: HOST_TOKEN })
   const created = await waitFor(host, (message) => message.type === "lobby")
-  assert.match(created.code, /^[A-F0-9]{16}$/)
+  assert.match(created.code, /^[A-Z0-9]{5}$/)
   send(host, { type: "start" })
   const notEnoughPlayers = await waitFor(host, (message) => message.type === "error")
   assert.match(notEnoughPlayers.message, /3 لاعبين/)

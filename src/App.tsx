@@ -332,7 +332,7 @@ function App() {
     params.delete('actorRoom')
     const remainingQuery = params.toString()
     window.history.replaceState(null, '', `${window.location.pathname}${remainingQuery ? `?${remainingQuery}` : ''}${window.location.hash}`)
-    if (!/^[a-f0-9]{16}$/i.test(inviteCode)) {
+    if (!/^[a-z0-9]{5}$/i.test(inviteCode)) {
       // oxlint-disable-next-line react/set-state-in-effect
       setNotice('رمز دعوة «الممثل» غير صالح.')
       return
