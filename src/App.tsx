@@ -1,10 +1,10 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import {
-  ArrowDown, ArrowLeft, ArrowRight, Bell, Bookmark, CalendarDays, Check,
+  ArrowDown, ArrowLeft, ArrowRight, Bell, BellRing, Bookmark, CalendarDays, Check,
   ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Compass, FileText, FolderPlus,
   Gamepad2, Heart, Image, Images, LogOut, MapPin, Menu, MessageCircle, Mic, Pencil, Plus, Search, Shuffle,
   Send, Settings, Shield, Sparkles, Square, Sun, Moon, Trash2, Upload, UserRound, Users,
-  X, ZoomIn,
+  Volume2, VolumeX, X, ZoomIn,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent, ReactNode } from 'react'
@@ -137,6 +137,10 @@ const formatPublishedAt = (value?: string) => {
   const date = new Date(value)
   return Number.isNaN(date.getTime()) ? null : date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 }
+const decodeVapidPublicKey = (value: string) => {
+  const padded = value.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - value.length % 4) % 4)
+  return Uint8Array.from(atob(padded), (character) => character.charCodeAt(0))
+}
 const legacySamplePostIds = new Set(['m1', 'm2', 'm3', 'm4'])
 
 const readStored = (): Post[] => {
@@ -190,6 +194,10 @@ function App() {
   const [notifications, setNotifications] = useState<NotificationItem[]>([])
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [notificationsLoading, setNotificationsLoading] = useState(false)
+  const [soundAlertsEnabled, setSoundAlertsEnabled] = useState(() => localStorage.getItem('our-moments-sound-alerts') === 'true')
+  const [phoneAlertsEnabled, setPhoneAlertsEnabled] = useState(false)
+  const [phoneAlertsBusy, setPhoneAlertsBusy] = useState(false)
+  const [phonePushConfig, setPhonePushConfig] = useState<{ enabled: boolean; publicKey: string | null } | null>(null)
   const [authLoading, setAuthLoading] = useState(Boolean(supabase))
   const [passwordRecovery, setPasswordRecovery] = useState(false)
   const [commentsFor, setCommentsFor] = useState<Post | null>(null)
@@ -203,19 +211,97 @@ function App() {
   const [uploading, setUploading] = useState(false)
   const gameIframeRef = useRef<HTMLIFrameElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
+  const notificationAudioRef = useRef<AudioContext | null>(null)
+  const soundAlertsRef = useRef(soundAlertsEnabled)
   const uploadPreparationId = useRef(0)
   const mediaToRestore = useRef(posts.filter((post) => post.image?.startsWith('indexeddb:') || post.image?.startsWith('video:indexeddb:')))
   const [todayDate] = useState(() => new Date())
   const todayLabel = todayDate.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }).toUpperCase()
 
   const cloudReady = Boolean(supabase)
+  const phonePushSupported = 'Notification' in window && 'PushManager' in window && 'serviceWorker' in navigator
   const unreadNotificationCount = notifications.filter((item) => !item.readAt).length
   const profileAvatarUrl = profileAvatar?.email === sessionEmail ? profileAvatar.url : null
   const profileAvatarPath = profileAvatar?.email === sessionEmail ? profileAvatar.path : null
+  const playNotificationChime = useCallback(() => {
+    try {
+      const context = notificationAudioRef.current ?? new AudioContext()
+      notificationAudioRef.current = context
+      if (context.state === 'suspended') {
+        void context.resume().catch((error: unknown) => console.error('Could not resume the notification sound.', error))
+      }
+      const start = context.currentTime
+      ;[740, 988].forEach((frequency, index) => {
+        const oscillator = context.createOscillator()
+        const volume = context.createGain()
+        const noteStart = start + index * 0.13
+        oscillator.type = 'sine'
+        oscillator.frequency.setValueAtTime(frequency, noteStart)
+        volume.gain.setValueAtTime(0.0001, noteStart)
+        volume.gain.exponentialRampToValueAtTime(0.07, noteStart + 0.025)
+        volume.gain.exponentialRampToValueAtTime(0.0001, noteStart + 0.12)
+        oscillator.connect(volume)
+        volume.connect(context.destination)
+        oscillator.start(noteStart)
+        oscillator.stop(noteStart + 0.13)
+      })
+    } catch (error) {
+      console.error('Could not play the notification sound.', error)
+    }
+  }, [])
+  const unlockNotificationAudio = useCallback(() => {
+    if (!soundAlertsRef.current) return
+    try {
+      const context = notificationAudioRef.current ?? new AudioContext()
+      notificationAudioRef.current = context
+      if (context.state === 'suspended') {
+        void context.resume().catch((error: unknown) => console.error('Could not resume the notification sound.', error))
+      }
+    } catch (error) {
+      console.error('Could not initialize the notification sound.', error)
+    }
+  }, [])
+  const toggleSoundAlerts = () => {
+    const enabled = !soundAlertsEnabled
+    soundAlertsRef.current = enabled
+    localStorage.setItem('our-moments-sound-alerts', String(enabled))
+    setSoundAlertsEnabled(enabled)
+    if (enabled) playNotificationChime()
+  }
+  useEffect(() => {
+    const unlock = () => {
+      unlockNotificationAudio()
+      window.removeEventListener('pointerdown', unlock)
+      window.removeEventListener('keydown', unlock)
+    }
+    window.addEventListener('pointerdown', unlock)
+    window.addEventListener('keydown', unlock)
+    return () => {
+      window.removeEventListener('pointerdown', unlock)
+      window.removeEventListener('keydown', unlock)
+    }
+  }, [unlockNotificationAudio])
   useEffect(() => {
     document.documentElement.dataset.theme = isDark ? 'dark' : 'light'
     localStorage.setItem('our-moments-theme', isDark ? 'dark' : 'light')
   }, [isDark])
+
+  useEffect(() => {
+    let active = true
+    void fetch('/api/push/config', { cache: 'no-store' }).then(async (response) => {
+      if (!response.ok) throw new Error(`Push configuration request failed (${response.status}).`)
+      const config: unknown = await response.json()
+      if (!config || typeof config !== 'object' || !('enabled' in config) || typeof config.enabled !== 'boolean'
+        || !('publicKey' in config) || (config.publicKey !== null && typeof config.publicKey !== 'string')) {
+        throw new Error('The server returned an invalid push configuration.')
+      }
+      if (active) setPhonePushConfig({ enabled: config.enabled, publicKey: config.publicKey })
+    }).catch((error: unknown) => {
+      console.error('Phone notifications are unavailable:', error)
+      if (active) setPhonePushConfig({ enabled: false, publicKey: null })
+    })
+    return () => { active = false }
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -279,6 +365,35 @@ function App() {
     })
     return () => { active = false; subscription.unsubscribe() }
   }, [])
+
+  useEffect(() => {
+    if (!hasSession || !supabase || !phonePushSupported || !phonePushConfig?.enabled) return
+    let active = true
+    void (async () => {
+      if (Notification.permission !== 'granted') {
+        setPhoneAlertsEnabled(false)
+        return
+      }
+      const registration = await navigator.serviceWorker.getRegistration()
+      const subscription = await registration?.pushManager.getSubscription()
+      if (!subscription) {
+        setPhoneAlertsEnabled(false)
+        return
+      }
+      const { data: userData, error: userError } = await supabase.auth.getUser()
+      if (userError || !userData.user) throw new Error(userError?.message ?? 'Please sign in again.')
+      const { data, error } = await supabase.from('push_subscriptions')
+        .select('endpoint')
+        .eq('user_id', userData.user.id)
+        .eq('endpoint', subscription.endpoint)
+        .maybeSingle()
+      if (error) throw error
+      if (active) setPhoneAlertsEnabled(Boolean(data))
+    })().catch((error: unknown) => {
+      if (active) setNotice(`Couldn't check phone alerts: ${error instanceof Error ? error.message : 'Please try again.'}`)
+    })
+    return () => { active = false }
+  }, [hasSession, phonePushConfig?.enabled, phonePushSupported])
 
   useEffect(() => {
     const handleGameAuthRequest = async (event: MessageEvent<unknown>) => {
@@ -427,7 +542,8 @@ function App() {
 
     const client = supabase
     let active = true
-    let channel: ReturnType<typeof client.channel> | undefined
+    let notificationChannel: ReturnType<typeof client.channel> | undefined
+    let activityChannel: ReturnType<typeof client.channel> | undefined
 
     const loadNotifications = async (recipientId: string) => {
       const { data, error } = await client.from('notifications')
@@ -480,7 +596,7 @@ function App() {
         return
       }
       const recipientId = userData.user.id
-      channel = client.channel(`notifications-${recipientId}`)
+      notificationChannel = client.channel(`notifications-${recipientId}`)
         .on('postgres_changes', {
           event: '*',
           schema: 'public',
@@ -488,8 +604,23 @@ function App() {
           filter: `recipient_id=eq.${recipientId}`,
         }, () => { void loadNotifications(recipientId) })
         .subscribe((status) => {
+          if (active && (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT')) setNotice('Live notifications are unavailable. Apply the notifications migration and refresh.')
+        })
+      activityChannel = client.channel(`push-events-${recipientId}`)
+        .on('postgres_changes', {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'push_events',
+          filter: `recipient_id=eq.${recipientId}`,
+        }, (payload) => {
+          const event = payload.new as { recipient_id?: unknown; kind?: unknown }
+          if (active && event.recipient_id === recipientId && soundAlertsRef.current && document.visibilityState === 'visible') {
+            playNotificationChime()
+          }
+        })
+        .subscribe((status) => {
           if (active && (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT')) {
-            setNotice('Live notifications are unavailable. Apply the notifications migration and refresh.')
+            setNotice('Live sound alerts are unavailable. Apply the phone notifications migration and refresh.')
           }
         })
       await loadNotifications(recipientId)
@@ -503,9 +634,10 @@ function App() {
     })
     return () => {
       active = false
-      if (channel) void client.removeChannel(channel)
+      if (notificationChannel) void client.removeChannel(notificationChannel)
+      if (activityChannel) void client.removeChannel(activityChannel)
     }
-  }, [hasSession])
+  }, [hasSession, playNotificationChime])
 
   const loadCloudPosts = useCallback(async () => {
     if (!supabase || !sessionEmail) return
@@ -866,8 +998,91 @@ function App() {
     }
   }
 
+  const enablePhoneAlerts = async () => {
+    if (!supabase || !hasSession) {
+      setNotice('Sign in before enabling phone alerts.')
+      return
+    }
+    if (!phonePushSupported) {
+      setNotice('This browser does not support phone notifications. On iPhone, install the app to your Home Screen first.')
+      return
+    }
+    if (!phonePushConfig?.enabled || !phonePushConfig.publicKey) {
+      setNotice('Phone alerts are not configured on the server yet.')
+      return
+    }
+
+    setPhoneAlertsBusy(true)
+    try {
+      const permission = Notification.permission === 'granted'
+        ? 'granted'
+        : await Notification.requestPermission()
+      if (permission !== 'granted') {
+        setNotice('Allow notifications in your browser settings to receive phone alerts.')
+        return
+      }
+
+      const registration = await navigator.serviceWorker.register('/sw.js')
+      let subscription = await registration.pushManager.getSubscription()
+      if (!subscription) {
+        subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: decodeVapidPublicKey(phonePushConfig.publicKey),
+        })
+      }
+      const { data: userData, error: userError } = await supabase.auth.getUser()
+      if (userError || !userData.user) throw new Error(userError?.message ?? 'Please sign in again.')
+      const { error } = await supabase.from('push_subscriptions').upsert({
+        endpoint: subscription.endpoint,
+        user_id: userData.user.id,
+        subscription: subscription.toJSON(),
+        updated_at: new Date().toISOString(),
+      }, { onConflict: 'endpoint' })
+      if (error) throw error
+      setPhoneAlertsEnabled(true)
+      setNotice('Phone alerts are enabled on this device.')
+    } catch (error) {
+      setNotice(`Couldn't enable phone alerts: ${error instanceof Error ? error.message : 'Please try again.'}`)
+    } finally {
+      setPhoneAlertsBusy(false)
+    }
+  }
+
+  const disablePhoneAlerts = async (showNotice = true) => {
+    if (!supabase || !phonePushSupported) return true
+    setPhoneAlertsBusy(true)
+    try {
+      const registration = await navigator.serviceWorker.getRegistration()
+      const subscription = await registration?.pushManager.getSubscription()
+      if (!subscription) {
+        setPhoneAlertsEnabled(false)
+        return true
+      }
+      const { data: userData, error: userError } = await supabase.auth.getUser()
+      if (userError || !userData.user) throw new Error(userError?.message ?? 'Please sign in again.')
+      const { error } = await supabase.from('push_subscriptions')
+        .delete()
+        .eq('user_id', userData.user.id)
+        .eq('endpoint', subscription.endpoint)
+      if (error) throw error
+      await subscription.unsubscribe()
+      setPhoneAlertsEnabled(false)
+      if (showNotice) setNotice('Phone alerts are disabled on this device.')
+      return true
+    } catch (error) {
+      if (showNotice) setNotice(`Couldn't disable phone alerts: ${error instanceof Error ? error.message : 'Please try again.'}`)
+      return false
+    } finally {
+      setPhoneAlertsBusy(false)
+    }
+  }
+
   const signOut = async () => {
     if (!supabase) return
+    if (phoneAlertsEnabled && !await disablePhoneAlerts(false)) {
+      setNotice('Could not remove phone alerts before signing out. Please try again.')
+      return
+    }
     const { error } = await supabase.auth.signOut()
     if (error) setNotice(`Couldn't sign out: ${error.message}`)
     else setNotice('You are signed out.')
@@ -1003,6 +1218,19 @@ function App() {
               </button>
               {notificationsOpen && <section className="notification-panel" aria-label="Notifications">
                 <header><div><b>Notifications</b><small>Your latest activity</small></div><button className="icon-btn tiny" onClick={() => setNotificationsOpen(false)} aria-label="Close notifications"><X size={15} /></button></header>
+                <div className="notification-preferences">
+                  <button type="button" className={soundAlertsEnabled ? 'enabled' : ''} onClick={toggleSoundAlerts} aria-pressed={soundAlertsEnabled}>
+                    {soundAlertsEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
+                    {soundAlertsEnabled ? 'Sound on' : 'Sound off'}
+                  </button>
+                  <button type="button" className={phoneAlertsEnabled ? 'enabled' : ''} onClick={() => void (phoneAlertsEnabled ? disablePhoneAlerts() : enablePhoneAlerts())} disabled={phoneAlertsBusy || (!phoneAlertsEnabled && (!phonePushSupported || !phonePushConfig?.enabled))} aria-pressed={phoneAlertsEnabled}>
+                    <BellRing size={14} />
+                    {phoneAlertsBusy ? 'Updating…' : phoneAlertsEnabled ? 'Phone alerts on' : 'Enable phone alerts'}
+                  </button>
+                </div>
+                {phonePushConfig && !phonePushConfig.enabled && <p className="notification-help">Background phone alerts need server push keys and the Supabase migration.</p>}
+                {phonePushSupported && Notification.permission === 'denied' && <p className="notification-help">Notifications are blocked by your browser. Allow them in browser settings to enable phone alerts.</p>}
+                {!phonePushSupported && <p className="notification-help">Background alerts require a supported browser. On iPhone, install Our Moments to your Home Screen.</p>}
                 <div className="notification-list">
                   {notificationsLoading ? <p className="notification-empty">Loading your notifications…</p> : notifications.length === 0 ? <p className="notification-empty">You’re all caught up. Good things are happening quietly.</p> : notifications.map((item) => <button key={item.id} className={`notification-item ${item.readAt ? '' : 'unread'}`} onClick={() => void openNotification(item)}>
                     <span className="notification-avatar">{item.actorName.slice(0, 1).toUpperCase()}</span>

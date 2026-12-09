@@ -17,6 +17,8 @@ const { PLAYER_COUNTS } = require("./server/dominion-engine.cjs");
 const { categories: DOMINION_CATEGORIES } = require("./server/dominion-questions.cjs");
 const { attachActorServer } = require("./server/actor-server.cjs");
 const { MAX_PLAYERS: ACTOR_MAX_PLAYERS, MAX_ROUNDS: ACTOR_MAX_ROUNDS } = require("./server/actor-engine.cjs");
+const { createPushDelivery } = require("./server/push-delivery.cjs");
+const pushDelivery = createPushDelivery({ webPush: require("web-push") });
 
 const PORT = Number(process.env.PORT) || 3000;
 const GAME_PUBLIC_DIR = path.join(__dirname, "public", "game");
@@ -1205,6 +1207,18 @@ const server = http.createServer((request, response) => {
     return;
   }
 
+  if (request.method === "GET" && pathname === "/api/push/config") {
+    response.writeHead(200, {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+    });
+    response.end(JSON.stringify({
+      enabled: pushDelivery.enabled,
+      publicKey: pushDelivery.enabled ? pushDelivery.publicKey : null,
+    }));
+    return;
+  }
+
   if (request.method === "GET" && pathname === "/dominion/api/config") {
     const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
     const supabaseAnonKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
@@ -1444,4 +1458,7 @@ server.on("upgrade", (request, socket, head) => {
 
 server.listen(PORT, "0.0.0.0", () => {
   console.log(`لعبتي تعمل على http://localhost:${PORT}`);
+  if (!pushDelivery.start()) {
+    console.warn("Phone push delivery is disabled until Supabase service-role and VAPID settings are configured.");
+  }
 });

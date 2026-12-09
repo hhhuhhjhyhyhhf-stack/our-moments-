@@ -60,6 +60,11 @@
 .notification-panel { position: absolute; top: calc(100% + 10px); right: 0; z-index: 40; width: min(360px, calc(100vw - 28px)); overflow: hidden; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); box-shadow: var(--shadow); }
 .notification-panel>header { display: flex; align-items: center; justify-content: space-between; padding: 13px 15px; border-bottom: 1px solid var(--line); }
 .notification-panel>header>div { display: grid; gap: 3px; }.notification-panel>header b { font-size: 11px; }.notification-panel>header small { color: var(--muted); font-size: 8px; }
+.notification-preferences { display: flex; gap: 7px; padding: 9px 11px; border-bottom: 1px solid var(--line); }
+.notification-preferences button { display: inline-flex; flex: 1; align-items: center; justify-content: center; gap: 5px; min-width: 0; min-height: 34px; padding: 5px 7px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-soft); color: var(--ink); font-size: 8px; cursor: pointer; }
+.notification-preferences button.enabled { border-color: color-mix(in srgb, var(--orange), transparent 55%); color: var(--burnt); }
+.notification-preferences button:disabled { opacity: .55; cursor: not-allowed; }
+.notification-help { margin: 0; padding: 0 12px 9px; color: var(--muted); font-size: 8px; line-height: 1.5; }
 .notification-list { max-height: min(420px, 65vh); overflow-y: auto; }
 .notification-empty { margin: 0; padding: 24px 18px; color: var(--muted); font-size: 10px; line-height: 1.6; text-align: center; }
 .notification-item { display: flex; align-items: flex-start; gap: 10px; width: 100%; padding: 12px 14px; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
