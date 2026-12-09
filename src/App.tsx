@@ -7,7 +7,7 @@ import {
   X, ZoomIn,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { FormEvent, ReactNode } from 'react'
+import type { ChangeEvent, FormEvent, ReactNode } from 'react'
 import type { FaceBox } from './lib/faceDetection'
 import { isHeicFile, toBrowserCompatibleImage } from './lib/imageFormat'
 import { supabase } from './lib/supabase'
@@ -152,6 +152,7 @@ function App() {
   const [viewerPosts, setViewerPosts] = useState<Post[]>([])
   const [notice, setNotice] = useState('')
   const [sessionEmail, setSessionEmail] = useState<string | null>(null)
+  const [profileAvatar, setProfileAvatar] = useState<{ email: string; url: string | null; path: string | null } | null>(null)
   const [hasSession, setHasSession] = useState(false)
   const [onlineMembers, setOnlineMembers] = useState<OnlineMember[]>([])
   const [notifications, setNotifications] = useState<NotificationItem[]>([])
@@ -177,10 +178,34 @@ function App() {
 
   const cloudReady = Boolean(supabase)
   const unreadNotificationCount = notifications.filter((item) => !item.readAt).length
+  const profileAvatarUrl = profileAvatar?.email === sessionEmail ? profileAvatar.url : null
+  const profileAvatarPath = profileAvatar?.email === sessionEmail ? profileAvatar.path : null
   useEffect(() => {
     document.documentElement.dataset.theme = isDark ? 'dark' : 'light'
     localStorage.setItem('our-moments-theme', isDark ? 'dark' : 'light')
   }, [isDark])
+
+  useEffect(() => {
+    let active = true
+    if (!supabase || !sessionEmail) return () => { active = false }
+    const email = sessionEmail
+    void (async () => {
+      const { data: user, error: userError } = await supabase.auth.getUser()
+      if (userError || !user.user) throw new Error(userError?.message ?? 'Please sign in again.')
+      const { data: profile, error: profileError } = await supabase.from('profiles').select('avatar_path').eq('id', user.user.id).single()
+      if (profileError) throw profileError
+      if (!profile.avatar_path) {
+        if (active) setProfileAvatar({ email, path: null, url: null })
+        return
+      }
+      const { data: signed, error: photoError } = await supabase.storage.from('moments').createSignedUrl(profile.avatar_path, 86400)
+      if (photoError) throw photoError
+      if (active) setProfileAvatar({ email, path: profile.avatar_path, url: signed.signedUrl })
+    })().catch((error: unknown) => {
+      if (active) setNotice(`Couldn't load your profile photo: ${error instanceof Error ? error.message : 'Please try again.'}`)
+    })
+    return () => { active = false }
+  }, [sessionEmail])
 
   useEffect(() => {
     if (!supabase) return
@@ -922,7 +947,7 @@ function App() {
           <button className="nav-item" onClick={() => selectView('Profile')}><UserRound size={18} /><span>My profile</span></button>
           <button className="nav-item" onClick={() => selectView('Settings')}><Settings size={18} /><span>Settings</span></button>
           <div className="sidebar-user">
-            <div className="avatar avatar-user">Y</div>
+            <div className="avatar avatar-user">{profileAvatarUrl ? <img src={profileAvatarUrl} alt="" /> : sessionEmail?.slice(0, 1).toUpperCase() || 'Y'}</div>
             <div className="user-copy"><b>{sessionEmail ? sessionEmail.split('@')[0] : 'Your little corner'}</b><small>{cloudReady ? (sessionEmail ? 'Private member' : 'Sign in to sync') : 'Private preview'}</small></div>
             {cloudReady && sessionEmail
               ? <button className="sidebar-signout" type="button" onClick={() => void signOut()} aria-label="Sign out"><LogOut size={15} /><span>Sign out</span></button>
@@ -959,7 +984,7 @@ function App() {
                 </div>
               </section>}
             </div>
-            <button className="top-avatar" onClick={() => selectView('Profile')} aria-label="Open profile">Y</button>
+            <button className="top-avatar" onClick={() => selectView('Profile')} aria-label="Open profile">{profileAvatarUrl ? <img src={profileAvatarUrl} alt="" /> : sessionEmail?.slice(0, 1).toUpperCase() || 'Y'}</button>
           </div>
         </header>
 
@@ -1075,7 +1100,7 @@ function App() {
             {memoryCollections.length > 0 && <div className="memory-collection-chips">{memoryCollections.map((collection) => <button className={selectedMemoryCollection === collection.id ? 'active' : ''} key={collection.id} onClick={() => setSelectedMemoryCollection((current) => current === collection.id ? 'all' : collection.id)}>{collection.title}<span>{collection.postIds.length}</span></button>)}</div>}
           </section>}
 
-          {['Friends', 'Messages', 'Profile', 'Settings'].includes(activeView) && <UtilityPanel view={activeView} email={sessionEmail} onlineMembers={onlineMembers} onSignIn={() => setAuthOpen(true)} onNotice={setNotice} onInvite={() => void inviteFriend()} onFriends={() => selectView('Friends')} />}
+          {['Friends', 'Messages', 'Profile', 'Settings'].includes(activeView) && <UtilityPanel view={activeView} email={sessionEmail} onlineMembers={onlineMembers} avatarUrl={profileAvatarUrl} avatarPath={profileAvatarPath} onAvatarChange={(url, path) => { if (sessionEmail) setProfileAvatar({ email: sessionEmail, url, path }) }} onSignIn={() => setAuthOpen(true)} onNotice={setNotice} onInvite={() => void inviteFriend()} onFriends={() => selectView('Friends')} />}
 
           {activeView !== 'Friends' && activeView !== 'Messages' && activeView !== 'Profile' && activeView !== 'Settings' && activeView !== 'Games' && <>
             <div className={`gallery-grid ${activeView === 'Home' ? '' : 'gallery-page'}`}>
@@ -1366,7 +1391,7 @@ function MemoryNoteModal({ post, value, saving, onChange, onSave, onDelete, onCl
   </Modal>
 }
 
-type FriendProfile = { id: string; name: string }
+type FriendProfile = { id: string; name: string; avatarUrl?: string }
 type PendingRequest = { id: string; senderId: string; name: string }
 
 function FriendsPanel({ email, onlineMembers, onSignIn, onNotice, onInvite }: { email: string | null; onlineMembers: OnlineMember[]; onSignIn: () => void; onNotice: (message: string) => void; onInvite: () => void }) {
@@ -1380,14 +1405,15 @@ function FriendsPanel({ email, onlineMembers, onSignIn, onNotice, onInvite }: { 
   const onlineMemberIds = new Set(onlineMembers.map((member) => member.id))
 
   const loadFriends = useCallback(async () => {
-    if (!supabase || !email) return
-    const { data: user, error: userError } = await supabase.auth.getUser()
+    const client = supabase
+    if (!client || !email) return
+    const { data: user, error: userError } = await client.auth.getUser()
     if (userError || !user.user) { onNotice(`Couldn't load your friends: ${userError?.message ?? 'Please sign in again.'}`); setLoading(false); return }
     const [membersResult, friendsResult, requestsResult, outgoingResult] = await Promise.all([
-      supabase.from('profiles').select('id,display_name').neq('id', user.user.id),
-      supabase.from('friendships').select('friend_id').eq('user_id', user.user.id),
-      supabase.from('friend_requests').select('id,sender_id').eq('receiver_id', user.user.id).eq('status', 'pending'),
-      supabase.from('friend_requests').select('receiver_id').eq('sender_id', user.user.id).eq('status', 'pending'),
+      client.from('profiles').select('id,display_name,avatar_path').neq('id', user.user.id),
+      client.from('friendships').select('friend_id').eq('user_id', user.user.id),
+      client.from('friend_requests').select('id,sender_id').eq('receiver_id', user.user.id).eq('status', 'pending'),
+      client.from('friend_requests').select('receiver_id').eq('sender_id', user.user.id).eq('status', 'pending'),
     ])
     const failed = membersResult.error || friendsResult.error || requestsResult.error || outgoingResult.error
     if (failed || !membersResult.data || !friendsResult.data || !requestsResult.data || !outgoingResult.data) {
@@ -1397,8 +1423,20 @@ function FriendsPanel({ email, onlineMembers, onSignIn, onNotice, onInvite }: { 
     }
     setCurrentUserId(user.user.id)
     setMembers(membersResult.data.map((person) => ({ id: person.id, name: person.display_name || 'A friend' })))
+    const memberProfiles = new Map(membersResult.data.map((person) => [person.id, person]))
     const memberNames = new Map(membersResult.data.map((person) => [person.id, person.display_name.trim()]))
-    setFriends(friendsResult.data.map((row) => ({ id: row.friend_id, name: memberNames.get(row.friend_id) || 'A friend' })))
+    const friendsWithPhotos = await Promise.all(friendsResult.data.map(async (row): Promise<FriendProfile> => {
+      const profile = memberProfiles.get(row.friend_id)
+      const friend = { id: row.friend_id, name: memberNames.get(row.friend_id) || 'A friend' }
+      if (!profile?.avatar_path) return friend
+      const { data: signed, error: photoError } = await client.storage.from('moments').createSignedUrl(profile.avatar_path, 86400)
+      if (photoError) {
+        onNotice(`Couldn't load ${friend.name}'s profile photo: ${photoError.message}`)
+        return friend
+      }
+      return { ...friend, avatarUrl: signed.signedUrl }
+    }))
+    setFriends(friendsWithPhotos)
     setRequests(requestsResult.data.map((row) => ({ id: row.id, senderId: row.sender_id, name: memberNames.get(row.sender_id) || 'A friend' })))
     setOutgoing(outgoingResult.data.map((row) => row.receiver_id))
     setLoading(false)
@@ -1439,7 +1477,7 @@ function FriendsPanel({ email, onlineMembers, onSignIn, onNotice, onInvite }: { 
     })}</div>
   </section><section className="utility-card friends-list"><p className="eyebrow">YOUR PEOPLE · {friends.length}</p>
     {requests.length > 0 && <div className="requests-block"><b>Friend requests</b>{requests.map((request) => <div className="member-row" key={request.id}><span className="avatar">{request.name.slice(0, 1).toUpperCase()}</span><div><b className="name-with-presence">{request.name}{onlineMemberIds.has(request.senderId) && <span className="online-dot" role="img" aria-label="Online" />}</b><small>Wants to connect</small></div><button className="secondary-btn" onClick={() => void respond(request.id, 'accepted')}><Check size={14} /> Accept</button><button className="icon-btn tiny" onClick={() => void respond(request.id, 'declined')} aria-label={`Decline ${request.name}'s request`}><X size={15} /></button></div>)}</div>}
-    {friends.length === 0 ? <div className="empty-friends"><Users size={20} /><span>Your friends will show up here.</span></div> : friends.map((friend) => <div className="friend-row" key={friend.id}><span className="avatar">{friend.name.slice(0, 1).toUpperCase()}</span><div><b className="name-with-presence">{friend.name}{onlineMemberIds.has(friend.id) && <span className="online-dot" role="img" aria-label="Online" />}</b><small>{onlineMemberIds.has(friend.id) ? 'Online now' : 'Part of your little corner'}</small></div><button className="icon-btn tiny" onClick={() => void removeFriend(friend)} aria-label={`Remove ${friend.name}`}><X size={15} /></button></div>)}
+    {friends.length === 0 ? <div className="empty-friends"><Users size={20} /><span>Your friends will show up here.</span></div> : friends.map((friend) => <div className="friend-row" key={friend.id}><span className="avatar">{friend.avatarUrl ? <img src={friend.avatarUrl} alt="" /> : friend.name.slice(0, 1).toUpperCase()}</span><div><b className="name-with-presence">{friend.name}{onlineMemberIds.has(friend.id) && <span className="online-dot" role="img" aria-label="Online" />}</b><small>{onlineMemberIds.has(friend.id) ? 'Online now' : 'Part of your little corner'}</small></div><button className="icon-btn tiny" onClick={() => void removeFriend(friend)} aria-label={`Remove ${friend.name}`}><X size={15} /></button></div>)}
   </section></div>
 }
 
@@ -1621,21 +1659,22 @@ function MessagesPanel({ email, onlineMembers, onSignIn, onNotice, onFriends }: 
   </section>
 }
 
-function UtilityPanel({ view, email, onlineMembers, onSignIn, onNotice, onInvite, onFriends }: { view: View; email: string | null; onlineMembers: OnlineMember[]; onSignIn: () => void; onNotice: (message: string) => void; onInvite: () => void; onFriends: () => void }) {
+function UtilityPanel({ view, email, onlineMembers, avatarUrl, avatarPath, onAvatarChange, onSignIn, onNotice, onInvite, onFriends }: { view: View; email: string | null; onlineMembers: OnlineMember[]; avatarUrl: string | null; avatarPath: string | null; onAvatarChange: (url: string | null, path: string | null) => void; onSignIn: () => void; onNotice: (message: string) => void; onInvite: () => void; onFriends: () => void }) {
   if (view === 'Friends') return <FriendsPanel email={email} onlineMembers={onlineMembers} onSignIn={onSignIn} onNotice={onNotice} onInvite={onInvite} />
   if (view === 'Messages') return <MessagesPanel email={email} onlineMembers={onlineMembers} onSignIn={onSignIn} onNotice={onNotice} onFriends={onFriends} />
-  if (view === 'Profile') return <ProfilePanel email={email} onSignIn={onSignIn} onNotice={onNotice} />
+  if (view === 'Profile') return <ProfilePanel email={email} avatarUrl={avatarUrl} avatarPath={avatarPath} onAvatarChange={onAvatarChange} onSignIn={onSignIn} onNotice={onNotice} />
   return <div className="settings-list">{settingItems.map(({ title, detail, icon: Icon }) => {
     return <button className="settings-row" key={title} onClick={() => title === 'Appearance' ? document.querySelector<HTMLButtonElement>('.theme-toggle')?.click() : onNotice(title === 'Your privacy' ? email ? 'Shared moments are visible to your accepted friends only.' : 'Your device-only preview is not published to anyone.' : 'Thanks for reaching out. Your private space is still being set up.')}><span className="utility-icon"><Icon size={18} /></span><span><b>{title}</b><small>{detail}</small></span><ChevronRight size={17} /></button>
   })}</div>
 }
 
-function ProfilePanel({ email, onSignIn, onNotice }: { email: string | null; onSignIn: () => void; onNotice: (message: string) => void }) {
+function ProfilePanel({ email, avatarUrl, avatarPath, onAvatarChange, onSignIn, onNotice }: { email: string | null; avatarUrl: string | null; avatarPath: string | null; onAvatarChange: (url: string | null, path: string | null) => void; onSignIn: () => void; onNotice: (message: string) => void }) {
   const [name, setName] = useState(email?.split('@')[0] ?? 'Your name here')
   const [bio, setBio] = useState('')
   const [stats, setStats] = useState({ photos: 0, albums: 0, friends: 0 })
   const [editing, setEditing] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [avatarUploading, setAvatarUploading] = useState(false)
 
   useEffect(() => {
     if (!supabase || !email) return
@@ -1679,8 +1718,83 @@ function ProfilePanel({ email, onSignIn, onNotice }: { email: string | null; onS
     onNotice('Your profile is up to date.')
   }
 
+  const uploadAvatar = async (event: ChangeEvent<HTMLInputElement>) => {
+    const sourceFile = event.currentTarget.files?.[0]
+    event.currentTarget.value = ''
+    if (!sourceFile) return
+    if (!isHeicFile(sourceFile) && !['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(sourceFile.type)) {
+      onNotice('Choose a JPEG, PNG, WebP, GIF, or HEIC photo.')
+      return
+    }
+    if (sourceFile.size > 10 * 1024 * 1024) {
+      onNotice('Choose a profile photo smaller than 10 MB.')
+      return
+    }
+    if (!supabase || !email) { onSignIn(); return }
+    setAvatarUploading(true)
+    let uploadedPath: string | null = null
+    try {
+      const file = await toBrowserCompatibleImage(sourceFile)
+      const extensions: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' }
+      const extension = extensions[file.type]
+      if (!extension) throw new Error('This image format is not supported. Choose a JPEG, PNG, WebP, GIF, or HEIC photo.')
+      if (file.size > 10 * 1024 * 1024) throw new Error('Choose a profile photo smaller than 10 MB.')
+      const { data: user, error: userError } = await supabase.auth.getUser()
+      if (userError || !user.user) throw new Error(userError?.message ?? 'Please sign in again.')
+      const path = `${user.user.id}/avatars/${crypto.randomUUID()}.${extension}`
+      const { error: uploadError } = await supabase.storage.from('moments').upload(path, file, { contentType: file.type, upsert: false })
+      if (uploadError) throw uploadError
+      uploadedPath = path
+      const { data: signed, error: signedError } = await supabase.storage.from('moments').createSignedUrl(path, 86400)
+      if (signedError) throw signedError
+      const { data: updated, error: updateError } = await supabase.from('profiles').update({ avatar_path: path }).eq('id', user.user.id).select('avatar_path').single()
+      if (updateError) throw updateError
+      uploadedPath = null
+      onAvatarChange(signed.signedUrl, updated.avatar_path)
+      if (avatarPath) {
+        const { error: removeError } = await supabase.storage.from('moments').remove([avatarPath])
+        if (removeError) {
+          onNotice(`Your profile photo was updated, but the previous photo couldn't be removed: ${removeError.message}`)
+          return
+        }
+      }
+      onNotice('Your profile photo was updated.')
+    } catch (error) {
+      let cleanupMessage = ''
+      if (uploadedPath) {
+        const { error: cleanupError } = await supabase.storage.from('moments').remove([uploadedPath])
+        if (cleanupError) cleanupMessage = ` The uploaded file couldn't be cleaned up: ${cleanupError.message}`
+      }
+      onNotice(`Couldn't update your profile photo: ${error instanceof Error ? error.message : 'Please try again.'}${cleanupMessage}`)
+    } finally {
+      setAvatarUploading(false)
+    }
+  }
+
+  const removeAvatar = async () => {
+    if (!supabase || !email || !avatarPath) return
+    setAvatarUploading(true)
+    try {
+      const { data: user, error: userError } = await supabase.auth.getUser()
+      if (userError || !user.user) throw new Error(userError?.message ?? 'Please sign in again.')
+      const { error: updateError } = await supabase.from('profiles').update({ avatar_path: null }).eq('id', user.user.id).select('id').single()
+      if (updateError) throw updateError
+      onAvatarChange(null, null)
+      const { error: removeError } = await supabase.storage.from('moments').remove([avatarPath])
+      if (removeError) {
+        onNotice(`Your profile photo was removed, but its stored file couldn't be deleted: ${removeError.message}`)
+        return
+      }
+      onNotice('Your profile photo was removed.')
+    } catch (error) {
+      onNotice(`Couldn't remove your profile photo: ${error instanceof Error ? error.message : 'Please try again.'}`)
+    } finally {
+      setAvatarUploading(false)
+    }
+  }
+
   return <>
-    <div className="profile-card utility-card"><div className="profile-cover"><span>✳</span></div><div className="profile-info"><span className="avatar avatar-user profile-avatar">{name.slice(0, 1).toUpperCase()}</span><h2>{name}</h2><p>{bio || email || 'A little about you, if you like.'}</p><button className="secondary-btn" onClick={email ? () => setEditing(true) : onSignIn}><UserRound size={15} /> {email ? 'Edit profile' : 'Sign in to edit'}</button><div className="profile-stats"><span><b>{stats.photos}</b> moments</span><span><b>{stats.albums}</b> albums</span><span><b>{stats.friends}</b> friends</span></div></div></div>
+    <div className="profile-card utility-card"><div className="profile-cover"><span>✳</span></div><div className="profile-info"><span className="avatar avatar-user profile-avatar">{avatarUrl ? <img src={avatarUrl} alt={`${name}'s profile`} /> : name.slice(0, 1).toUpperCase()}</span><h2>{name}</h2><p>{bio || email || 'A little about you, if you like.'}</p><div className="profile-actions"><button className="secondary-btn" onClick={email ? () => setEditing(true) : onSignIn}><UserRound size={15} /> {email ? 'Edit profile' : 'Sign in to edit'}</button>{email && <><label className={`secondary-btn profile-photo-button ${avatarUploading ? 'disabled' : ''}`}><Upload size={15} /> {avatarUploading ? 'Updating…' : avatarUrl ? 'Change photo' : 'Add photo'}<input type="file" accept=".heic,.heif,image/heic,image/heif,image/jpeg,image/png,image/webp,image/gif" onChange={(event) => void uploadAvatar(event)} disabled={avatarUploading} aria-label="Upload a profile photo" /></label>{avatarPath && <button className="secondary-btn" onClick={() => void removeAvatar()} disabled={avatarUploading}><Trash2 size={14} /> Remove photo</button>}</>}</div><div className="profile-stats"><span><b>{stats.photos}</b> moments</span><span><b>{stats.albums}</b> albums</span><span><b>{stats.friends}</b> friends</span></div></div></div>
     {editing && <Modal title="A little about you" onClose={() => setEditing(false)}><form className="auth-form" onSubmit={(event) => void saveProfile(event)}><label className="form-label">Display name<input name="display_name" maxLength={60} defaultValue={name} required /></label><label className="form-label">A little bio<textarea className="profile-bio-input" name="bio" maxLength={240} defaultValue={bio} placeholder="What should your friends know about you?" /></label><button className="primary-btn modal-submit" disabled={saving}>{saving ? 'Saving…' : 'Save profile'}</button></form></Modal>}
   </>
 }

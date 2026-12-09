@@ -35,6 +35,7 @@
 @media (max-width: 850px) { .sidebar-user .avatar { display: none; }.sidebar-signout { width: 32px; min-height: 32px; padding: 0; }.sidebar-signout span { display: none; } }
 @media (max-width: 600px) { .sidebar .sidebar-user .avatar { display: grid; }.sidebar .sidebar-user .sidebar-signout { width: auto; padding: 0 9px; }.sidebar .sidebar-user .sidebar-signout span { display: inline; } }
 .avatar { flex: 0 0 auto; display: grid; width: 30px; height: 30px; place-items: center; border: 1px solid color-mix(in srgb, #FFE2C2, transparent 45%); border-radius: 50%; background: #FFB36B; color: #2A0E00; font-size: 11px; font-weight: 650; }
+.avatar img, .top-avatar img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
 .avatar-user { background: linear-gradient(145deg, #FFE2C2, #FFB36B); color: #2A0E00; }
 .avatar-m { background: #FFB36B; color: #5A1F00; }.avatar-peach { background: #FFE2C2; color: #5A1F00; }.avatar-green { background: #A63A00; color: #FFE2C2; }.avatar-rose { background: #FF6A00; color: #2A0E00; }.avatar-yellow { background: #FFB36B; color: #2A0E00; }
 .user-copy { display: grid; flex: 1; min-width: 0; gap: 3px; }
@@ -224,6 +225,12 @@
 .profile-cover>span { color: rgba(255,255,255,.6); font-size: 28px; }
 .profile-info { position: relative; padding: 4px 23px 20px; }
 .profile-avatar { width: 54px; height: 54px; margin-top: -28px; border: 3px solid var(--surface); font-size: 17px; }
+.profile-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+.profile-photo-button { position: relative; overflow: hidden; }
+.profile-photo-button input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; clip-path: inset(50%); }
+.profile-photo-button:focus-within { outline: 2px solid var(--orange); outline-offset: 2px; }
+.profile-photo-button.disabled { opacity: .65; pointer-events: none; }
+.profile-actions .secondary-btn:disabled { opacity: .65; cursor: wait; }
 .profile-info h2 { margin: 8px 0 4px; font-family: "Playfair Display", Georgia, serif; font-weight: 500; }
 .profile-info>p { margin-bottom: 12px; color: var(--muted); font-size: 10px; }
 .secondary-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--muted); font-size: 9px; cursor: pointer; }
