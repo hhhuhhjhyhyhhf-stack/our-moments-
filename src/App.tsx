@@ -132,6 +132,11 @@ const readLocalCollections = (): MemoryCollection[] => {
 const formatMemoryDate = (value?: string) => value
   ? new Date(value).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })
   : 'Date not recorded'
+const formatPublishedAt = (value?: string) => {
+  if (!value) return null
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? null : date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+}
 const legacySamplePostIds = new Set(['m1', 'm2', 'm3', 'm4'])
 
 const readStored = (): Post[] => {
@@ -1285,6 +1290,7 @@ function PhotoViewer({ post, posts, onClose, onNext, onLike, onComment }: { post
   const [zoomed, setZoomed] = useState(false)
   const touchStart = useRef<number | null>(null)
   const index = posts.findIndex((item) => item.id === post.id)
+  const publishedAt = formatPublishedAt(post.createdAt)
   const move = useCallback((offset: number) => { const next = posts[(index + offset + posts.length) % posts.length]; if (next) onNext(next) }, [index, onNext, posts])
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); if (event.key === 'ArrowRight') move(1); if (event.key === 'ArrowLeft') move(-1) }
@@ -1300,7 +1306,7 @@ function PhotoViewer({ post, posts, onClose, onNext, onLike, onComment }: { post
       touchStart.current = null
     }}>{post.image && !isLocalMediaPending(post.image) ? (post.image.startsWith('video:') ? <video src={post.image.slice(6)} controls playsInline /> : <img src={post.image} alt={post.title} />) : <MediaPlaceholder />}</div>
     <button className="viewer-next" onClick={(event) => { event.stopPropagation(); move(1) }} aria-label="Next photo"><ChevronRight size={25} /></button>
-    <div className="viewer-caption"><div><span>{post.date}{post.location ? ` · ${post.location}` : ''}</span><h3>{post.title}</h3><small>Shared by {post.author}</small>{!!post.people?.length && <small className="viewer-people"><UserRound size={12} /> {post.people.join(', ')}</small>}</div><button className={`viewer-like ${post.liked ? 'liked' : ''}`} onClick={(event) => { event.stopPropagation(); onLike() }} aria-label={post.liked ? 'Unlike this memory' : 'Like this memory'}><Heart size={18} fill={post.liked ? 'currentColor' : 'none'} /> {post.likes}</button><button className="viewer-comment" onClick={(event) => { event.stopPropagation(); onComment() }} aria-label="Comment on this memory"><MessageCircle size={17} />{post.comments}</button><button className="viewer-zoom" onClick={(event) => { event.stopPropagation(); setZoomed(!zoomed) }} aria-label="Zoom photo"><ZoomIn size={18} /></button></div>
+    <div className="viewer-caption"><div><span>{publishedAt ? `Posted ${publishedAt}` : post.date}{post.location ? ` · ${post.location}` : ''}</span><h3>{post.title}</h3><small>Shared by {post.author}</small>{!!post.people?.length && <small className="viewer-people"><UserRound size={12} /> {post.people.join(', ')}</small>}</div><button className={`viewer-like ${post.liked ? 'liked' : ''}`} onClick={(event) => { event.stopPropagation(); onLike() }} aria-label={post.liked ? 'Unlike this memory' : 'Like this memory'}><Heart size={18} fill={post.liked ? 'currentColor' : 'none'} /> {post.likes}</button><button className="viewer-comment" onClick={(event) => { event.stopPropagation(); onComment() }} aria-label="Comment on this memory"><MessageCircle size={17} />{post.comments}</button><button className="viewer-zoom" onClick={(event) => { event.stopPropagation(); setZoomed(!zoomed) }} aria-label="Zoom photo"><ZoomIn size={18} /></button></div>
   </motion.div>
 }
 
