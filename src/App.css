@@ -333,6 +333,10 @@
 .chat-add-members { margin-left: auto; white-space: nowrap; }
 .chat-messages { display: flex; flex: 1; flex-direction: column; gap: 10px; max-height: 340px; min-height: 230px; padding: 15px; overflow-y: auto; }
 .chat-placeholder { display: grid; flex: 1; justify-items: center; align-content: center; gap: 9px; color: var(--muted); font-size: 9px; }
+.chat-message-row { display: flex; align-items: flex-end; align-self: flex-start; gap: 6px; max-width: 100%; }
+.chat-message-row.mine { align-self: flex-end; flex-direction: row-reverse; }
+.chat-message-avatar { width: 24px; height: 24px; margin-bottom: 2px; }
+.chat-message-row .chat-bubble { align-self: auto; max-width: min(calc(100% - 30px), 350px); }
 .chat-bubble { align-self: flex-start; max-width: min(82%, 350px); padding: 9px 11px; border: 1px solid var(--line); border-radius: 11px 11px 11px 3px; background: var(--surface-soft); }
 .chat-bubble.mine { align-self: flex-end; border-color: color-mix(in srgb, var(--peach), transparent 62%); border-radius: 11px 11px 3px 11px; background: var(--surface-tint); }
 .chat-bubble p { margin: 0 0 3px; overflow-wrap: anywhere; font-size: 10px; line-height: 1.5; }.chat-bubble small { display: block; color: var(--muted); font-size: 7px; text-align: right; }

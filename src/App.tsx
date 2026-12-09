@@ -21,6 +21,7 @@ type Post = {
   date: string
   author: string
   avatar: string
+  authorAvatarUrl?: string
   album: string
   location?: string
   createdAt?: string
@@ -77,6 +78,32 @@ const loadProfileNames = async (ids: string[]) => {
     if (name) names.set(profile.id, name)
   })
   return { names, error: null }
+}
+const loadProfileAvatars = async (ids: string[], onError: (message: string) => void) => {
+  const avatars = new Map<string, string>()
+  const client = supabase
+  if (!client) { onError('Supabase is not connected.'); return avatars }
+  const uniqueIds = [...new Set(ids)]
+  if (uniqueIds.length === 0) return avatars
+  const { data, error } = await client.from('profiles').select('id,avatar_path').in('id', uniqueIds)
+  if (error || !data) {
+    onError(`Couldn't load profile photos: ${error?.message ?? 'The server returned incomplete data.'}`)
+    return avatars
+  }
+  const signedAvatars = await Promise.all(data.map(async (profile) => {
+    if (!profile.avatar_path) return null
+    const { data: signed, error: photoError } = await client.storage.from('moments').createSignedUrl(profile.avatar_path, 86400)
+    if (photoError) {
+      onError(`Couldn't load ${profile.id}'s profile photo: ${photoError.message}`)
+      return null
+    }
+    return { id: profile.id, url: signed.signedUrl }
+  }))
+  signedAvatars.forEach((avatar) => { if (avatar) avatars.set(avatar.id, avatar.url) })
+  return avatars
+}
+function ProfileAvatar({ url, fallback, className }: { url?: string | null; fallback: string; className?: string }) {
+  return <span className={`avatar${className ? ` ${className}` : ''}`}>{url ? <img src={url} alt="" /> : fallback}</span>
 }
 const localDateValue = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 const readLocalNotes = (): Record<string, string> => {
@@ -493,6 +520,7 @@ function App() {
       setNotice(`Couldn't load member names: ${namesError.message}`)
       return
     }
+    const authorAvatars = await loadProfileAvatars(data.map((row) => row.user_id), setNotice)
     const [likedResult, savedResult] = await Promise.all([
       supabase.from('likes').select('post_id').eq('user_id', userData.user.id),
       supabase.from('saved_posts').select('post_id').eq('user_id', userData.user.id),
@@ -528,14 +556,14 @@ function App() {
         id: row.id, title: row.caption || 'A moment worth keeping',
         date: new Date(row.taken_at || row.created_at).toLocaleDateString(undefined, { month: 'long', day: 'numeric' }),
         createdAt: row.created_at, memoryDate: row.taken_at || row.created_at,
-        author: authorName, avatar: authorName.slice(0, 1).toUpperCase(), album: row.album || 'All moments',
+        author: authorName, avatar: authorName.slice(0, 1).toUpperCase(), authorAvatarUrl: authorAvatars.get(row.user_id), album: row.album || 'All moments',
         location: row.location || undefined, image: row.media_type === 'video' && photo?.signedUrl ? `video:${photo.signedUrl}` : photo?.signedUrl,
         people: normalizePeople(row.face_tags),
         likes: row.likes?.[0]?.count ?? 0, liked: likedIds.has(row.id), saved: savedIds.has(row.id), comments: row.comments?.[0]?.count ?? 0,
       }
     }))
     setPosts(mapped)
-  }, [sessionEmail])
+  }, [sessionEmail, setNotice])
 
   // Hydrate the private feed after the auth session is available.
   // oxlint-disable-next-line react/set-state-in-effect
@@ -1033,7 +1061,7 @@ function App() {
             <div className="story-row">
               <button className="story-add" onClick={openUpload}><span className="story-add-icon"><Plus size={20} /></span><span>Your moment</span></button>
               {storyFriends.map((post) => <button key={post.author} className="story-person" onClick={() => openViewer(post, posts.filter((item) => item.author === post.author))}>
-                <span className="story-ring"><span className="avatar avatar-user">{post.avatar}</span></span><span>{post.author}</span>
+                <span className="story-ring"><ProfileAvatar url={post.authorAvatarUrl} fallback={post.avatar} className="avatar-user" /></span><span>{post.author}</span>
               </button>)}
               {storyFriends.length === 0 && <span className="story-empty">Your friends’ moments will appear here.</span>}
               <button className="story-next" onClick={() => selectView('Friends')} aria-label="See all friends"><ArrowRight size={17} /></button>
@@ -1114,7 +1142,7 @@ function App() {
                     {!!post.people?.length && <div className="face-tag-list"><UserRound size={12} /><span>{post.people.join(', ')}</span></div>}
                     {activeView === 'Memories' && <div className="memory-card-actions"><button onClick={() => openMemoryNote(post)}><FileText size={13} />{memoryNotes[post.id] ? 'Edit private note' : 'Private note'}</button><button onClick={() => { setCollectionFor(post); setCollectionManagerOpen(true) }}><FolderPlus size={13} />Collections</button></div>}
                     {activeView === 'Memories' && memoryNotes[post.id] && <p className="memory-note-preview">{memoryNotes[post.id]}</p>}
-                    <div className="card-footer"><div className="card-author"><span className={`avatar avatar-${post.avatar.toLowerCase()}`}>{post.avatar}</span><span>{post.author}</span></div><div className="card-reactions"><button className={post.liked ? 'liked' : ''} onClick={() => void toggleLike(post)} aria-label={post.liked ? 'Unlike' : 'Like'}><Heart size={15} fill={post.liked ? 'currentColor' : 'none'} />{post.likes}</button><button onClick={() => setCommentsFor(post)} aria-label="Open comments"><MessageCircle size={14} />{post.comments}</button></div></div>
+                    <div className="card-footer"><div className="card-author"><ProfileAvatar url={post.authorAvatarUrl ?? (post.author === 'You' ? profileAvatarUrl : null)} fallback={post.avatar} className={`avatar-${post.avatar.toLowerCase()}`} /><span>{post.author}</span></div><div className="card-reactions"><button className={post.liked ? 'liked' : ''} onClick={() => void toggleLike(post)} aria-label={post.liked ? 'Unlike' : 'Like'}><Heart size={15} fill={post.liked ? 'currentColor' : 'none'} />{post.likes}</button><button onClick={() => setCommentsFor(post)} aria-label="Open comments"><MessageCircle size={14} />{post.comments}</button></div></div>
                   </div>
                 </motion.article>)}
               </AnimatePresence>
@@ -1334,16 +1362,18 @@ function FaceTaggingControls({ file, onPeopleChange }: { file: File | null; onPe
 
 function CommentsModal({ post, onClose, onNotice }: { post: Post; onClose: () => void; onNotice: (message: string) => void }) {
   const [comment, setComment] = useState('')
-  const [comments, setComments] = useState<{ id: string; author: string; body: string; date: string }[]>([])
+  const [comments, setComments] = useState<{ id: string; author: string; body: string; date: string; avatarUrl?: string }[]>([])
   const loadComments = useCallback(async () => {
     if (!supabase) return
     const { data, error } = await supabase.from('comments').select('id,body,created_at,user_id').eq('post_id', post.id).order('created_at', { ascending: true })
     if (error) { onNotice(`Couldn't load comments: ${error.message}`); return }
     const { names, error: namesError } = await loadProfileNames(data.map((item) => item.user_id))
     if (namesError) { onNotice(`Couldn't load comment author names: ${namesError.message}`); return }
+    const avatars = await loadProfileAvatars(data.map((item) => item.user_id), onNotice)
     setComments(data.map((item) => ({
       id: item.id,
       author: names.get(item.user_id) || 'A friend',
+      avatarUrl: avatars.get(item.user_id),
       body: item.body,
       date: new Date(item.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
     })))
@@ -1368,7 +1398,7 @@ function CommentsModal({ post, onClose, onNotice }: { post: Post; onClose: () =>
   }
   return <Modal title="Leave a little note" onClose={onClose} aboveViewer>
     <div className="comment-memory"><div className="comment-thumb">{post.image && !isLocalMediaPending(post.image) ? (post.image.startsWith('video:') ? <video src={post.image.slice(6)} muted /> : <img src={post.image} alt="" />) : <MediaPlaceholder />}</div><div><b>{post.title}</b><span>Shared by {post.author}</span></div></div>
-    <div className="comment-list">{comments.length === 0 ? <div className="comment-placeholder"><MessageCircle size={17} /><span>Be the first to say something lovely.</span></div> : comments.map((item) => <article className="comment-item" key={item.id}><span className="avatar">{item.author.slice(0, 1).toUpperCase()}</span><div><b>{item.author} <small>{item.date}</small></b><p>{item.body}</p></div></article>)}</div>
+    <div className="comment-list">{comments.length === 0 ? <div className="comment-placeholder"><MessageCircle size={17} /><span>Be the first to say something lovely.</span></div> : comments.map((item) => <article className="comment-item" key={item.id}><ProfileAvatar url={item.avatarUrl} fallback={item.author.slice(0, 1).toUpperCase()} /><div><b>{item.author} <small>{item.date}</small></b><p>{item.body}</p></div></article>)}</div>
     <form className="comment-form" onSubmit={(event) => void sendComment(event)}><input value={comment} onChange={(event) => setComment(event.target.value)} maxLength={500} placeholder="Write a little something…" aria-label="Your comment" /><button className="primary-btn" aria-label="Send comment"><Send size={16} /></button></form>
   </Modal>
 }
@@ -1507,13 +1537,14 @@ const isGroupChatMessage = (value: unknown): value is ChatMessage => {
     && typeof row.updated_at === 'string'
 }
 
-function MessagesPanel({ email, onlineMembers, onSignIn, onNotice, onFriends }: { email: string | null; onlineMembers: OnlineMember[]; onSignIn: () => void; onNotice: (message: string) => void; onFriends: () => void }) {
+function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, onFriends }: { email: string | null; avatarUrl: string | null; onlineMembers: OnlineMember[]; onSignIn: () => void; onNotice: (message: string) => void; onFriends: () => void }) {
   const [currentUserId, setCurrentUserId] = useState('')
   const [friends, setFriends] = useState<FriendProfile[]>([])
   const [groups, setGroups] = useState<ChatGroup[]>([])
   const [selectedFriend, setSelectedFriend] = useState<FriendProfile | null>(null)
   const [selectedGroup, setSelectedGroup] = useState<ChatGroup | null>(null)
   const [groupMemberNames, setGroupMemberNames] = useState<Record<string, string>>({})
+  const [groupMemberAvatarUrls, setGroupMemberAvatarUrls] = useState<Record<string, string>>({})
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [draft, setDraft] = useState('')
   const [groupDialogMode, setGroupDialogMode] = useState<'create' | 'add' | null>(null)
@@ -1573,8 +1604,9 @@ function MessagesPanel({ email, onlineMembers, onSignIn, onNotice, onFriends }: 
       if (!active) return
       const { names, error: namesError } = await loadProfileNames(data.map((row) => row.friend_id))
       if (namesError) { onNotice(`Couldn't load friend names: ${namesError.message}`); return }
+      const avatarUrls = await loadProfileAvatars(data.map((row) => row.friend_id), onNotice)
       if (!active) return
-      const profiles = data.map((row) => ({ id: row.friend_id, name: names.get(row.friend_id) || 'A friend' }))
+      const profiles = data.map((row) => ({ id: row.friend_id, name: names.get(row.friend_id) || 'A friend', avatarUrl: avatarUrls.get(row.friend_id) }))
       const loadedGroups = await loadGroups(user.user.id)
       if (!active) return
       setCurrentUserId(user.user.id)
@@ -1607,7 +1639,11 @@ function MessagesPanel({ email, onlineMembers, onSignIn, onNotice, onFriends }: 
       if (error) { onNotice(`Couldn't load group members: ${error.message}`); return }
       const { names, error: namesError } = await loadProfileNames(data.map((member) => member.user_id))
       if (namesError) { onNotice(`Couldn't load group member names: ${namesError.message}`); return }
-      if (active) setGroupMemberNames(Object.fromEntries(names))
+      const avatars = await loadProfileAvatars(data.map((member) => member.user_id), onNotice)
+      if (active) {
+        setGroupMemberNames(Object.fromEntries(names))
+        setGroupMemberAvatarUrls(Object.fromEntries(avatars))
+      }
     }
     void loadGroupMemberNames()
     return () => { active = false }
@@ -1839,19 +1875,27 @@ function MessagesPanel({ email, onlineMembers, onSignIn, onNotice, onFriends }: 
     <section className="chat-panel utility-card">
       <aside className="chat-people">
         <div className="chat-people-heading"><p className="eyebrow">YOUR PEOPLE</p><button className="icon-btn tiny" onClick={openNewGroup} disabled={!friends.length} aria-label="Create a group chat" title="Create a group chat"><Plus size={16} /></button></div>
-        {friends.map((friend) => <button key={friend.id} className={`chat-person ${selectedFriend?.id === friend.id ? 'active' : ''}`} onClick={() => selectFriend(friend)}><span className="avatar">{friend.avatarUrl ? <img src={friend.avatarUrl} alt="" /> : friend.name.slice(0, 1).toUpperCase()}</span><span className="name-with-presence">{friend.name}{onlineMemberIds.has(friend.id) && <span className="online-dot" role="img" aria-label="Online" />}</span></button>)}
+        {friends.map((friend) => <button key={friend.id} className={`chat-person ${selectedFriend?.id === friend.id ? 'active' : ''}`} onClick={() => selectFriend(friend)}><ProfileAvatar url={friend.avatarUrl} fallback={friend.name.slice(0, 1).toUpperCase()} /><span className="name-with-presence">{friend.name}{onlineMemberIds.has(friend.id) && <span className="online-dot" role="img" aria-label="Online" />}</span></button>)}
         {groups.length > 0 && <p className="eyebrow chat-group-label">GROUP CHATS</p>}
         {groups.map((group) => <button key={group.id} className={`chat-person ${selectedGroup?.id === group.id ? 'active' : ''}`} onClick={() => selectGroup(group)}><span className="avatar chat-group-avatar"><Users size={14} /></span><span className="chat-group-copy"><b>{group.title}</b><small>{group.memberCount} members</small></span></button>)}
       </aside>
       <div className="chat-room">
         {(selectedFriend || selectedGroup) ? <>
           <header className="chat-header">
-            {selectedGroup ? <span className="avatar chat-group-avatar"><Users size={16} /></span> : <span className="avatar">{selectedFriend?.name.slice(0, 1).toUpperCase()}</span>}
+            {selectedGroup ? <span className="avatar chat-group-avatar"><Users size={16} /></span> : <ProfileAvatar url={selectedFriend?.avatarUrl} fallback={selectedFriend?.name.slice(0, 1).toUpperCase() || 'A'} />}
             <div><b>{selectedGroup?.title || selectedFriend?.name}</b><small>{selectedGroup ? `${selectedGroup.memberCount} members · group chat` : 'Your private conversation'}</small></div>
             {selectedGroup?.created_by === currentUserId && selectedGroup.memberCount < 30 && <button className="secondary-btn chat-add-members" onClick={openAddGroupMembers}><Plus size={14} /> Add people</button>}
           </header>
           <div className="chat-messages">
-            {messages.length === 0 ? <div className="chat-placeholder"><MessageCircle size={19} /><span>A little hello can go a long way.</span></div> : messages.map((message) => <div className={`chat-bubble ${message.sender_id === currentUserId ? 'mine' : ''}`} key={message.id}>{selectedGroup && message.sender_id !== currentUserId && <b className="chat-sender">{groupMemberNames[message.sender_id] || 'A friend'}</b>}{message.mediaUrl && (message.mediaUrl.startsWith('video:') ? <video src={message.mediaUrl.slice(6)} controls playsInline /> : <img src={message.mediaUrl} alt="Shared in chat" />)}{message.body && <p>{message.body}</p>}<small>{new Date(message.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}{message.updated_at !== message.created_at && ' · edited'}</small>{message.sender_id === currentUserId && <div className="chat-message-actions">{message.body.trim() && <button className="icon-btn tiny" onClick={() => editMessage(message)} aria-label="Edit message" title="Edit message" disabled={Boolean(deletingMessageId)}><Pencil size={13} /></button>}<button className="icon-btn tiny" onClick={() => void deleteMessage(message)} aria-label="Delete message" title="Delete message" disabled={deletingMessageId === message.id}><Trash2 size={13} /></button></div>}</div>)}<div ref={bottomRef} />
+            {messages.length === 0 ? <div className="chat-placeholder"><MessageCircle size={19} /><span>A little hello can go a long way.</span></div> : messages.map((message) => {
+              const isMine = message.sender_id === currentUserId
+              const senderName = isMine ? 'You' : selectedGroup ? groupMemberNames[message.sender_id] || 'A friend' : selectedFriend?.name || 'A friend'
+              const senderAvatarUrl = isMine ? avatarUrl : selectedGroup ? groupMemberAvatarUrls[message.sender_id] : selectedFriend?.avatarUrl
+              return <div className={`chat-message-row ${isMine ? 'mine' : ''}`} key={message.id}>
+                <ProfileAvatar url={senderAvatarUrl} fallback={senderName.slice(0, 1).toUpperCase()} className="chat-message-avatar" />
+                <div className={`chat-bubble ${isMine ? 'mine' : ''}`}>{selectedGroup && !isMine && <b className="chat-sender">{senderName}</b>}{message.mediaUrl && (message.mediaUrl.startsWith('video:') ? <video src={message.mediaUrl.slice(6)} controls playsInline /> : <img src={message.mediaUrl} alt="Shared in chat" />)}{message.body && <p>{message.body}</p>}<small>{new Date(message.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}{message.updated_at !== message.created_at && ' · edited'}</small>{isMine && <div className="chat-message-actions">{message.body.trim() && <button className="icon-btn tiny" onClick={() => editMessage(message)} aria-label="Edit message" title="Edit message" disabled={Boolean(deletingMessageId)}><Pencil size={13} /></button>}<button className="icon-btn tiny" onClick={() => void deleteMessage(message)} aria-label="Delete message" title="Delete message" disabled={deletingMessageId === message.id}><Trash2 size={13} /></button></div>}</div>
+              </div>
+            })}<div ref={bottomRef} />
           </div>
           <form className="chat-compose" onSubmit={(event) => void sendMessage(event)}>{editingMessageId ? <button type="button" className="icon-btn tiny" onClick={() => { setEditingMessageId(null); setDraft(''); setAttachmentSelected(false); if (attachmentInputRef.current) attachmentInputRef.current.value = '' }} aria-label="Cancel editing"><X size={15} /></button> : <label className="chat-attach" aria-label="Attach a photo or video"><Plus size={18} /><input ref={attachmentInputRef} type="file" name="attachment" accept=".heic,.heif,image/heic,image/heif,image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime" onChange={(event) => setAttachmentSelected(Boolean(event.target.files?.length))} /></label>}<input value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={4000} placeholder={editingMessageId ? 'Edit your message…' : `Write to ${selectedGroup?.title || selectedFriend?.name}…`} aria-label={editingMessageId ? 'Edit message' : 'Message'} /><button className="primary-btn" disabled={sending || (!draft.trim() && !attachmentSelected)} aria-label={editingMessageId ? 'Save message' : 'Send message'}>{editingMessageId ? <Check size={16} /> : <Send size={16} />}</button></form>
         </> : <div className="chat-placeholder"><MessageCircle size={19} /><span>Choose a conversation or create a group chat.</span></div>}
@@ -1876,7 +1920,7 @@ function MessagesPanel({ email, onlineMembers, onSignIn, onNotice, onFriends }: 
 
 function UtilityPanel({ view, email, onlineMembers, avatarUrl, avatarPath, onAvatarChange, onSignIn, onNotice, onInvite, onFriends }: { view: View; email: string | null; onlineMembers: OnlineMember[]; avatarUrl: string | null; avatarPath: string | null; onAvatarChange: (url: string | null, path: string | null) => void; onSignIn: () => void; onNotice: (message: string) => void; onInvite: () => void; onFriends: () => void }) {
   if (view === 'Friends') return <FriendsPanel email={email} onlineMembers={onlineMembers} onSignIn={onSignIn} onNotice={onNotice} onInvite={onInvite} />
-  if (view === 'Messages') return <MessagesPanel email={email} onlineMembers={onlineMembers} onSignIn={onSignIn} onNotice={onNotice} onFriends={onFriends} />
+  if (view === 'Messages') return <MessagesPanel email={email} avatarUrl={avatarUrl} onlineMembers={onlineMembers} onSignIn={onSignIn} onNotice={onNotice} onFriends={onFriends} />
   if (view === 'Profile') return <ProfilePanel email={email} avatarUrl={avatarUrl} avatarPath={avatarPath} onAvatarChange={onAvatarChange} onSignIn={onSignIn} onNotice={onNotice} />
   return <div className="settings-list">{settingItems.map(({ title, detail, icon: Icon }) => {
     return <button className="settings-row" key={title} onClick={() => title === 'Appearance' ? document.querySelector<HTMLButtonElement>('.theme-toggle')?.click() : onNotice(title === 'Your privacy' ? email ? 'Shared moments are visible to your accepted friends only.' : 'Your device-only preview is not published to anyone.' : 'Thanks for reaching out. Your private space is still being set up.')}><span className="utility-icon"><Icon size={18} /></span><span><b>{title}</b><small>{detail}</small></span><ChevronRight size={17} /></button>
