@@ -1,9 +1,10 @@
 const { randomInt } = require("node:crypto")
 const { WebSocketServer } = require("ws")
 const { assertRoomFriends, authenticateMember } = require("./dominion-server.cjs")
-const { advanceRound, beginVoting, castVote, createMatch, getPrivateState, MAX_PLAYERS } = require("./actor-engine.cjs")
+const { advanceRound, beginVoting, castVote, createMatch, createPromptDeck, getPrivateState, MAX_PLAYERS, MAX_ROUNDS } = require("./actor-engine.cjs")
 
 const rooms = new Map()
+const promptDeck = createPromptDeck()
 const ROUND_RESULT_PAUSE_MS = 3000
 
 function send(socket, payload) {
@@ -139,7 +140,7 @@ function startMatch(room) {
   if (room.game) throw new Error("بدأت المباراة بالفعل.")
   if (room.members.size < 3) throw new Error("تحتاج المباراة إلى 3 لاعبين على الأقل.")
   room.rematchRequests.clear()
-  room.game = createMatch([...room.members.values()])
+  room.game = createMatch([...room.members.values()], { prompts: promptDeck.draw(MAX_ROUNDS) })
   broadcast(room)
 }
 
@@ -195,7 +196,7 @@ async function handleMessage(socket, raw, resultPauseMs) {
       if (room.rematchRequests.size === room.members.size) {
         clearTimer(room)
         room.rematchRequests.clear()
-        room.game = createMatch([...room.members.values()])
+        room.game = createMatch([...room.members.values()], { prompts: promptDeck.draw(MAX_ROUNDS) })
       }
       broadcast(room)
     } else {

@@ -3,8 +3,8 @@ const { randomInt } = require("node:crypto")
 const MAX_ROUNDS = 4
 const MAX_PLAYERS = 16
 const PROMPT_SUBJECTS = [
-  "يصل متأخرًا دائمًا",
-  "يصل مبكرًا دائمًا",
+  "غالبًا ما يصل بعد الموعد المتفق عليه",
+  "يصل قبل الموعد بوقت كافٍ",
   "ينسى المواعيد أحيانًا",
   "يضحك كثيرًا",
   "يضحك أسرع من الجميع",
@@ -35,7 +35,7 @@ const PROMPT_SUBJECTS = [
   "يساعد الآخرين بصمت",
   "يرتب المكان قبل الجلوس",
   "يتفقد الحقيبة مرتين",
-  "ينسى حاجته أحيانًا",
+  "ينسى أحيانًا إحضار غرض يحتاج إليه",
   "يفضل المطر",
   "يفضل الشمس",
   "يفضل الجو البارد",
@@ -61,9 +61,9 @@ const PROMPT_SUBJECTS = [
   "يرسم الخريطة باليد",
   "يلتقط أفضل الصور",
   "يفضل الصورة الطبيعية",
-  "يحفظ أسرار السفر",
+  "يحتفظ بأجمل ذكريات السفر",
   "يستعد مبكرًا للسفر",
-  "ينسى حزام السفر",
+  "يتأكد من تجهيز حقيبته قبل السفر",
   "يختار الهدية المناسبة",
   "يرسم بطاقة تهنئة",
   "يمنح الجميع طاقة إيجابية",
@@ -93,7 +93,7 @@ const PROMPT_SUBJECTS = [
   "يمثل شخصًا يركض متأخرًا",
   "يمثل شخصًا يبحث عن نظارته",
   "يمثل شخصًا لا يجد مفاتيحه",
-  "يمثل شخصًا يسمع أغنية يحبه",
+  "يمثل شخصًا يسمع أغنيته المفضلة",
   "يمثل شخصًا أخبره صديقه بسر",
   "يمثل شخصًا رأى قطة صغيرة",
   "يمثل شخصًا يطلب التاكسي",
@@ -103,7 +103,7 @@ const PROMPT_SUBJECTS = [
   "يمثل شخصًا يعلن خبرًا سعيدًا",
   "يمثل شخصًا يخفي حماسًا كبيرًا",
   "يمثل شخصًا سمع نكتة مضحكة",
-  "يمثل شخصًا يشاهد فلمًا مثيرًا",
+  "يمثل شخصًا يشاهد فيلمًا مشوقًا",
 ]
 
 const PROMPT_PREFIXES = [
@@ -134,9 +134,41 @@ function shuffle(items) {
   return result
 }
 
-function createMatch(players, { actorId } = {}) {
+function createPromptDeck(prompts = PROMPTS) {
+  if (!Array.isArray(prompts) || prompts.length === 0 || prompts.some((prompt) => typeof prompt !== "string" || !prompt.trim())) {
+    throw new Error("The prompt deck must contain non-empty questions.")
+  }
+  if (new Set(prompts).size !== prompts.length) {
+    throw new Error("The prompt deck must not contain duplicate questions.")
+  }
+
+  let remaining = shuffle(prompts)
+  return {
+    draw(count) {
+      if (!Number.isInteger(count) || count < 0 || count > prompts.length) {
+        throw new Error("The number of questions to draw must fit the prompt deck.")
+      }
+
+      const selected = []
+      const deferred = []
+      while (selected.length < count) {
+        if (remaining.length === 0) remaining = shuffle(prompts)
+        const prompt = remaining.shift()
+        if (selected.includes(prompt)) deferred.push(prompt)
+        else selected.push(prompt)
+      }
+      remaining.unshift(...deferred)
+      return selected
+    },
+  }
+}
+
+function createMatch(players, { actorId, prompts = shuffle(PROMPTS).slice(0, MAX_ROUNDS) } = {}) {
   if (!Array.isArray(players) || players.length < 3 || players.length > MAX_PLAYERS) {
     throw new Error(`The match needs between 3 and ${MAX_PLAYERS} players.`)
+  }
+  if (!Array.isArray(prompts) || prompts.length < MAX_ROUNDS || new Set(prompts).size !== prompts.length) {
+    throw new Error(`Every match needs ${MAX_ROUNDS} unique questions.`)
   }
   const participants = players.map((player) => {
     if (!player || typeof player.id !== "string" || !player.id || typeof player.name !== "string" || !player.name.trim()) {
@@ -157,7 +189,7 @@ function createMatch(players, { actorId } = {}) {
     maxRounds: MAX_ROUNDS,
     players: participants,
     actorId: selectedActorId,
-    prompts: shuffle(PROMPTS),
+    prompts,
     votes: new Map(),
     result: null,
     winner: null,
@@ -240,4 +272,4 @@ function getPrivateState(game, viewerId, roomCode, hostId, rematch = null) {
   }
 }
 
-module.exports = { MAX_PLAYERS, MAX_ROUNDS, PROMPTS, advanceRound, beginVoting, castVote, createMatch, getPrivateState }
+module.exports = { MAX_PLAYERS, MAX_ROUNDS, PROMPTS, advanceRound, beginVoting, castVote, createMatch, createPromptDeck, getPrivateState }

@@ -1,11 +1,30 @@
 const assert = require("node:assert/strict")
 const { test } = require("node:test")
-const { advanceRound, beginVoting, castVote, createMatch, getPrivateState, MAX_ROUNDS, PROMPTS } = require("../server/actor-engine.cjs")
+const { advanceRound, beginVoting, castVote, createMatch, createPromptDeck, getPrivateState, MAX_ROUNDS, PROMPTS } = require("../server/actor-engine.cjs")
 
 test("actor prompt bank contains more than one thousand unique tasks", () => {
   assert.equal(PROMPTS.length > 1000, true)
   assert.equal(new Set(PROMPTS).size, PROMPTS.length)
   assert.equal(PROMPTS.every((prompt) => /^(دون نقاش، |بعد التفكير، |بسرعة، |بثقة، |دون كلام، |مرة واحدة، |بهدوء، |من وجهة نظرك، |من دون حديث، |الآن، |أخيرًا، )?أشروا إلى الشخص الذي /.test(prompt)), true)
+})
+
+test("the prompt deck exhausts every question before starting a new cycle", () => {
+  const prompts = ["سؤال 1", "سؤال 2", "سؤال 3", "سؤال 4", "سؤال 5"]
+  const deck = createPromptDeck(prompts)
+  const firstDraw = deck.draw(2)
+  const secondDraw = deck.draw(2)
+  const thirdDraw = deck.draw(2)
+
+  assert.equal(new Set([...firstDraw, ...secondDraw, ...thirdDraw.slice(0, 1)]).size, prompts.length)
+  assert.equal(new Set(thirdDraw).size, thirdDraw.length)
+})
+
+test("each match receives enough distinct questions for all its rounds", () => {
+  const game = createMatch(players(), { prompts: ["سؤال 1", "سؤال 2", "سؤال 3", "سؤال 4"] })
+
+  assert.equal(game.prompts.length, MAX_ROUNDS)
+  assert.equal(new Set(game.prompts).size, MAX_ROUNDS)
+  assert.throws(() => createMatch(players(), { prompts: ["سؤال واحد"] }), /unique questions/)
 })
 
 function players(count = 3) {
