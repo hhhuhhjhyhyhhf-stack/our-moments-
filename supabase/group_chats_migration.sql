@@ -22,7 +22,7 @@ create table public.chat_group_messages (
     media_path is null
     or media_path ~ (
       '^' || sender_id::text || '/group-messages/' || group_id::text
-      || '/[0-9a-f-]+[.](jpeg|png|webp|gif|mp4|quicktime)$'
+      || '/[0-9a-f-]+[.](jpeg|png|webp|gif|mp4|quicktime|m4a|webm|ogg)$'
     )
   ),
   created_at timestamptz not null default now(),

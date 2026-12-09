@@ -2,8 +2,8 @@ import { AnimatePresence, motion } from 'framer-motion'
 import {
   ArrowDown, ArrowLeft, ArrowRight, Bell, Bookmark, CalendarDays, Check,
   ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Compass, FileText, FolderPlus,
-  Gamepad2, Heart, Image, Images, LogOut, MapPin, Menu, MessageCircle, Pencil, Plus, Search, Shuffle,
-  Send, Settings, Shield, Sparkles, Sun, Moon, Trash2, Upload, UserRound, Users,
+  Gamepad2, Heart, Image, Images, LogOut, MapPin, Menu, MessageCircle, Mic, Pencil, Plus, Search, Shuffle,
+  Send, Settings, Shield, Sparkles, Square, Sun, Moon, Trash2, Upload, UserRound, Users,
   X, ZoomIn,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -1513,6 +1513,7 @@ function FriendsPanel({ email, onlineMembers, onSignIn, onNotice, onInvite }: { 
 
 type ChatGroup = { id: string; title: string; created_by: string; memberIds: string[]; memberCount: number }
 type ChatMessage = { id: string; sender_id: string; receiver_id?: string | null; group_id?: string; body: string; media_path: string | null; created_at: string; updated_at: string; read_at?: string | null; mediaUrl?: string }
+type VoiceNote = { file: File; previewUrl: string }
 const isChatMessage = (value: unknown): value is ChatMessage => {
   if (!value || typeof value !== 'object') return false
   const row = value as Record<string, unknown>
@@ -1555,9 +1556,30 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
   const [editingMessageId, setEditingMessageId] = useState<string | null>(null)
   const [deletingMessageId, setDeletingMessageId] = useState<string | null>(null)
   const [attachmentSelected, setAttachmentSelected] = useState(false)
+  const [voiceRecording, setVoiceRecording] = useState(false)
+  const [voiceStarting, setVoiceStarting] = useState(false)
+  const [voiceNote, setVoiceNote] = useState<VoiceNote | null>(null)
   const attachmentInputRef = useRef<HTMLInputElement>(null)
+  const voiceRecorderRef = useRef<MediaRecorder | null>(null)
+  const voiceStreamRef = useRef<MediaStream | null>(null)
+  const cancelledRecorderRef = useRef<MediaRecorder | null>(null)
+  const voiceStartRequestRef = useRef(0)
   const bottomRef = useRef<HTMLDivElement>(null)
   const onlineMemberIds = new Set(onlineMembers.map((member) => member.id))
+
+  useEffect(() => {
+    const previewUrl = voiceNote?.previewUrl
+    return () => { if (previewUrl) URL.revokeObjectURL(previewUrl) }
+  }, [voiceNote])
+  useEffect(() => () => {
+    voiceStartRequestRef.current += 1
+    const recorder = voiceRecorderRef.current
+    if (recorder && recorder.state !== 'inactive') {
+      cancelledRecorderRef.current = recorder
+      recorder.stop()
+    }
+    voiceStreamRef.current?.getTracks().forEach((track) => track.stop())
+  }, [])
 
   const loadGroups = useCallback(async (userId: string): Promise<ChatGroup[]> => {
     const client = supabase
@@ -1672,7 +1694,12 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
       if (!message.media_path) return message
       const { data: signed, error: mediaError } = await client.storage.from('moments').createSignedUrl(message.media_path, 3600)
       if (mediaError) onNotice(`Couldn't open a message attachment: ${mediaError.message}`)
-      return { ...message, mediaUrl: signed?.signedUrl ? (message.media_path.match(/\.(mp4|quicktime)$/i) ? `video:${signed.signedUrl}` : signed.signedUrl) : undefined }
+      const isVideo = /\.(mp4|quicktime)$/i.test(message.media_path)
+      const isAudio = /\.(m4a|webm|ogg)$/i.test(message.media_path)
+      const mediaUrl = signed?.signedUrl
+        ? isVideo ? `video:${signed.signedUrl}` : isAudio ? `audio:${signed.signedUrl}` : signed.signedUrl
+        : undefined
+      return { ...message, mediaUrl }
     }))
     setMessages(withMedia)
     if (selectedFriend) {
@@ -1704,12 +1731,98 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
   }, [currentUserId, loadMessages, onNotice, selectedFriendId, selectedGroupId])
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }) }, [messages])
 
+  const discardVoiceRecording = () => {
+    voiceStartRequestRef.current += 1
+    const recorder = voiceRecorderRef.current
+    if (recorder && recorder.state !== 'inactive') {
+      cancelledRecorderRef.current = recorder
+      recorder.stop()
+    }
+    voiceStreamRef.current?.getTracks().forEach((track) => track.stop())
+    setVoiceRecording(false)
+    setVoiceStarting(false)
+    setVoiceNote(null)
+    setAttachmentSelected(false)
+  }
+  const toggleVoiceRecording = async () => {
+    if (voiceRecording) {
+      voiceRecorderRef.current?.stop()
+      return
+    }
+    if (voiceStarting || sending || editingMessageId) return
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      onNotice('Voice recording is not supported in this browser.')
+      return
+    }
+    const requestId = ++voiceStartRequestRef.current
+    setVoiceStarting(true)
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      if (requestId !== voiceStartRequestRef.current) {
+        stream.getTracks().forEach((track) => track.stop())
+        return
+      }
+      voiceStreamRef.current = stream
+      const mimeType = [
+        'audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/webm',
+      ].find((type) => MediaRecorder.isTypeSupported(type))
+      const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined)
+      const chunks: Blob[] = []
+      recorder.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data) }
+      recorder.onerror = () => {
+        cancelledRecorderRef.current = recorder
+        if (recorder.state !== 'inactive') recorder.stop()
+        onNotice('The voice recording failed. Please try again.')
+      }
+      recorder.onstop = () => {
+        stream.getTracks().forEach((track) => track.stop())
+        if (voiceStreamRef.current === stream) voiceStreamRef.current = null
+        if (voiceRecorderRef.current === recorder) {
+          voiceRecorderRef.current = null
+          setVoiceRecording(false)
+        }
+        if (cancelledRecorderRef.current === recorder) {
+          cancelledRecorderRef.current = null
+          return
+        }
+        const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' })
+        if (!blob.size) { onNotice('No audio was recorded. Please try again.'); return }
+        const contentType = blob.type.split(';')[0]?.toLowerCase() || 'audio/webm'
+        const extension = contentType === 'audio/mp4' ? 'm4a'
+          : contentType === 'audio/webm' ? 'webm'
+            : contentType === 'audio/ogg' ? 'ogg' : null
+        if (!extension) { onNotice('This browser recorded an unsupported audio format.'); return }
+        const file = new File([blob], `voice-${crypto.randomUUID()}.${extension}`, { type: contentType })
+        if (file.size > 50 * 1024 * 1024) { onNotice('Voice recordings must be smaller than 50 MB.'); return }
+        setVoiceNote({ file, previewUrl: URL.createObjectURL(file) })
+        setAttachmentSelected(true)
+      }
+      if (attachmentInputRef.current) attachmentInputRef.current.value = ''
+      setAttachmentSelected(false)
+      setVoiceNote(null)
+      voiceRecorderRef.current = recorder
+      recorder.start()
+      setVoiceRecording(true)
+    } catch (error) {
+      if (requestId === voiceStartRequestRef.current) {
+        voiceStreamRef.current?.getTracks().forEach((track) => track.stop())
+        voiceStreamRef.current = null
+        setVoiceRecording(false)
+        onNotice(`Couldn't start voice recording: ${error instanceof Error ? error.message : 'Please check microphone access.'}`)
+      }
+    } finally {
+      if (requestId === voiceStartRequestRef.current) setVoiceStarting(false)
+    }
+  }
+
   const openNewGroup = () => {
+    discardVoiceRecording()
     setGroupTitle('')
     setSelectedGroupMemberIds([])
     setGroupDialogMode('create')
   }
   const openAddGroupMembers = () => {
+    discardVoiceRecording()
     setSelectedGroupMemberIds([])
     setGroupDialogMode('add')
   }
@@ -1759,6 +1872,7 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
     } finally { setSavingGroup(false) }
   }
   const selectFriend = (friend: FriendProfile) => {
+    discardVoiceRecording()
     setSelectedFriend(friend)
     setSelectedGroup(null)
     setMessages([])
@@ -1768,6 +1882,7 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
     if (attachmentInputRef.current) attachmentInputRef.current.value = ''
   }
   const selectGroup = (group: ChatGroup) => {
+    discardVoiceRecording()
     setSelectedFriend(null)
     setSelectedGroup(group)
     setMessages([])
@@ -1779,6 +1894,7 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
 
   const sendMessage = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (voiceRecording || voiceStarting) { onNotice('Stop the voice recording before sending.'); return }
     if (!supabase || !currentUserId || (!selectedFriend && !selectedGroup)) { onSignIn(); return }
     const form = event.currentTarget
     if (editingMessageId) {
@@ -1801,21 +1917,28 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
       } finally { setSending(false) }
       return
     }
-    const sourceFile = (new FormData(form)).get('attachment')
-    if (!draft.trim() && (!(sourceFile instanceof File) || sourceFile.size === 0)) return
+    const inputFile = (new FormData(form)).get('attachment')
+    const sourceFile = voiceNote?.file ?? (inputFile instanceof File && inputFile.size > 0 ? inputFile : null)
+    if (!draft.trim() && !sourceFile) return
     setSending(true)
     let mediaPath: string | null = null
     try {
-      if (sourceFile instanceof File && sourceFile.size > 0) {
+      if (sourceFile) {
         if (sourceFile.size > 50 * 1024 * 1024) throw new Error('Choose an attachment smaller than 50 MB.')
-        const file = await toBrowserCompatibleImage(sourceFile)
-        if (file.size > 50 * 1024 * 1024) throw new Error('Choose a photo or video that is smaller than 50 MB after conversion.')
-        if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/quicktime'].includes(file.type)) throw new Error('Choose a supported photo or video.')
-        const extension = file.type.split('/')[1] || 'bin'
+        const isAudio = sourceFile.type.toLowerCase().startsWith('audio/')
+        const file = isAudio ? sourceFile : await toBrowserCompatibleImage(sourceFile)
+        if (file.size > 50 * 1024 * 1024) throw new Error('Choose a photo, video or voice recording smaller than 50 MB.')
+        const contentType = file.type.toLowerCase()
+        const supportedAudioTypes = ['audio/webm', 'audio/mp4', 'audio/ogg']
+        const supportedPhotoVideoTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/quicktime']
+        if (isAudio ? !supportedAudioTypes.includes(contentType) : !supportedPhotoVideoTypes.includes(contentType)) {
+          throw new Error('Choose a supported photo, video or voice recording.')
+        }
+        const extension = contentType === 'audio/mp4' ? 'm4a' : contentType.split('/')[1] || 'bin'
         mediaPath = selectedGroup
           ? `${currentUserId}/group-messages/${selectedGroup.id}/${crypto.randomUUID()}.${extension}`
           : `${currentUserId}/messages/${crypto.randomUUID()}.${extension}`
-        const { error: uploadError } = await supabase.storage.from('moments').upload(mediaPath, file, { contentType: file.type })
+        const { error: uploadError } = await supabase.storage.from('moments').upload(mediaPath, file, { contentType })
         if (uploadError) throw uploadError
       }
       const { error } = selectedGroup
@@ -1831,6 +1954,7 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
       }
       setDraft('')
       setAttachmentSelected(false)
+      setVoiceNote(null)
       form.reset()
       await loadMessages()
     } catch (error) {
@@ -1862,6 +1986,7 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
   }
 
   const editMessage = (message: ChatMessage) => {
+    discardVoiceRecording()
     setEditingMessageId(message.id)
     setDraft(message.body)
     setAttachmentSelected(false)
@@ -1893,11 +2018,22 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
               const senderAvatarUrl = isMine ? avatarUrl : selectedGroup ? groupMemberAvatarUrls[message.sender_id] : selectedFriend?.avatarUrl
               return <div className={`chat-message-row ${isMine ? 'mine' : ''}`} key={message.id}>
                 <ProfileAvatar url={senderAvatarUrl} fallback={senderName.slice(0, 1).toUpperCase()} className="chat-message-avatar" />
-                <div className={`chat-bubble ${isMine ? 'mine' : ''}`}>{selectedGroup && !isMine && <b className="chat-sender">{senderName}</b>}{message.mediaUrl && (message.mediaUrl.startsWith('video:') ? <video src={message.mediaUrl.slice(6)} controls playsInline /> : <img src={message.mediaUrl} alt="Shared in chat" />)}{message.body && <p>{message.body}</p>}<small>{new Date(message.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}{message.updated_at !== message.created_at && ' · edited'}</small>{isMine && <div className="chat-message-actions">{message.body.trim() && <button className="icon-btn tiny" onClick={() => editMessage(message)} aria-label="Edit message" title="Edit message" disabled={Boolean(deletingMessageId)}><Pencil size={13} /></button>}<button className="icon-btn tiny" onClick={() => void deleteMessage(message)} aria-label="Delete message" title="Delete message" disabled={deletingMessageId === message.id}><Trash2 size={13} /></button></div>}</div>
+                <div className={`chat-bubble ${isMine ? 'mine' : ''}`}>{selectedGroup && !isMine && <b className="chat-sender">{senderName}</b>}{message.mediaUrl && (message.mediaUrl.startsWith('video:') ? <video src={message.mediaUrl.slice(6)} controls playsInline /> : message.mediaUrl.startsWith('audio:') ? <audio className="chat-audio" src={message.mediaUrl.slice(6)} controls preload="metadata" aria-label="Voice message" /> : <img src={message.mediaUrl} alt="Shared in chat" />)}{message.body && <p>{message.body}</p>}<small>{new Date(message.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}{message.updated_at !== message.created_at && ' · edited'}</small>{isMine && <div className="chat-message-actions">{message.body.trim() && <button className="icon-btn tiny" onClick={() => editMessage(message)} aria-label="Edit message" title="Edit message" disabled={Boolean(deletingMessageId)}><Pencil size={13} /></button>}<button className="icon-btn tiny" onClick={() => void deleteMessage(message)} aria-label="Delete message" title="Delete message" disabled={deletingMessageId === message.id}><Trash2 size={13} /></button></div>}</div>
               </div>
             })}<div ref={bottomRef} />
           </div>
-          <form className="chat-compose" onSubmit={(event) => void sendMessage(event)}>{editingMessageId ? <button type="button" className="icon-btn tiny" onClick={() => { setEditingMessageId(null); setDraft(''); setAttachmentSelected(false); if (attachmentInputRef.current) attachmentInputRef.current.value = '' }} aria-label="Cancel editing"><X size={15} /></button> : <label className="chat-attach" aria-label="Attach a photo or video"><Plus size={18} /><input ref={attachmentInputRef} type="file" name="attachment" accept=".heic,.heif,image/heic,image/heif,image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime" onChange={(event) => setAttachmentSelected(Boolean(event.target.files?.length))} /></label>}<input value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={4000} placeholder={editingMessageId ? 'Edit your message…' : `Write to ${selectedGroup?.title || selectedFriend?.name}…`} aria-label={editingMessageId ? 'Edit message' : 'Message'} /><button className="primary-btn" disabled={sending || (!draft.trim() && !attachmentSelected)} aria-label={editingMessageId ? 'Save message' : 'Send message'}>{editingMessageId ? <Check size={16} /> : <Send size={16} />}</button></form>
+          {(voiceRecording || voiceStarting) && <div className="chat-voice-recording" role="status"><span />{voiceStarting ? 'Waiting for microphone access…' : 'Recording voice message…'}</div>}
+          {voiceNote && <div className="chat-voice-preview"><audio src={voiceNote.previewUrl} controls preload="metadata" aria-label="Preview voice message" /><button type="button" className="icon-btn tiny" onClick={() => { setVoiceNote(null); setAttachmentSelected(false) }} aria-label="Remove voice recording" title="Remove voice recording"><X size={15} /></button></div>}
+          <form className="chat-compose" onSubmit={(event) => void sendMessage(event)}>
+            {editingMessageId
+              ? <button type="button" className="icon-btn tiny" onClick={() => { setEditingMessageId(null); setDraft(''); setAttachmentSelected(false); if (attachmentInputRef.current) attachmentInputRef.current.value = '' }} aria-label="Cancel editing"><X size={15} /></button>
+              : <>
+                <label className="chat-attach" aria-label="Attach a photo or video"><Plus size={18} /><input ref={attachmentInputRef} type="file" name="attachment" disabled={voiceRecording || voiceStarting} accept=".heic,.heif,image/heic,image/heif,image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime" onChange={(event) => { const hasFile = Boolean(event.currentTarget.files?.length); setAttachmentSelected(hasFile); if (hasFile) setVoiceNote(null) }} /></label>
+                <button type="button" className={`chat-voice-button${voiceRecording ? ' recording' : ''}`} onClick={() => void toggleVoiceRecording()} disabled={sending || voiceStarting} aria-label={voiceRecording ? 'Stop voice recording' : 'Record voice message'} title={voiceRecording ? 'Stop recording' : 'Record a voice message'}>{voiceRecording ? <Square size={15} fill="currentColor" /> : <Mic size={17} />}</button>
+              </>}
+            <input value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={4000} placeholder={editingMessageId ? 'Edit your message…' : `Write to ${selectedGroup?.title || selectedFriend?.name}…`} aria-label={editingMessageId ? 'Edit message' : 'Message'} />
+            <button className="primary-btn" disabled={sending || voiceRecording || voiceStarting || (!draft.trim() && !attachmentSelected)} aria-label={editingMessageId ? 'Save message' : 'Send message'}>{editingMessageId ? <Check size={16} /> : <Send size={16} />}</button>
+          </form>
         </> : <div className="chat-placeholder"><MessageCircle size={19} /><span>Choose a conversation or create a group chat.</span></div>}
       </div>
     </section>
