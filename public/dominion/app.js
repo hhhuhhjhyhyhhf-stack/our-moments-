@@ -5,7 +5,7 @@ const gameView = $("#game-view")
 const setupError = $("#setup-error")
 const lobbyError = $("#lobby-error")
 const toast = $("#toast")
-const palette = ["#3B82F6", "#93C5FD", "#1857D6", "#E6A15D", "#C94C12", "#F28B36", "#7C3917", "#D97934", "#B85B21", "#F0C18F"]
+const palette = ["#B08D57", "#8CA98C", "#3E5A3F", "#D9C7A3", "#B08D57", "#8CA98C", "#3E5A3F", "#D9C7A3", "#B08D57", "#8CA98C"]
 let config = { categories: [], playerCounts: [], onlineEnabled: false }
 let socket = null
 let activeMode = "solo"
@@ -188,7 +188,7 @@ function renderGame(state) {
     : state.phase === "duel"
       ? (canControl(state, state.duel.turnPlayerId) ? "YOUR ANSWER" : "DUEL LIVE")
       : (canChoose ? "YOUR TURN" : "RIVAL'S TURN")
-  $("#turn-badge").style.setProperty("--owner-color", colors.get(state.activePlayerId) || "#3B82F6")
+  $("#turn-badge").style.setProperty("--owner-color", colors.get(state.activePlayerId) || "#B08D57")
 
   const grid = $("#floor-grid")
   grid.style.setProperty("--columns", state.width)
@@ -196,7 +196,7 @@ function renderGame(state) {
     if (!ownerId) return `<div class="territory empty-territory" aria-hidden="true"></div>`
     const owner = playersById.get(ownerId)
     if (!owner) return `<div class="territory empty-territory" aria-hidden="true"></div>`
-    const color = colors.get(ownerId) || "#3B82F6"
+    const color = colors.get(ownerId) || "#B08D57"
     const isEligible = eligible.has(ownerId)
     return `<button type="button" class="territory ${isEligible ? "eligible" : ""} ${owner.status !== "active" ? "eliminated" : ""}"
       style="--owner-color:${color}" data-owner-id="${escapeHtml(ownerId)}"
@@ -222,7 +222,7 @@ function renderGame(state) {
         : "The question bank needs more questions to continue this match."
 
   $("#player-list").innerHTML = state.players.map((player) => {
-    const color = colors.get(player.id) || "#3B82F6"
+    const color = colors.get(player.id) || "#B08D57"
     return `<span class="player-chip ${player.id === state.activePlayerId ? "active" : ""}" style="--owner-color:${color}">
       <i></i>${escapeHtml(player.name)} · ${player.territories}
     </span>`

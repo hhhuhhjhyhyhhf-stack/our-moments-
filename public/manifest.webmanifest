@@ -4,8 +4,8 @@
   "description": "A little corner of the internet, just for your people.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#E0F2FF",
-  "theme_color": "#0A1A3C",
+  "background_color": "#D9C7A3",
+  "theme_color": "#0B0F0D",
   "icons": [
     { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
   ]
