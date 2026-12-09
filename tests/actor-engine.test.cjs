@@ -5,6 +5,7 @@ const { advanceRound, beginVoting, castVote, createMatch, getPrivateState, MAX_R
 test("actor prompt bank contains more than one thousand unique tasks", () => {
   assert.equal(PROMPTS.length > 1000, true)
   assert.equal(new Set(PROMPTS).size, PROMPTS.length)
+  assert.equal(PROMPTS.every((prompt) => /^(دون نقاش، |بعد التفكير، |بسرعة، |بثقة، |دون كلام، |مرة واحدة، |بهدوء، |من وجهة نظرك، |من دون حديث، |الآن، |أخيرًا، )?أشروا إلى الشخص الذي /.test(prompt)), true)
 })
 
 function players(count = 3) {
