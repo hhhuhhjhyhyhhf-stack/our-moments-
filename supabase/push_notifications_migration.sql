@@ -16,6 +16,7 @@ create index if not exists push_subscriptions_user_idx on public.push_subscripti
 alter table public.push_subscriptions enable row level security;
 revoke all on public.push_subscriptions from public, anon, authenticated;
 grant select, insert, update, delete on public.push_subscriptions to authenticated;
+grant select, update, delete on public.push_subscriptions to service_role;
 
 drop policy if exists "Members manage their own push subscriptions" on public.push_subscriptions;
 create policy "Members manage their own push subscriptions"
@@ -40,6 +41,7 @@ create index if not exists push_events_recipient_idx on public.push_events(recip
 alter table public.push_events enable row level security;
 revoke all on public.push_events from public, anon, authenticated;
 grant select on public.push_events to authenticated;
+grant select, update, delete on public.push_events to service_role;
 
 drop policy if exists "Members can read their own push events" on public.push_events;
 create policy "Members can read their own push events"
