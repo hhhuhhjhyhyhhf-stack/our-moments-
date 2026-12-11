@@ -4,7 +4,7 @@ const { WebSocketServer } = require("ws")
 const rooms = new Map()
 const USER_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
-const CHALLENGE_CATEGORIES = [
+const ALL_CHALLENGE_CATEGORIES = [
   "أعلام الدول",
   "الحيوانات",
   "الفواكه والخضروات",
@@ -112,11 +112,8 @@ const PHOTO_BY_ANSWER = {
   "كلب": "https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&fit=crop&w=800&q=82",
   "قطة": "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=800&q=82",
   "ثعلب": "https://images.unsplash.com/photo-1474511320723-9a56873867b5?auto=format&fit=crop&w=800&q=82",
-  "ذئب": "https://images.unsplash.com/photo-1546182990-dffeafbe841d?auto=format&fit=crop&w=800&q=82",
   "أرنب": "https://images.unsplash.com/photo-1585110396000-c9ffd4e4b308?auto=format&fit=crop&w=800&q=82",
   "غزال": "https://images.unsplash.com/photo-1484406566174-9da000fda645?auto=format&fit=crop&w=800&q=82",
-  "تمساح": "https://images.unsplash.com/photo-1562236516-c7f9dfd19e8d?auto=format&fit=crop&w=800&q=82",
-  "كنغر": "https://images.unsplash.com/photo-1503256206608-7b6ce2eeef0c?auto=format&fit=crop&w=800&q=82",
   "سلحفاة": "https://images.unsplash.com/photo-1498936178812-4b2e558d2937?auto=format&fit=crop&w=800&q=82",
   "تفاح": REAL_PHOTOS["🍎"],
   "موز": REAL_PHOTOS["🍌"],
@@ -124,8 +121,6 @@ const PHOTO_BY_ANSWER = {
   "بطيخ": REAL_PHOTOS["🍉"],
   "فراولة": REAL_PHOTOS["🍓"],
   "جزر": REAL_PHOTOS["🥕"],
-  "طماطم": REAL_PHOTOS["🍅"],
-  "باذنجان": REAL_PHOTOS["🍆"],
   "أناناس": "https://images.unsplash.com/photo-1550258987-190a2d41a8ba?auto=format&fit=crop&w=800&q=82",
   "مانجو": "https://images.unsplash.com/photo-1553279768-865429fa0078?auto=format&fit=crop&w=800&q=82",
   "عنب": "https://images.unsplash.com/photo-1537640538966-79f369143f8f?auto=format&fit=crop&w=800&q=82",
@@ -135,43 +130,41 @@ const PHOTO_BY_ANSWER = {
   "قطار": REAL_PHOTOS["🚆"],
   "طائرة": REAL_PHOTOS["✈️"],
   "دراجة": REAL_PHOTOS["🚲"],
-  "سفينة": REAL_PHOTOS["🚢"],
   "دراجة نارية": REAL_PHOTOS["🏍️"],
   "مروحية": REAL_PHOTOS["🚁"],
   "كرة القدم": REAL_PHOTOS["⚽"],
+  "كرة قدم": REAL_PHOTOS["⚽"],
   "كرة السلة": REAL_PHOTOS["🏀"],
   "التنس": REAL_PHOTOS["🎾"],
   "السباحة": REAL_PHOTOS["🏊"],
   "الملاكمة": REAL_PHOTOS["🥊"],
+  "التزلج": REAL_PHOTOS["⛷️"],
   "الجودو": REAL_PHOTOS["🥋"],
+  "برج إيفل": REAL_PHOTOS["🗼"],
+  "برج خليفة": REAL_PHOTOS["🏙️"],
+  "الكعبة": REAL_PHOTOS["🕋"],
   "بيتزا": REAL_PHOTOS["🍕"],
   "برغر": REAL_PHOTOS["🍔"],
   "كسكس": "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=800&q=82",
   "شاورما": REAL_PHOTOS["🌯"],
   "مطرقة": REAL_PHOTOS["🔨"],
   "مفك براغي": REAL_PHOTOS["🪛"],
-  "مقص": REAL_PHOTOS["✂️"],
   "مفتاح إنجليزي": REAL_PHOTOS["🔧"],
-  "نسر": REAL_PHOTOS["🦅"],
-  "بطة": REAL_PHOTOS["🦆"],
   "بجع": REAL_PHOTOS["🦢"],
   "قرش": REAL_PHOTOS["🦈"],
   "حوت": REAL_PHOTOS["🐋"],
   "أخطبوط": REAL_PHOTOS["🐙"],
   "دلفين": REAL_PHOTOS["🐬"],
-  "قميص": REAL_PHOTOS["👕"],
   "حذاء": REAL_PHOTOS["👟"],
   "قبعة": REAL_PHOTOS["🧢"],
   "نظارة شمسية": REAL_PHOTOS["🕶️"],
   "شطرنج": REAL_PHOTOS["♟️"],
-  "طائرة ورقية": REAL_PHOTOS["🪁"],
   "ليغو": REAL_PHOTOS["🧱"],
   "سبايدرمان": "https://images.unsplash.com/photo-1635805737707-575885ab0820?auto=format&fit=crop&w=800&q=82",
   "باتمان": "https://images.unsplash.com/photo-1534809027769-b00d750a6bac?auto=format&fit=crop&w=800&q=82",
   "طبيب": REAL_PHOTOS["🩺"],
   "مهندس": REAL_PHOTOS["📐"],
   "رائد فضاء": REAL_PHOTOS["🧑‍🚀"],
-  "رجل إطفاء": REAL_PHOTOS["🧑‍🚒"],
 }
 
 function realPhoto(emoji) {
@@ -212,6 +205,10 @@ const COUNTRY_FLAGS = {
 function countryFlag(answer) {
   const code = COUNTRY_FLAGS[answer]
   return code ? `https://flagcdn.com/w320/${code}.png` : null
+}
+
+function resolveChallengeImage(item) {
+  return countryFlag(item.answer) || PHOTO_BY_ANSWER[item.answer] || null
 }
 
 function emojiImage(emoji) {
@@ -362,6 +359,10 @@ for (const [category, answers] of Object.entries(EXTRA_DECK)) {
   }
 }
 
+const CHALLENGE_CATEGORIES = ALL_CHALLENGE_CATEGORIES.filter((category) =>
+  ITEM_DECK[category]?.some((item) => resolveChallengeImage(item)),
+)
+
 function send(socket, payload) {
   if (socket.readyState === 1) socket.send(JSON.stringify(payload))
 }
@@ -466,9 +467,7 @@ function lobbyState(room, viewerId) {
 
 async function nextItem(room) {
   const pool = room.selectedCategories.flatMap((category) => ITEM_DECK[category].map((item) => {
-    const image = countryFlag(item.answer)
-      || PHOTO_BY_ANSWER[item.answer]
-      || (typeof item.image === "string" && item.image.startsWith("http") ? item.image : null)
+    const image = resolveChallengeImage(item)
     return image ? { ...item, image, category } : null
   }).filter(Boolean))
   if (pool.length === 0) {
@@ -751,4 +750,4 @@ function attachDominionServer() {
   return webSocketServer
 }
 
-module.exports = { attachDominionServer, authenticateMember, assertRoomFriends, CHALLENGE_CATEGORIES, ITEM_DECK, PHOTO_BY_ANSWER, COUNTRY_FLAGS }
+module.exports = { attachDominionServer, authenticateMember, assertRoomFriends, CHALLENGE_CATEGORIES, ITEM_DECK, PHOTO_BY_ANSWER, COUNTRY_FLAGS, resolveChallengeImage }

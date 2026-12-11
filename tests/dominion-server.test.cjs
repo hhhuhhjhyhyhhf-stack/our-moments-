@@ -2,7 +2,7 @@ const assert = require("node:assert/strict")
 const http = require("node:http")
 const { after, before, test } = require("node:test")
 const WebSocket = require("ws")
-const { attachDominionServer, ITEM_DECK, PHOTO_BY_ANSWER, COUNTRY_FLAGS } = require("../server/dominion-server.cjs")
+const { attachDominionServer, CHALLENGE_CATEGORIES, ITEM_DECK, PHOTO_BY_ANSWER, COUNTRY_FLAGS, resolveChallengeImage } = require("../server/dominion-server.cjs")
 
 let server
 let supabaseServer
@@ -138,8 +138,14 @@ after(async () => {
 test("photo cards have answers and resolved real images", () => {
   for (const [category, cards] of Object.entries(ITEM_DECK)) {
     assert.ok(cards.length > 0, `${category} should have cards`)
+    const seenImages = new Set()
     for (const card of cards) {
       assert.ok(card.answer.trim().length > 0, `${category} card needs an answer`)
+      const image = resolveChallengeImage(card)
+      if (image) {
+        assert.ok(!seenImages.has(image), `${category} reuses an image for ${card.answer}`)
+        seenImages.add(image)
+      }
       if (COUNTRY_FLAGS[card.answer]) {
         assert.ok(typeof COUNTRY_FLAGS[card.answer] === "string", `${card.answer} should have a flag code`)
       } else if (PHOTO_BY_ANSWER[card.answer]) {
@@ -149,6 +155,17 @@ test("photo cards have answers and resolved real images", () => {
       }
     }
   }
+  for (const category of CHALLENGE_CATEGORIES) {
+    assert.ok(ITEM_DECK[category].some((card) => resolveChallengeImage(card)), `${category} should have a verified image`)
+  }
+})
+
+test("photo selection never falls back to an unverified deck image", () => {
+  const wolf = ITEM_DECK["الحيوانات"].find((card) => card.answer === "ذئب")
+  assert.equal(resolveChallengeImage(wolf), null)
+  assert.equal(resolveChallengeImage({ answer: "غير معروف", image: "https://images.unsplash.com/photo-example" }), null)
+  assert.ok(!CHALLENGE_CATEGORIES.includes("شخصيات كرتونية"))
+  assert.ok(CHALLENGE_CATEGORIES.includes("أشهر المباني"))
 })
 
 test("private rooms require the invite code and start a server-owned match", async () => {
