@@ -162,10 +162,30 @@ test("photo cards have answers and resolved real images", () => {
 
 test("photo selection never falls back to an unverified deck image", () => {
   const wolf = ITEM_DECK["الحيوانات"].find((card) => card.answer === "ذئب")
-  assert.equal(resolveChallengeImage(wolf), null)
+  assert.match(resolveChallengeImage(wolf), /^https:\/\/images\.unsplash\.com\/photo-1588167056547-c183313da47c/)
   assert.equal(resolveChallengeImage({ answer: "غير معروف", image: "https://images.unsplash.com/photo-example" }), null)
   assert.ok(!CHALLENGE_CATEGORIES.includes("شخصيات كرتونية"))
   assert.ok(CHALLENGE_CATEGORIES.includes("أشهر المباني"))
+})
+
+test("expanded photo bank adds verified animals, produce, and country flags", () => {
+  const additions = {
+    "الحيوانات": ["ذئب", "حمار وحشي", "غوريلا", "كنغر", "تمساح"],
+    "الفواكه والخضروات": ["طماطم", "باذنجان", "رمان", "خوخ"],
+    "الطيور": ["نسر", "بطة"],
+  }
+  for (const [category, answers] of Object.entries(additions)) {
+    for (const answer of answers) {
+      const card = ITEM_DECK[category].find((item) => item.answer === answer)
+      assert.ok(card, `${answer} should be available in ${category}`)
+      assert.ok(resolveChallengeImage(card), `${answer} should have a verified photo`)
+    }
+  }
+  for (const answer of ["الأرجنتين", "أستراليا", "الصين", "جنوب أفريقيا", "نيوزيلندا", "تشيلي"]) {
+    const card = ITEM_DECK["أعلام الدول"].find((item) => item.answer === answer)
+    assert.ok(card, `${answer} should be available in flags`)
+    assert.match(resolveChallengeImage(card), /^https:\/\/flagcdn\.com\/w320\/[a-z]{2}\.png$/)
+  }
 })
 
 test("private rooms require the invite code and start a server-owned match", async () => {
