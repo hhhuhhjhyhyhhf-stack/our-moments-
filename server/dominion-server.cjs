@@ -211,7 +211,7 @@ const COUNTRY_FLAGS = {
 
 function countryFlag(answer) {
   const code = COUNTRY_FLAGS[answer]
-  return code ? `https://flagcdn.com/w800/${code}.png` : null
+  return code ? `https://flagcdn.com/w320/${code}.png` : null
 }
 
 function emojiImage(emoji) {

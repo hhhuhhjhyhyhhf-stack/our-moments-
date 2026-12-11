@@ -249,6 +249,7 @@ test("private rooms require the invite code and start a server-owned match", asy
   send(host, { type: "start" })
   const state = await waitFor(host, (message) => message.type === "state")
   assert.equal(state.phase, "playing")
+  assert.match(state.item.image, /^https:\/\/flagcdn\.com\/w320\/[a-z]{2}\.png$/)
   assert.equal(state.timers.A, 45)
   assert.equal(state.timers.B, 45)
   assert.ok(state.item.answer)
