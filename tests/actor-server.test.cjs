@@ -154,7 +154,7 @@ test("private rooms require a signed-in friend and complete secret-vote rounds",
   await open(stranger)
   send(stranger, { type: "join", code: created.code, name: "Stranger", accessToken: STRANGER_TOKEN })
   const rejectedFriend = await waitFor(stranger, (message) => message.type === "error")
-  assert.match(rejectedFriend.message, /accepted friends/)
+  assert.match(rejectedFriend.message, /مقبولين|accepted friends/)
 
   const guest = makeClient()
   const third = makeClient()

@@ -3,107 +3,115 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#0B0F0D">
-    <meta name="description" content="ساحة أسئلة واستراتيجية عربية للاعبين الحقيقيين.">
-    <title>دومينيون — ساحة الأسئلة العربية</title>
+    <meta name="theme-color" content="#2A0E00">
+    <title>تحدي الصور — لعبة الفرق</title>
     <link rel="stylesheet" href="/dominion/style.css">
   </head>
   <body>
-    <div class="ambient ambient-one"></div>
-    <div class="ambient ambient-two"></div>
-    <main class="app-shell">
-      <header class="topbar">
-        <a class="brand" href="/dominion/" aria-label="العودة إلى دومينيون">
-          <span class="brand-mark">D</span>
-          <span><b>دومينيون</b><small>ساحة الأسئلة العربية</small></span>
+    <main class="challenge-shell">
+      <header class="challenge-topbar">
+        <a class="challenge-brand" href="/dominion/" aria-label="تحدي الصور">
+          <span>ص</span>
+          <b>تحدي الصور</b>
         </a>
-        <div class="connection"><i id="connection-dot"></i><span id="connection-label">جار الاتصال بالساحة…</span></div>
+        <div class="connection"><i id="connection-dot"></i><span id="connection-label">جار الاتصال…</span></div>
       </header>
 
       <section id="setup-view" class="view setup-view">
-        <div class="intro">
-          <span class="eyebrow"><span class="eyebrow-dot"></span> فكر سريعًا — وسع ممالكك</span>
-          <h1>كل إجابة<br>تمنحك <em>أرضًا.</em></h1>
-          <p>نافِس أصدقائك في تحديات أسئلة مباشرة، وادخل أراضيهم، وابنِ إمبراطوريتك حتى تكون آخر لاعب متبقّيًا.</p>
-          <div class="feature-pills"><span>١ · اختر خصمًا</span><span>٢ · أجب في الوقت</span><span>٣ · انتزع أراضيه</span></div>
-          <div class="arena-art" aria-hidden="true">
-            <div class="orbit orbit-a"></div><div class="orbit orbit-b"></div>
-            <div class="floating-tile tile-a">جغ</div><div class="floating-tile tile-b">عل</div>
-            <div class="floating-tile tile-c">فن</div><div class="arena-core"><span>✦</span></div>
-          </div>
+        <div class="setup-intro">
+          <p class="eyebrow">لعبة صور عربية للفرق</p>
+          <h1>شاهد الصورة،<br><em>وسمِّ الإجابة.</em></h1>
+          <p>أنشئ غرفة، قسّم فريقين، واختر التصنيفات التي سيظهر منها الصور عشوائيًا.</p>
+          <div class="setup-pills"><span>٤٥ ثانية للفريق</span><span>عقوبة التخطي ٣ ثوانٍ</span><span>الفوز بثلاث جولات</span></div>
         </div>
 
         <div class="setup-card">
-          <div class="setup-card-heading">
-            <div><p class="eyebrow">مبارتك القادمة</p><h2>اختر ساحة اللعب.</h2></div>
-            <span class="live-pill"><i></i> مباشر</span>
-          </div>
-          <div class="mode-tabs" role="tablist" aria-label="طريقة اللعب">
-            <button type="button" class="mode-tab active" data-mode="local" role="tab" aria-selected="true">لعب على الهاتف</button>
-            <button type="button" class="mode-tab" data-mode="online" role="tab" aria-selected="false">غرفة خاصة</button>
-          </div>
+          <div class="setup-heading"><div><p class="eyebrow">إنشاء مباراتك</p><h2>إعداد الغرفة</h2></div><span class="live-pill"><i></i>خاص</span></div>
           <form id="create-form" class="setup-form">
-            <label class="field-label">اسمك الظاهر<input id="display-name" maxlength="40" autocomplete="nickname" placeholder="كيف يعرفك الخصوم؟" required></label>
-            <div id="local-names-field" class="field-label">أسماء اللاعبين الآخرين <textarea id="local-player-names" rows="2" placeholder="اسم في كل سطر"></textarea><small>أدخل اسم لاعب واحد على الأقل.</small></div>
-            <div class="field-pair">
-              <label class="field-label">مجال أسئلتك<select id="category-select" required></select></label>
-              <label class="field-label">حجم الساحة<select id="floor-size"></select></label>
+            <label class="field-label">اسم المضيف والحكم<input id="host-name" maxlength="40" autocomplete="nickname" placeholder="اسمك" required></label>
+            <div class="team-name-grid">
+              <label class="field-label">اسم الفريق الأول<input id="team-a-name" maxlength="30" value="الفريق الأول"></label>
+              <label class="field-label">اسم الفريق الثاني<input id="team-b-name" maxlength="30" value="الفريق الثاني"></label>
             </div>
-            <div class="form-footer"><span>جميع الخصوم في هذه اللعبة بشر حقيقيون.</span><button class="primary-button" type="submit">ابدأ المباراة <span>↗</span></button></div>
+            <fieldset class="category-picker">
+              <legend>التصنيفات المختارة</legend>
+              <div id="category-options"></div>
+            </fieldset>
+            <button class="primary-button" type="submit">إنشاء غرفة خاصة <span>↗</span></button>
           </form>
-          <div id="join-panel" class="join-panel hidden">
-            <div class="join-divider"><span>أو انضم إلى صديق</span></div>
+
+          <div id="join-panel" class="join-panel">
+            <div class="join-divider"><span>الانضمام إلى غرفة</span></div>
             <form id="join-form" class="join-form">
-              <label class="field-label">رمز الغرفة<input id="room-code-input" maxlength="16" autocomplete="off" placeholder="رمز الدعوة المؤلف من 16 رمزًا"></label>
-              <button type="submit" class="secondary-button">انضم للغرفة</button>
+              <label class="field-label">اسمك<input id="join-name" maxlength="40" autocomplete="nickname" placeholder="اسمك" required></label>
+              <label class="field-label">رمز الغرفة<input id="room-code-input" maxlength="16" autocomplete="off" placeholder="رمز الدعوة"></label>
+              <button class="secondary-button" type="submit">انضمام</button>
             </form>
           </div>
           <p id="setup-error" class="inline-error" role="alert"></p>
-          <p class="privacy-note"><span>◈</span> الغرف خاصة برمز دعوة ولا يوجد تنسيق علني للاعبين.</p>
         </div>
       </section>
 
       <section id="lobby-view" class="view lobby-view hidden">
         <div class="lobby-heading">
-          <div><p class="eyebrow">غرفة خاصة · بانتظار أصدقائك</p><h1>اجمع <em>خصومك.</em></h1></div>
+          <div><p class="eyebrow">غرفة خاصة</p><h1>قسّم الفريقين.</h1></div>
           <button id="leave-lobby" class="ghost-button" type="button">مغادرة الغرفة</button>
         </div>
         <div class="room-code-card">
-          <div><span class="eyebrow">شارك رمز الدعوة هذا</span><strong id="room-code"></strong><small>يمكن للأصدقاء الانضمام من بطاقة لعبة دومينيون.</small></div>
+          <div><p class="eyebrow">رمز الدعوة</p><strong id="room-code"></strong></div>
           <button id="copy-invite" class="secondary-button" type="button">نسخ رابط الدعوة</button>
         </div>
         <div class="lobby-grid">
-          <div class="panel-card">
-            <div class="panel-heading"><h2>اللاعبون في الغرفة</h2><span id="lobby-count"></span></div>
-            <div id="lobby-players" class="lobby-players"></div>
+          <div class="teams-lobby">
+            <section class="team-column team-a">
+              <div class="team-heading"><input id="team-a-lobby-name" maxlength="30" aria-label="اسم الفريق الأول"></div>
+              <div id="team-a-members" class="team-members"></div>
+              <button class="team-choice" data-team="A" type="button">انضم إلى الفريق الأول</button>
+            </section>
+            <section class="team-column team-b">
+              <div class="team-heading"><input id="team-b-lobby-name" maxlength="30" aria-label="اسم الفريق الثاني"></div>
+              <div id="team-b-members" class="team-members"></div>
+              <button class="team-choice" data-team="B" type="button">انضم إلى الفريق الثاني</button>
+            </section>
           </div>
-          <aside class="panel-card start-panel">
-            <span class="start-emblem">✦</span><h2>ابدأ التحدي.</h2>
-            <p>لا يشترك الذكاء الاصطناعي كخصم في هذه اللعبة؛ يلزم لاعبون حقيقيون للانضمام.</p>
-            <button id="start-match" class="primary-button" type="button">ابدأ المباراة <span>↗</span></button>
+          <aside class="host-panel">
+            <span class="host-emblem">⚖</span>
+            <h2>مضيف وغابة</h2>
+            <p>المضيف وحده يرى الإجابة ويمكنه الضغط على صح أو تخطي وإيقاف العدّاد.</p>
+            <button id="start-match" class="primary-button" type="button" disabled>ابدأ اللعبة</button>
             <p id="lobby-error" class="inline-error" role="alert"></p>
           </aside>
         </div>
       </section>
 
       <section id="game-view" class="view game-view hidden">
-        <header class="match-heading">
-          <div><p class="eyebrow" id="match-status">الساحة نشطة</p><h1 id="match-title">ادّعِ <em>أرضك.</em></h1></div>
-          <div class="match-actions"><span id="match-room-code" class="room-chip"></span><button id="leave-match" class="ghost-button" type="button">الخروج من المباراة</button></div>
+        <header class="game-header">
+          <div class="team-score team-a-score"><p id="team-a-label">الفريق الأول</p><strong id="team-a-wins">0</strong><span id="team-a-time">45</span></div>
+          <div class="round-info"><p id="round-label">الجولة ١</p><strong id="active-team-label">الفريق الأول يجيب</strong></div>
+          <div class="team-score team-b-score"><p id="team-b-label">الفريق الثاني</p><strong id="team-b-wins">0</strong><span id="team-b-time">45</span></div>
         </header>
-        <div class="game-layout">
-          <section class="floor-panel panel-card">
-            <div class="panel-heading floor-heading"><div><span class="eyebrow">خريطة الأراضي المباشرة</span><h2 id="territory-count"></h2></div><span class="turn-badge" id="turn-badge">دورك</span></div>
-            <div id="floor-grid" class="floor-grid" aria-label="خريطة الأراضي"></div>
-            <div id="floor-hint" class="floor-hint"></div>
-            <div id="player-list" class="player-list"></div>
-          </section>
-          <aside class="duel-panel panel-card">
-            <div class="duel-panel-heading"><span class="duel-icon">✦</span><div><span class="eyebrow" id="duel-kicker">الحركة التالية</span><h2 id="duel-title">اختر خصمًا.</h2></div></div>
-            <div id="duel-content" class="duel-content"></div>
-            <div class="arena-note"><span>◈</span><p>تظهر الأسئلة عند بدء التحدي، والإجابة الصحيحة تُنقل دور السؤال إلى خصمك.</p></div>
-          </aside>
-        </div>
+
+        <section class="image-stage">
+          <div id="image-category" class="image-category"></div>
+          <img id="challenge-image" alt="صورة سؤال">
+        </section>
+
+        <aside id="judge-panel" class="judge-panel hidden">
+          <p>الإجابة الصحيحة</p>
+          <strong id="judge-answer"></strong>
+          <div class="judge-actions">
+            <button id="judge-correct" class="judge-correct" type="button">صح ✓</button>
+            <button id="judge-skip" class="judge-skip" type="button">تخطي −٣ ثوانٍ</button>
+            <button id="judge-pause" class="judge-pause" type="button">إيقاف مؤقت</button>
+          </div>
+        </aside>
+
+        <section id="round-end-panel" class="round-end-panel hidden">
+          <p id="round-end-kicker"></p>
+          <h2 id="round-end-title"></h2>
+          <button id="next-round" class="primary-button hidden" type="button">ابدأ الجولة التالية</button>
+          <button id="rematch" class="primary-button hidden" type="button">العب مرة أخرى</button>
+        </section>
       </section>
       <div id="toast" class="toast" role="status" aria-live="polite"></div>
     </main>

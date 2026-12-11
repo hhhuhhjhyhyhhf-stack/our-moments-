@@ -133,10 +133,10 @@ test("private rooms require the invite code and start a server-owned match", asy
   })
   send(host, {
     type: "create",
-    mode: "online",
     name: "Host",
-    category: "الجغرافيا",
-    playerCount: 8,
+    categories: ["أعلام الدول"],
+    teamAName: "الفريق الأول",
+    teamBName: "الفريق الثاني",
     accessToken: "invalid-access-token-for-tests",
   })
   const invalidSession = await waitFor(host, (message) => message.type === "error")
@@ -144,10 +144,10 @@ test("private rooms require the invite code and start a server-owned match", asy
 
   send(host, {
     type: "create",
-    mode: "online",
     name: "Host",
-    category: "الجغرافيا",
-    playerCount: 8,
+    categories: ["أعلام الدول"],
+    teamAName: "الفريق الأول",
+    teamBName: "الفريق الثاني",
     accessToken: HOST_TOKEN,
   })
   const created = await waitFor(host, (message) => message.type === "lobby")
@@ -168,7 +168,7 @@ test("private rooms require the invite code and start a server-owned match", asy
     accessToken: STRANGER_TOKEN,
   })
   const rejected = await waitFor(stranger, (message) => message.type === "error")
-  assert.match(rejected.message, /not accepting players/)
+  assert.match(rejected.message, /غير متاحة|not accepting players/)
 
   send(stranger, {
     type: "join",
@@ -178,7 +178,7 @@ test("private rooms require the invite code and start a server-owned match", asy
     accessToken: STRANGER_TOKEN,
   })
   const nonFriend = await waitFor(stranger, (message) => message.type === "error")
-  assert.match(nonFriend.message, /accepted friends/)
+  assert.match(nonFriend.message, /مقبولين|accepted friends/)
 
   const guest = makeClient()
   await new Promise((resolve, reject) => {
@@ -196,21 +196,35 @@ test("private rooms require the invite code and start a server-owned match", asy
   assert.equal(joined.members.length, 2)
   assert.ok(joined.members.some((member) => member.id === GUEST_ID))
 
+  send(guest, { type: "team", team: "B" })
+  await waitFor(guest, (message) => message.type === "lobby" && message.members.find((member) => member.id === GUEST_ID)?.team === "B")
+
   send(guest, { type: "start" })
   const deniedStart = await waitFor(guest, (message) => message.type === "error")
-  assert.match(deniedStart.message, /Only the host/)
+  assert.match(deniedStart.message, /المضيف/)
 
   send(host, { type: "start" })
   const state = await waitFor(host, (message) => message.type === "state")
-  assert.equal(state.state.cells.filter(Boolean).length, 2)
-  assert.equal(state.state.players.filter((player) => player.kind === "human").length, 2)
-  assert.equal(state.state.players.some((player) => player.kind === "ai"), false)
-  assert.equal("correctAnswer" in (state.state.duel?.question || {}), false)
+  assert.equal(state.phase, "playing")
+  assert.equal(state.timers.A, 45)
+  assert.equal(state.timers.B, 45)
+  assert.ok(state.item.answer)
+  assert.equal(state.isHost, true)
   const guestState = await waitFor(guest, (message) => message.type === "state")
-  assert.equal(guestState.state.players.length, 2)
+  assert.equal(guestState.teamMembers.A.length, 1)
+  assert.equal(guestState.teamMembers.B.length, 1)
+  assert.equal(guestState.item.answer, null)
+
+  send(host, { type: "correct" })
+  const switched = await waitFor(host, (message) => message.type === "state" && message.activeTeam === "B")
+  assert.equal(switched.activeTeam, "B")
+
+  send(host, { type: "skip" })
+  const skipped = await waitFor(host, (message) => message.type === "state" && message.timers.B === 42)
+  assert.equal(skipped.timers.B, 42)
 })
 
-test("local pass-and-play starts with named players and no AI participants", async () => {
+test("challenge host can set team names and requires both teams", async () => {
   const host = makeClient()
   await new Promise((resolve, reject) => {
     host.socket.once("open", resolve)
@@ -218,20 +232,21 @@ test("local pass-and-play starts with named players and no AI participants", asy
   })
   send(host, {
     type: "create",
-    mode: "local",
     name: "Player One",
-    category: "الجغرافيا",
-    localPlayerNames: ["Player Two"],
-    playerCount: 8,
+    categories: ["أعلام الدول"],
+    teamAName: "النمور",
+    teamBName: "النسور",
+    accessToken: HOST_TOKEN,
   })
-  const match = await waitFor(host, (message) => message.type === "state")
-  assert.equal(match.state.mode, "local")
-  assert.equal(match.state.players.filter((player) => player.kind === "human").length, 2)
-  assert.equal(match.state.players.find((player) => player.name === "Player Two").kind, "human")
-  assert.equal(match.state.players.some((player) => player.kind === "ai"), false)
+  const lobby = await waitFor(host, (message) => message.type === "lobby")
+  assert.equal(lobby.teamNames.A, "النمور")
+  assert.equal(lobby.teamNames.B, "النسور")
+  send(host, { type: "start" })
+  const error = await waitFor(host, (message) => message.type === "error")
+  assert.match(error.message, /لاعبًا|فريق/)
 })
 
-test("rejects duplicated local names and multiple rooms on a single socket", async () => {
+test("rejects creating multiple rooms on a single socket", async () => {
   const host = makeClient()
   await new Promise((resolve, reject) => {
     host.socket.once("open", resolve)
@@ -239,32 +254,21 @@ test("rejects duplicated local names and multiple rooms on a single socket", asy
   })
   send(host, {
     type: "create",
-    mode: "local",
-    name: "Same Name",
-    category: "الجغرافيا",
-    localPlayerNames: ["Same Name"],
-    playerCount: 8,
-  })
-  const duplicate = await waitFor(host, (message) => message.type === "error")
-  assert.match(duplicate.message, /unique display name/)
-
-  send(host, {
-    type: "create",
-    mode: "online",
     name: "Host",
-    category: "الجغرافيا",
-    playerCount: 8,
+    categories: ["أعلام الدول"],
+    teamAName: "الفريق الأول",
+    teamBName: "الفريق الثاني",
     accessToken: HOST_TOKEN,
   })
   await waitFor(host, (message) => message.type === "lobby")
   send(host, {
     type: "create",
-    mode: "online",
     name: "Second Room",
-    category: "العلوم",
-    playerCount: 8,
+    categories: ["الحيوانات"],
+    teamAName: "الفريق الأول",
+    teamBName: "الفريق الثاني",
     accessToken: HOST_TOKEN,
   })
   const duplicateRoom = await waitFor(host, (message) => message.type === "error")
-  assert.match(duplicateRoom.message, /Leave your current room/)
+  assert.match(duplicateRoom.message, /غرفة بالفعل/)
 })

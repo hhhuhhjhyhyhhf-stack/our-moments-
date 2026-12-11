@@ -1,17 +1,88 @@
-const { randomBytes, randomUUID } = require("node:crypto")
+const { randomBytes } = require("node:crypto")
 const { WebSocketServer } = require("ws")
-const {
-  PLAYER_COUNTS,
-  beginDuel,
-  createGame,
-  expireDuel,
-  getPublicState,
-  submitAnswer,
-} = require("./dominion-engine.cjs")
-const { categories, questions } = require("./dominion-questions.cjs")
 
 const rooms = new Map()
 const USER_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+
+const CHALLENGE_CATEGORIES = ["أعلام الدول", "الحيوانات", "الفواكه والخضروات", "وسائل النقل", "الرياضات"]
+
+function svgData(svg) {
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+}
+
+function escapeXml(value) {
+  return String(value).replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;",
+  }[character]))
+}
+
+function emojiImage(emoji, label, colorA = "#A63A00", colorB = "#5A1F00") {
+  return svgData(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">
+    <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${colorA}"/><stop offset="1" stop-color="${colorB}"/></linearGradient></defs>
+    <rect width="800" height="500" rx="36" fill="#FFE2C2"/>
+    <rect x="28" y="28" width="744" height="444" rx="28" fill="url(#g)" opacity=".88"/>
+    <circle cx="400" cy="225" r="150" fill="#FFE2C2" opacity=".96"/>
+    <text x="400" y="285" text-anchor="middle" font-size="190" font-family="Arial,Segoe UI Emoji">${emoji}</text>
+    <text x="400" y="430" text-anchor="middle" fill="#FFE2C2" font-size="38" font-family="Tahoma,Arial" font-weight="700">${escapeXml(label)}</text>
+  </svg>`)
+}
+
+const ITEM_DECK = {
+  "أعلام الدول": [
+    { answer: "الجزائر", image: svgData(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500"><rect width="400" height="500" fill="#2A7F62"/><rect x="400" width="400" height="500" fill="#fff"/><circle cx="390" cy="250" r="110" fill="#d52b1e"/><circle cx="420" cy="250" r="95" fill="#fff"/><path d="M430 250l38-22-38-22 15 22z" fill="#d52b1e"/></svg>`) },
+    { answer: "فرنسا", image: svgData(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500"><rect width="267" height="500" fill="#1B3B75"/><rect x="267" width="266" height="500" fill="#fff"/><rect x="533" width="267" height="500" fill="#C8102E"/></svg>`) },
+    { answer: "اليابان", image: svgData(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500"><rect width="800" height="500" fill="#fff"/><circle cx="400" cy="250" r="135" fill="#BC002D"/></svg>`) },
+    { answer: "ألمانيا", image: svgData(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500"><rect width="800" height="167" fill="#111"/><rect y="167" width="800" height="166" fill="#D00"/><rect y="333" width="800" height="167" fill="#FFCE00"/></svg>`) },
+    { answer: "السعودية", image: svgData(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500"><rect width="800" height="500" fill="#166B3A"/><text x="400" y="300" text-anchor="middle" fill="#fff" font-size="92" font-family="Tahoma,Arial">لا إله إلا الله</text><rect x="150" y="360" width="500" height="15" rx="7" fill="#fff"/></svg>`) },
+    { answer: "المغرب", image: svgData(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500"><rect width="800" height="500" fill="#C1272D"/><polygon points="400,155 430,215 495,220 446,262 462,326 400,290 338,326 354,262 305,220 370,215" fill="none" stroke="#006233" stroke-width="18"/></svg>`) },
+    { answer: "البرازيل", image: svgData(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500"><rect width="800" height="500" fill="#009C3B"/><polygon points="400,55 730,250 400,445 70,250" fill="#FFDF00"/><circle cx="400" cy="250" r="120" fill="#002776"/></svg>`) },
+    { answer: "الولايات المتحدة", image: svgData(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500"><rect width="800" height="500" fill="#fff"/><g fill="#B22234">${Array.from({length:7},(_,i)=>`<rect y="${i*77}" width="800" height="38"/>`).join("")}</g><rect width="320" height="269" fill="#3C3B6E"/><circle cx="80" cy="70" r="20" fill="#fff"/></svg>`) },
+    { answer: "المملكة المتحدة", image: svgData(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500"><rect width="800" height="500" fill="#012169"/><path d="M0 0L800 500M800 0L0 500" stroke="#fff" stroke-width="95"/><path d="M0 0L800 500M800 0L0 500" stroke="#C8102E" stroke-width="42"/><path d="M400 0v500M0 250h800" stroke="#fff" stroke-width="145"/><path d="M400 0v500M0 250h800" stroke="#C8102E" stroke-width="82"/></svg>`) },
+    { answer: "كندا", image: svgData(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500"><rect width="800" height="500" fill="#fff"/><rect width="200" height="500" fill="#D52B1E"/><rect x="600" width="200" height="500" fill="#D52B1E"/><text x="400" y="330" text-anchor="middle" fill="#D52B1E" font-size="230" font-family="Arial">🍁</text></svg>`) },
+    { answer: "تركيا", image: svgData(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500"><rect width="800" height="500" fill="#D00027"/><circle cx="300" cy="250" r="145" fill="#fff"/><circle cx="355" cy="250" r="116" fill="#D00027"/><path d="M420 250l90-30-55 76 0-92 55 76z" fill="#fff"/></svg>`) },
+    { answer: "الإمارات", image: svgData(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500"><rect width="800" height="167" fill="#009E60"/><rect y="167" width="800" height="166" fill="#fff"/><rect y="333" width="800" height="167" fill="#111"/><rect width="220" height="500" fill="#CE1126"/></svg>`) },
+  ],
+  "الحيوانات": [
+    { answer: "أسد", image: emojiImage("🦁", "حيوان") },
+    { answer: "فيل", image: emojiImage("🐘", "حيوان") },
+    { answer: "زرافة", image: emojiImage("🦒", "حيوان") },
+    { answer: "قرد", image: emojiImage("🐵", "حيوان") },
+    { answer: "دب", image: emojiImage("🐻", "حيوان") },
+    { answer: "ببغاء", image: emojiImage("🦜", "حيوان") },
+    { answer: "نمر", image: emojiImage("🐅", "حيوان") },
+    { answer: "باندا", image: emojiImage("🐼", "حيوان") },
+  ],
+  "الفواكه والخضروات": [
+    { answer: "تفاح", image: emojiImage("🍎", "فاكهة", "#A63A00", "#7A1F00") },
+    { answer: "موز", image: emojiImage("🍌", "فاكهة", "#D39A00", "#7A5A00") },
+    { answer: "برتقال", image: emojiImage("🍊", "فاكهة", "#FF6A00", "#A63A00") },
+    { answer: "بطيخ", image: emojiImage("🍉", "فاكهة", "#2A7F62", "#A63A00") },
+    { answer: "فراولة", image: emojiImage("🍓", "فاكهة", "#C1272D", "#7A1F00") },
+    { answer: "جزر", image: emojiImage("🥕", "خضار", "#FF6A00", "#A63A00") },
+    { answer: "طماطم", image: emojiImage("🍅", "خضار", "#C1272D", "#7A1F00") },
+    { answer: "باذنجان", image: emojiImage("🍆", "خضار", "#5A1F00", "#2A0E00") },
+  ],
+  "وسائل النقل": [
+    { answer: "سيارة", image: emojiImage("🚗", "وسيلة نقل") },
+    { answer: "حافلة", image: emojiImage("🚌", "وسيلة نقل") },
+    { answer: "قطار", image: emojiImage("🚆", "وسيلة نقل") },
+    { answer: "طائرة", image: emojiImage("✈️", "وسيلة نقل") },
+    { answer: "دراجة", image: emojiImage("🚲", "وسيلة نقل") },
+    { answer: "سفينة", image: emojiImage("🚢", "وسيلة نقل") },
+    { answer: "دراجة نارية", image: emojiImage("🏍️", "وسيلة نقل") },
+    { answer: "مروحية", image: emojiImage("🚁", "وسيلة نقل") },
+  ],
+  "الرياضات": [
+    { answer: "كرة القدم", image: emojiImage("⚽", "رياضة") },
+    { answer: "كرة السلة", image: emojiImage("🏀", "رياضة") },
+    { answer: "التنس", image: emojiImage("🎾", "رياضة") },
+    { answer: "السباحة", image: emojiImage("🏊", "رياضة") },
+    { answer: "كرة اليد", image: emojiImage("🤾", "رياضة") },
+    { answer: "الملاكمة", image: emojiImage("🥊", "رياضة") },
+    { answer: "التزلج", image: emojiImage("⛷️", "رياضة") },
+    { answer: "الجودو", image: emojiImage("🥋", "رياضة") },
+  ],
+}
 
 function send(socket, payload) {
   if (socket.readyState === 1) socket.send(JSON.stringify(payload))
@@ -23,10 +94,7 @@ function sendError(socket, message) {
 
 function cleanName(value) {
   return typeof value === "string"
-    ? [...value].filter((character) => {
-      const code = character.charCodeAt(0)
-      return code > 31 && code !== 127
-    }).join("").trim().slice(0, 40)
+    ? [...value].filter((character) => character.charCodeAt(0) > 31 && character.charCodeAt(0) !== 127).join("").trim().slice(0, 40)
     : ""
 }
 
@@ -34,28 +102,15 @@ function roomCode() {
   return randomBytes(8).toString("hex").toUpperCase()
 }
 
-function validCategory(value) {
-  return typeof value === "string" && categories.includes(value)
-}
-
 function getSupabaseConfig() {
   const rawUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL
   const anonKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY
-  if (!rawUrl || !anonKey) {
-    throw new Error("Online rooms require the private space's Supabase configuration.")
-  }
+  if (!rawUrl || !anonKey) throw new Error("تتطلب الغرف الخاصة إعداد Supabase.")
   let url
-  try {
-    url = new URL(rawUrl)
-  } catch {
-    throw new Error("The game server Supabase URL is invalid.")
-  }
+  try { url = new URL(rawUrl) } catch { throw new Error("عنوان Supabase غير صالح.") }
   const isLocal = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)
-  if (url.protocol !== "https:" && !(isLocal && url.protocol === "http:")) {
-    throw new Error("The game server Supabase URL must use HTTPS.")
-  }
-  if (url.username || url.password || url.search || url.hash) {
-    throw new Error("The game server Supabase URL is invalid.")
+  if ((url.protocol !== "https:" && !(isLocal && url.protocol === "http:")) || url.username || url.password || url.search || url.hash) {
+    throw new Error("يجب أن يستخدم عنوان Supabase HTTPS.")
   }
   return { url: url.toString().replace(/\/$/, ""), anonKey }
 }
@@ -66,24 +121,13 @@ async function supabaseFetch(pathname, accessToken) {
   const timeout = setTimeout(() => controller.abort(), 5000)
   try {
     const response = await fetch(new URL(pathname, `${url}/`), {
-      headers: {
-        apikey: anonKey,
-        Authorization: `Bearer ${accessToken}`,
-        Accept: "application/json",
-      },
+      headers: { apikey: anonKey, Authorization: `Bearer ${accessToken}`, Accept: "application/json" },
       signal: controller.signal,
     })
-    if (!response.ok) {
-      if (response.status === 401 || response.status === 403) {
-        throw new Error("سجّل الدخول إلى Our Moments مجددًا قبل الانضمام إلى غرفة خاصة.")
-      }
-      throw new Error("تعذّر التحقق من صلاحية دخولك إلى المساحة الخاصة. حاول مجددًا.")
-    }
+    if (!response.ok) throw new Error("سجّل الدخول إلى Our Moments مجددًا قبل الانضمام إلى غرفة خاصة.")
     return response.json()
   } catch (error) {
-    if (error.name === "AbortError") {
-      throw new Error("انتهت مهلة التحقق من المساحة الخاصة. حاول مجددًا.")
-    }
+    if (error.name === "AbortError") throw new Error("انتهت مهلة التحقق من حسابك.")
     throw error
   } finally {
     clearTimeout(timeout)
@@ -91,13 +135,9 @@ async function supabaseFetch(pathname, accessToken) {
 }
 
 async function authenticateMember(accessToken) {
-  if (typeof accessToken !== "string" || accessToken.length < 20 || accessToken.length > 4096) {
-    throw new Error("Sign in to Our Moments before creating or joining an online room.")
-  }
+  if (typeof accessToken !== "string" || accessToken.length < 20) throw new Error("سجّل الدخول قبل إنشاء غرفة.")
   const user = await supabaseFetch("auth/v1/user", accessToken)
-  if (!user || typeof user.id !== "string" || !USER_ID_PATTERN.test(user.id)) {
-    throw new Error("The private-space account could not be verified.")
-  }
+  if (!user || typeof user.id !== "string" || !USER_ID_PATTERN.test(user.id)) throw new Error("تعذّر التحقق من حسابك.")
   return user
 }
 
@@ -107,25 +147,17 @@ async function assertRoomFriends(accessToken, userId, room) {
   friendshipUrl.searchParams.set("select", "user_id,friend_id")
   friendshipUrl.searchParams.set("or", `(user_id.eq.${userId},friend_id.eq.${userId})`)
   const friendships = await supabaseFetch(friendshipUrl.pathname + friendshipUrl.search, accessToken)
-  if (!Array.isArray(friendships)) {
-    throw new Error("Couldn't confirm your private-circle friendships.")
-  }
-  const outgoing = new Set(friendships
-    .filter((link) => link && link.user_id === userId && typeof link.friend_id === "string")
-    .map((link) => link.friend_id))
-  const incoming = new Set(friendships
-    .filter((link) => link && link.friend_id === userId && typeof link.user_id === "string")
-    .map((link) => link.user_id))
+  if (!Array.isArray(friendships)) throw new Error("تعذّر التحقق من الأصدقاء.")
+  const outgoing = new Set(friendships.filter((link) => link.user_id === userId).map((link) => link.friend_id))
+  const incoming = new Set(friendships.filter((link) => link.friend_id === userId).map((link) => link.user_id))
   for (const memberId of room.members.keys()) {
-    if (memberId === userId) throw new Error("This account is already in the room.")
-    if (!outgoing.has(memberId) || !incoming.has(memberId)) {
-      throw new Error("Only accepted friends in your private circle can join this room.")
-    }
+    if (memberId === userId) throw new Error("أنت بالفعل في هذه الغرفة.")
+    if (!outgoing.has(memberId) || !incoming.has(memberId)) throw new Error("يمكن للأصدقاء المقبولين فقط الانضمام.")
   }
 }
 
 function clearTimer(room) {
-  if (room.timer) clearTimeout(room.timer)
+  if (room.timer) clearInterval(room.timer)
   room.timer = null
 }
 
@@ -133,7 +165,7 @@ function deleteRoom(room) {
   clearTimer(room)
   for (const socket of room.sockets) {
     socket.connection = null
-    if (socket.readyState !== 3) socket.close(1000, "Room closed")
+    if (socket.readyState !== 3) socket.close(1000, "غلق الغرفة")
   }
   rooms.delete(room.code)
 }
@@ -142,234 +174,255 @@ function lobbyState(room, viewerId) {
   return {
     type: "lobby",
     code: room.code,
-    mode: room.mode,
-    playerCount: room.playerCount,
     hostId: room.hostId,
     me: viewerId,
-    categories,
-    members: [...room.members.values()].map(({ id, name, category, isHost }) => ({ id, name, category, isHost })),
+    isHost: viewerId === room.hostId,
+    categories: CHALLENGE_CATEGORIES,
+    selectedCategories: room.selectedCategories,
+    teamNames: room.teamNames,
+    members: [...room.members.values()].map(({ id, name, team, isHost }) => ({ id, name, team, isHost })),
+  }
+}
+
+function nextItem(room) {
+  const pool = room.selectedCategories.flatMap((category) => ITEM_DECK[category].map((item) => ({ ...item, category })))
+  const available = pool.filter((item) => !room.game.usedIds.has(`${item.category}:${item.answer}`))
+  const candidates = available.length ? available : pool
+  const item = candidates[Math.floor(Math.random() * candidates.length)]
+  room.game.usedIds.add(`${item.category}:${item.answer}`)
+  room.game.item = item
+}
+
+function publicState(room, viewerId) {
+  const game = room.game
+  if (!game) return null
+  const isHost = viewerId === room.hostId
+  const item = game.item
+  return {
+    type: "state",
+    code: room.code,
+    phase: game.phase,
+    paused: game.paused,
+    hostId: room.hostId,
+    isHost,
+    round: game.round,
+    roundWins: game.roundWins,
+    activeTeam: game.activeTeam,
+    teamNames: room.teamNames,
+    teamMembers: {
+      A: [...room.members.values()].filter((member) => member.team === "A").map((member) => member.name),
+      B: [...room.members.values()].filter((member) => member.team === "B").map((member) => member.name),
+    },
+    timers: game.timers,
+    roundWinner: game.roundWinner,
+    matchWinner: game.matchWinner,
+    item: {
+      category: item.category,
+      image: item.image,
+      answer: isHost ? item.answer : null,
+    },
   }
 }
 
 function broadcast(room) {
   for (const socket of room.sockets) {
     if (!socket.connection) continue
-    if (room.game) {
-      send(socket, { type: "state", state: getPublicState(room.game, socket.connection.playerId) })
-    } else {
-      send(socket, lobbyState(room, socket.connection.playerId))
-    }
+    if (room.game) send(socket, publicState(room, socket.connection.playerId))
+    else send(socket, lobbyState(room, socket.connection.playerId))
   }
 }
 
-function makeParticipants(room) {
-  const humans = room.mode === "local"
-    ? room.localPlayers
-    : [...room.members.values()]
-  const participants = humans.map((member) => ({
-    id: member.id,
-    name: member.name,
-    avatar: member.avatar || "",
-    category: member.category,
-    kind: "human",
-  }))
-  return participants
+function endRound(room, roundWinner) {
+  const game = room.game
+  game.phase = "roundEnd"
+  game.paused = false
+  game.roundWinner = roundWinner
+  game.roundWins[roundWinner] += 1
+  if (game.roundWins[roundWinner] >= 3) {
+    game.phase = "matchEnd"
+    game.matchWinner = roundWinner
+  }
+  broadcast(room)
+}
+
+function startRound(room) {
+  const game = room.game
+  game.phase = "playing"
+  game.paused = false
+  game.roundWinner = null
+  game.timers = { A: 45, B: 45 }
+  game.activeTeam = game.round % 2 === 1 ? "A" : "B"
+  nextItem(room)
+  broadcast(room)
+  startGameTimer(room)
+}
+
+function startGameTimer(room) {
+  clearTimer(room)
+  room.timer = setInterval(() => {
+    const game = room.game
+    if (!game || game.phase !== "playing" || game.paused) return
+    game.timers[game.activeTeam] -= 1
+    if (game.timers[game.activeTeam] <= 0) {
+      game.timers[game.activeTeam] = 0
+      endRound(room, game.activeTeam === "A" ? "B" : "A")
+      clearTimer(room)
+      return
+    }
+    broadcast(room)
+  }, 1000)
+  room.timer.unref?.()
 }
 
 function startGame(room) {
-  if (room.game) throw new Error("This match has already started.")
-  if (room.mode === "local" && room.localPlayers.length < 2) {
-    throw new Error("أدخل اسم لاعبين على الأقل للمشاركة المحلية.")
+  if (room.game) throw new Error("المباراة بدأت بالفعل.")
+  const aCount = [...room.members.values()].filter((member) => member.team === "A").length
+  const bCount = [...room.members.values()].filter((member) => member.team === "B").length
+  if (!aCount || !bCount) throw new Error("ضع لاعبًا واحدًا على الأقل في كل فريق.")
+  room.game = {
+    phase: "playing",
+    paused: false,
+    round: 1,
+    roundWins: { A: 0, B: 0 },
+    timers: { A: 45, B: 45 },
+    activeTeam: "A",
+    roundWinner: null,
+    matchWinner: null,
+    usedIds: new Set(),
+    item: null,
   }
-  if (room.mode === "online" && room.members.size < 2) {
-    throw new Error("ادعُ صديقًا واحدًا على الأقل قبل بدء مباراة الغرفة الخاصة.")
-  }
-  const participants = makeParticipants(room)
-  room.game = createGame({
-    id: randomUUID(),
-    code: room.code,
-    mode: room.mode,
-    participants,
-    categories,
-    settings: { language: "ar", timeLimitSeconds: 10 },
-  })
-  room.startedAt = Date.now()
-  broadcast(room)
-  dispatch(room)
-}
-
-function dispatch(room) {
-  clearTimer(room)
-  broadcast(room)
-  const game = room.game
-  if (!game || game.phase === "finished" || game.phase === "questionBankExhausted") return
-
-  if (game.phase === "duel" && game.duel) {
-    room.timer = setTimeout(() => {
-      expireDuel(room.game)
-      dispatch(room)
-    }, Math.max(0, game.duel.deadlineAt - Date.now()))
-    room.timer.unref?.()
-  }
-}
-
-function canControl(socket, room, playerId) {
-  if (room.mode === "local" && socket.connection.role === "host") return true
-  return socket.connection.playerId === playerId
+  startRound(room)
 }
 
 function requireRoom(socket) {
-  const code = socket.connection?.roomCode
-  const room = code ? rooms.get(code) : null
-  if (!room) throw new Error("Join or create a room first.")
+  const room = socket.connection?.roomCode ? rooms.get(socket.connection.roomCode) : null
+  if (!room) throw new Error("انضم إلى غرفة أو أنشئ واحدة أولًا.")
   return room
 }
 
-function requireUnconnectedSocket(socket) {
-  if (socket.connection) throw new Error("Leave your current room before joining or creating another.")
-}
-
 async function handleCreate(socket, message) {
-  requireUnconnectedSocket(socket)
-  if (socket.pendingAction) throw new Error("Please wait for the current room action to finish.")
-  socket.pendingAction = true
-  try {
-    const mode = ["local", "online"].includes(message.mode) ? message.mode : null
-    const name = cleanName(message.name)
-    const category = validCategory(message.category) ? message.category : null
-    const playerCount = Number(message.playerCount)
-    if (!mode) throw new Error("اختر اللعب المحلي أو غرفة خاصة.")
-    if (!name) throw new Error("Enter a display name.")
-    if (!category) throw new Error("Choose a question category.")
-    if (!PLAYER_COUNTS.includes(playerCount))     throw new Error("اختر حجم ساحة مدعومًا.")
-    const authenticatedMember = mode === "online" ? await authenticateMember(message.accessToken) : null
-
-    const code = roomCode()
-    const hostId = authenticatedMember?.id || randomUUID()
-    const host = { id: hostId, name, category, isHost: true, avatar: "" }
-    const room = {
-      code,
-      mode,
-      playerCount,
-      hostId,
-      members: new Map([[hostId, host]]),
-      localPlayers: [],
-      sockets: new Set([socket]),
-      game: null,
-      timer: null,
-    }
-    if (mode === "local") {
-      const otherNames = Array.isArray(message.localPlayerNames)
-        ? message.localPlayerNames.map(cleanName).filter(Boolean)
-        : []
-      const names = [name, ...otherNames]
-      if (names.length < 2) throw new Error("Enter at least two local player names.")
-      if (names.length > playerCount) throw new Error("Local players cannot exceed the floor size.")
-      if (new Set(names.map((playerName) => playerName.toLocaleLowerCase())).size !== names.length) {
-        throw new Error("Each local player needs a unique display name.")
-      }
-      room.localPlayers = names.map((localName, index) => ({
-        id: index === 0 ? hostId : randomUUID(),
-        name: localName,
-        category: index === 0 ? category : categories[(categories.indexOf(category) + index) % categories.length],
-        avatar: "",
-      }))
-    }
-    rooms.set(code, room)
-    socket.connection = { roomCode: code, playerId: hostId, role: "host" }
-    if (mode === "online") broadcast(room)
-    else startGame(room)
-  } finally {
-    socket.pendingAction = false
+  if (socket.connection) throw new Error("أنت في غرفة بالفعل.")
+  const name = cleanName(message.name)
+  if (!name) throw new Error("أدخل اسمك.")
+  const selectedCategories = Array.isArray(message.categories)
+    ? [...new Set(message.categories.filter((category) => CHALLENGE_CATEGORIES.includes(category)))]
+    : []
+  if (!selectedCategories.length) throw new Error("اختر تصنيفًا واحدًا على الأقل.")
+  const teamNames = {
+    A: cleanName(message.teamAName) || "الفريق الأول",
+    B: cleanName(message.teamBName) || "الفريق الثاني",
   }
-}
-
-async function handleJoin(socket, message) {
-  requireUnconnectedSocket(socket)
-  if (socket.pendingAction) throw new Error("Please wait for the current room action to finish.")
-  socket.pendingAction = true
-  try {
-    const code = typeof message.code === "string" ? message.code.trim().toUpperCase() : ""
-    const name = cleanName(message.name)
-    const category = validCategory(message.category) ? message.category : null
-    if (!/^[A-F0-9]{16}$/.test(code)) throw new Error("Enter a valid 16-character room code.")
-    if (!name) throw new Error("أدخل اسمًا ظاهرا.")
-    if (!category) throw new Error("اختر مجالًا للأسئلة.")
-    const authenticatedMember = await authenticateMember(message.accessToken)
-    const room = rooms.get(code)
-    if (!room || room.mode !== "online" || room.game) throw new Error("That room is not accepting players.")
-    if (room.members.size >= room.playerCount) throw new Error("That room is full.")
-    await assertRoomFriends(message.accessToken, authenticatedMember.id, room)
-    if (rooms.get(code) !== room || room.game || room.members.size >= room.playerCount) {
-      throw new Error("That room is no longer accepting players.")
-    }
-    const id = authenticatedMember.id
-    room.members.set(id, { id, name, category, isHost: false, avatar: "" })
-    room.sockets.add(socket)
-    socket.connection = { roomCode: code, playerId: id, role: "player" }
-    broadcast(room)
-  } finally {
-    socket.pendingAction = false
+  const authenticatedMember = await authenticateMember(message.accessToken)
+  const code = roomCode()
+  const hostId = authenticatedMember.id
+  const host = { id: hostId, name, team: "A", isHost: true }
+  const room = {
+    code,
+    hostId,
+    teamNames,
+    selectedCategories,
+    members: new Map([[hostId, host]]),
+    sockets: new Set([socket]),
+    game: null,
+    timer: null,
   }
-}
-
-function handleCategory(socket, room, message) {
-  const category = validCategory(message.category) ? message.category : null
-  if (!category) throw new Error("Choose a valid category.")
-  if (room.game) throw new Error("Categories cannot change after the match starts.")
-  const member = room.members.get(socket.connection.playerId)
-  if (!member) throw new Error("This player is not in the room.")
-  member.category = category
+  rooms.set(code, room)
+  socket.connection = { roomCode: code, playerId: hostId, role: "host" }
   broadcast(room)
 }
 
-async function handleMessage(socket, raw) {
+async function handleJoin(socket, message) {
+  if (socket.connection) throw new Error("أنت في غرفة بالفعل.")
+  const code = typeof message.code === "string" ? message.code.trim().toUpperCase() : ""
+  const name = cleanName(message.name)
+  if (!/^[A-F0-9]{16}$/.test(code)) throw new Error("رمز الغرفة غير صالح.")
+  if (!name) throw new Error("أدخل اسمك.")
+  const authenticatedMember = await authenticateMember(message.accessToken)
+  const room = rooms.get(code)
+  if (!room || room.game) throw new Error("هذه الغرفة غير متاحة للانضمام.")
+  await assertRoomFriends(message.accessToken, authenticatedMember.id, room)
+  room.members.set(authenticatedMember.id, { id: authenticatedMember.id, name, team: null, isHost: false })
+  room.sockets.add(socket)
+  socket.connection = { roomCode: code, playerId: authenticatedMember.id, role: "player" }
+  broadcast(room)
+}
+
+function handleMessage(socket, raw) {
   let message
-  try {
-    message = JSON.parse(raw.toString())
-  } catch {
-    sendError(socket, "Invalid message format.")
-    return
-  }
-  if (!message || typeof message !== "object" || typeof message.type !== "string") {
-    sendError(socket, "Invalid message.")
-    return
-  }
-  try {
-    if (message.type === "create") {
-      await handleCreate(socket, message)
-      return
+  try { message = JSON.parse(raw.toString()) } catch { sendError(socket, "صيغة الرسالة غير صالحة."); return }
+  Promise.resolve().then(async () => {
+    try {
+      if (message.type === "create") { await handleCreate(socket, message); return }
+      if (message.type === "join") { await handleJoin(socket, message); return }
+      const room = requireRoom(socket)
+      if (message.type === "leave") { socket.close(1000, "غادر اللاعب"); return }
+      if (message.type === "team") {
+        if (room.game) throw new Error("لا يمكن تغيير الفرق بعد بدء المباراة.")
+        const team = message.team === "A" || message.team === "B" ? message.team : null
+        if (!team) throw new Error("اختر فريقًا صحيحًا.")
+        const member = room.members.get(socket.connection.playerId)
+        if (!member) throw new Error("أنت غير مسجل في الغرفة.")
+        member.team = team
+        broadcast(room)
+        return
+      }
+      if (message.type === "teamName") {
+        if (socket.connection.role !== "host") throw new Error("المضيف فقط يغير أسماء الفرق.")
+        const team = message.team
+        if (team !== "A" && team !== "B") throw new Error("الفريق غير صالح.")
+        room.teamNames[team] = cleanName(message.name) || (team === "A" ? "الفريق الأول" : "الفريق الثاني")
+        broadcast(room)
+        return
+      }
+      if (message.type === "start") {
+        if (socket.connection.role !== "host") throw new Error("المضيف فقط يبدأ المباراة.")
+        startGame(room)
+        return
+      }
+      if (!room.game) throw new Error("المباراة لم تبدأ بعد.")
+      if (socket.connection.role !== "host") throw new Error("المضيف والحكم فقط يتحكمان في المباراة.")
+      if (message.type === "correct") {
+        if (room.game.phase !== "playing" || room.game.paused) throw new Error("لا يمكن تسجيل إجابة الآن.")
+        room.game.activeTeam = room.game.activeTeam === "A" ? "B" : "A"
+        nextItem(room)
+        broadcast(room)
+        return
+      }
+      if (message.type === "skip") {
+        if (room.game.phase !== "playing" || room.game.paused) throw new Error("لا يمكن التخطي الآن.")
+        const active = room.game.activeTeam
+        room.game.timers[active] = Math.max(0, room.game.timers[active] - 3)
+        if (room.game.timers[active] === 0) endRound(room, active === "A" ? "B" : "A")
+        else { nextItem(room); broadcast(room) }
+        return
+      }
+      if (message.type === "pause") {
+        if (room.game.phase !== "playing") throw new Error("لا يمكن الإيقاف الآن.")
+        room.game.paused = !room.game.paused
+        broadcast(room)
+        return
+      }
+      if (message.type === "nextRound") {
+        if (room.game.phase !== "roundEnd") throw new Error("الجولة لم تنته بعد.")
+        room.game.round += 1
+        startRound(room)
+        return
+      }
+      if (message.type === "rematch") {
+        if (room.game.phase !== "matchEnd") throw new Error("المباراة لم تنته بعد.")
+        room.game = {
+          phase: "playing", paused: false, round: 1, roundWins: { A: 0, B: 0 },
+          timers: { A: 45, B: 45 }, activeTeam: "A", roundWinner: null, matchWinner: null,
+          usedIds: new Set(), item: null,
+        }
+        startRound(room)
+        return
+      }
+      throw new Error("إجراء غير معروف.")
+    } catch (error) {
+      sendError(socket, error.message || "تعذر تنفيذ الإجراء.")
     }
-    if (message.type === "join") {
-      await handleJoin(socket, message)
-      return
-    }
-    const room = requireRoom(socket)
-    if (message.type === "category") {
-      handleCategory(socket, room, message)
-    } else if (message.type === "start") {
-      if (socket.connection.role !== "host") throw new Error("Only the host can start the match.")
-      startGame(room)
-    } else if (message.type === "challenge") {
-      if (!room.game || room.game.phase !== "turnSelection") throw new Error("No challenge can be chosen now.")
-      const actorId = room.game.activePlayerId
-      if (!canControl(socket, room, actorId)) throw new Error("It is not your turn to choose a challenge.")
-      beginDuel(room.game, actorId, message.defenderId, questions)
-      dispatch(room)
-    } else if (message.type === "answer") {
-      if (!room.game || room.game.phase !== "duel" || !room.game.duel) throw new Error("There is no active question.")
-      const responderId = room.game.duel.turnPlayerId
-      if (!canControl(socket, room, responderId)) throw new Error("It is not your turn to answer.")
-      submitAnswer(room.game, responderId, message.answer, questions)
-      dispatch(room)
-    } else if (message.type === "leave") {
-      socket.close(1000, "Player left the room")
-    } else {
-      throw new Error("Unknown game action.")
-    }
-  } catch (error) {
-    sendError(socket, error.message || "The action could not be completed.")
-  }
+  }).catch((error) => sendError(socket, error.message || "تعذر تنفيذ الإجراء."))
 }
 
 function handleClose(socket) {
@@ -379,34 +432,21 @@ function handleClose(socket) {
   socket.connection = null
   if (!room) return
   room.sockets.delete(socket)
-
-  if (room.mode !== "online") {
-    deleteRoom(room)
-    return
-  }
-
-  if (room.game) {
-    const gamePlayer = room.game.players.get(connection.playerId)
-    if (gamePlayer?.status === "active") {
-      gamePlayer.status = "eliminated"
-      gamePlayer.territories = 0
-    }
-  }
-  room.members.delete(connection.playerId)
-  if (room.members.size === 0) {
-    deleteRoom(room)
-    return
-  }
   if (room.hostId === connection.playerId) {
-    const nextHost = room.members.values().next().value
-    room.hostId = nextHost.id
-    nextHost.isHost = true
-    for (const client of room.sockets) {
-      if (client.connection) client.connection.role = client.connection.playerId === nextHost.id ? "host" : "player"
-    }
+    room.members.delete(connection.playerId)
+  } else {
+    room.members.delete(connection.playerId)
   }
-  if (room.game) dispatch(room)
-  else broadcast(room)
+  if (!room.members.size) deleteRoom(room)
+  else {
+    if (room.hostId === connection.playerId) {
+      const nextHost = room.members.values().next().value
+      room.hostId = nextHost.id
+      nextHost.isHost = true
+      for (const client of room.sockets) if (client.connection) client.connection.role = client.connection.playerId === nextHost.id ? "host" : "player"
+    }
+    broadcast(room)
+  }
 }
 
 function attachDominionServer() {
@@ -414,9 +454,8 @@ function attachDominionServer() {
   webSocketServer.on("connection", (socket) => {
     socket.on("message", (raw) => handleMessage(socket, raw))
     socket.on("close", () => handleClose(socket))
-    socket.on("error", (error) => console.error("Dominion WebSocket error:", error.message))
   })
   return webSocketServer
 }
 
-module.exports = { assertRoomFriends, attachDominionServer, authenticateMember }
+module.exports = { attachDominionServer, authenticateMember, assertRoomFriends, CHALLENGE_CATEGORIES }
