@@ -99,8 +99,119 @@ const REAL_PHOTOS = {
   "__fallback__": "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=800&q=82",
 }
 
+const PHOTO_BY_ANSWER = {
+  "أسد": REAL_PHOTOS["🦁"],
+  "فيل": REAL_PHOTOS["🐘"],
+  "زرافة": "https://images.unsplash.com/photo-1547721064-da6cfb341d50?auto=format&fit=crop&w=800&q=82",
+  "قرد": REAL_PHOTOS["🐵"],
+  "دب": REAL_PHOTOS["🐻"],
+  "ببغاء": REAL_PHOTOS["🦜"],
+  "نمر": REAL_PHOTOS["🐅"],
+  "باندا": REAL_PHOTOS["🐼"],
+  "حصان": "https://images.unsplash.com/photo-1553284965-83fd3e82fa5a?auto=format&fit=crop&w=800&q=82",
+  "كلب": "https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&fit=crop&w=800&q=82",
+  "قطة": "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=800&q=82",
+  "ثعلب": "https://images.unsplash.com/photo-1474511320723-9a56873867b5?auto=format&fit=crop&w=800&q=82",
+  "ذئب": "https://images.unsplash.com/photo-1546182990-dffeafbe841d?auto=format&fit=crop&w=800&q=82",
+  "أرنب": "https://images.unsplash.com/photo-1585110396000-c9ffd4e4b308?auto=format&fit=crop&w=800&q=82",
+  "غزال": "https://images.unsplash.com/photo-1484406566174-9da000fda645?auto=format&fit=crop&w=800&q=82",
+  "تمساح": "https://images.unsplash.com/photo-1562236516-c7f9dfd19e8d?auto=format&fit=crop&w=800&q=82",
+  "كنغر": "https://images.unsplash.com/photo-1503256206608-7b6ce2eeef0c?auto=format&fit=crop&w=800&q=82",
+  "سلحفاة": "https://images.unsplash.com/photo-1498936178812-4b2e558d2937?auto=format&fit=crop&w=800&q=82",
+  "تفاح": REAL_PHOTOS["🍎"],
+  "موز": REAL_PHOTOS["🍌"],
+  "برتقال": REAL_PHOTOS["🍊"],
+  "بطيخ": REAL_PHOTOS["🍉"],
+  "فراولة": REAL_PHOTOS["🍓"],
+  "جزر": REAL_PHOTOS["🥕"],
+  "طماطم": REAL_PHOTOS["🍅"],
+  "باذنجان": REAL_PHOTOS["🍆"],
+  "أناناس": "https://images.unsplash.com/photo-1550258987-190a2d41a8ba?auto=format&fit=crop&w=800&q=82",
+  "مانجو": "https://images.unsplash.com/photo-1553279768-865429fa0078?auto=format&fit=crop&w=800&q=82",
+  "عنب": "https://images.unsplash.com/photo-1537640538966-79f369143f8f?auto=format&fit=crop&w=800&q=82",
+  "ليمون": "https://images.unsplash.com/photo-1590502593747-42a996133562?auto=format&fit=crop&w=800&q=82",
+  "سيارة": REAL_PHOTOS["🚗"],
+  "حافلة": REAL_PHOTOS["🚌"],
+  "قطار": REAL_PHOTOS["🚆"],
+  "طائرة": REAL_PHOTOS["✈️"],
+  "دراجة": REAL_PHOTOS["🚲"],
+  "سفينة": REAL_PHOTOS["🚢"],
+  "دراجة نارية": REAL_PHOTOS["🏍️"],
+  "مروحية": REAL_PHOTOS["🚁"],
+  "كرة القدم": REAL_PHOTOS["⚽"],
+  "كرة السلة": REAL_PHOTOS["🏀"],
+  "التنس": REAL_PHOTOS["🎾"],
+  "السباحة": REAL_PHOTOS["🏊"],
+  "الملاكمة": REAL_PHOTOS["🥊"],
+  "الجودو": REAL_PHOTOS["🥋"],
+  "بيتزا": REAL_PHOTOS["🍕"],
+  "برغر": REAL_PHOTOS["🍔"],
+  "كسكس": "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=800&q=82",
+  "شاورما": REAL_PHOTOS["🌯"],
+  "مطرقة": REAL_PHOTOS["🔨"],
+  "مفك براغي": REAL_PHOTOS["🪛"],
+  "مقص": REAL_PHOTOS["✂️"],
+  "مفتاح إنجليزي": REAL_PHOTOS["🔧"],
+  "نسر": REAL_PHOTOS["🦅"],
+  "بطة": REAL_PHOTOS["🦆"],
+  "بجع": REAL_PHOTOS["🦢"],
+  "قرش": REAL_PHOTOS["🦈"],
+  "حوت": REAL_PHOTOS["🐋"],
+  "أخطبوط": REAL_PHOTOS["🐙"],
+  "دلفين": REAL_PHOTOS["🐬"],
+  "قميص": REAL_PHOTOS["👕"],
+  "حذاء": REAL_PHOTOS["👟"],
+  "قبعة": REAL_PHOTOS["🧢"],
+  "نظارة شمسية": REAL_PHOTOS["🕶️"],
+  "شطرنج": REAL_PHOTOS["♟️"],
+  "طائرة ورقية": REAL_PHOTOS["🪁"],
+  "ليغو": REAL_PHOTOS["🧱"],
+  "سبايدرمان": "https://images.unsplash.com/photo-1635805737707-575885ab0820?auto=format&fit=crop&w=800&q=82",
+  "باتمان": "https://images.unsplash.com/photo-1534809027769-b00d750a6bac?auto=format&fit=crop&w=800&q=82",
+  "طبيب": REAL_PHOTOS["🩺"],
+  "مهندس": REAL_PHOTOS["📐"],
+  "رائد فضاء": REAL_PHOTOS["🧑‍🚀"],
+  "رجل إطفاء": REAL_PHOTOS["🧑‍🚒"],
+}
+
 function realPhoto(emoji) {
   return REAL_PHOTOS[emoji] || REAL_PHOTOS.__fallback__
+}
+
+const COUNTRY_FLAGS = {
+  "الجزائر": "dz",
+  "فرنسا": "fr",
+  "اليابان": "jp",
+  "ألمانيا": "de",
+  "السعودية": "sa",
+  "المغرب": "ma",
+  "البرازيل": "br",
+  "الولايات المتحدة": "us",
+  "المملكة المتحدة": "gb",
+  "كندا": "ca",
+  "تركيا": "tr",
+  "الإمارات": "ae",
+  "مصر": "eg",
+  "تونس": "tn",
+  "ليبيا": "ly",
+  "العراق": "iq",
+  "الأردن": "jo",
+  "لبنان": "lb",
+  "سوريا": "sy",
+  "فلسطين": "ps",
+  "قطر": "qa",
+  "الكويت": "kw",
+  "عمان": "om",
+  "اليمن": "ye",
+  "السودان": "sd",
+  "إسبانيا": "es",
+  "إيطاليا": "it",
+  "الهند": "in",
+}
+
+function countryFlag(answer) {
+  const code = COUNTRY_FLAGS[answer]
+  return code ? `https://flagcdn.com/w800/${code}.png` : null
 }
 
 function emojiImage(emoji) {
@@ -354,7 +465,15 @@ function lobbyState(room, viewerId) {
 }
 
 async function nextItem(room) {
-  const pool = room.selectedCategories.flatMap((category) => ITEM_DECK[category].map((item) => ({ ...item, category })))
+  const pool = room.selectedCategories.flatMap((category) => ITEM_DECK[category].map((item) => {
+    const image = countryFlag(item.answer)
+      || PHOTO_BY_ANSWER[item.answer]
+      || (typeof item.image === "string" && item.image.startsWith("http") ? item.image : null)
+    return image ? { ...item, image, category } : null
+  }).filter(Boolean))
+  if (pool.length === 0) {
+    throw new Error("لا توجد صور صالحة في التصنيفات المختارة.")
+  }
   const available = pool.filter((item) => !room.game.usedIds.has(`${item.category}:${item.answer}`))
   const candidates = available.length ? available : pool
   const item = candidates[Math.floor(Math.random() * candidates.length)]
@@ -632,4 +751,4 @@ function attachDominionServer() {
   return webSocketServer
 }
 
-module.exports = { attachDominionServer, authenticateMember, assertRoomFriends, CHALLENGE_CATEGORIES }
+module.exports = { attachDominionServer, authenticateMember, assertRoomFriends, CHALLENGE_CATEGORIES, ITEM_DECK, PHOTO_BY_ANSWER, COUNTRY_FLAGS }

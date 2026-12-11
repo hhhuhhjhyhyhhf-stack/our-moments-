@@ -2,7 +2,7 @@ const assert = require("node:assert/strict")
 const http = require("node:http")
 const { after, before, test } = require("node:test")
 const WebSocket = require("ws")
-const { attachDominionServer } = require("../server/dominion-server.cjs")
+const { attachDominionServer, ITEM_DECK, PHOTO_BY_ANSWER, COUNTRY_FLAGS } = require("../server/dominion-server.cjs")
 
 let server
 let supabaseServer
@@ -133,6 +133,22 @@ after(async () => {
   else process.env.VITE_SUPABASE_URL = previousSupabaseUrl
   if (previousSupabaseAnonKey === undefined) delete process.env.VITE_SUPABASE_ANON_KEY
   else process.env.VITE_SUPABASE_ANON_KEY = previousSupabaseAnonKey
+})
+
+test("photo cards have answers and resolved real images", () => {
+  for (const [category, cards] of Object.entries(ITEM_DECK)) {
+    assert.ok(cards.length > 0, `${category} should have cards`)
+    for (const card of cards) {
+      assert.ok(card.answer.trim().length > 0, `${category} card needs an answer`)
+      if (COUNTRY_FLAGS[card.answer]) {
+        assert.ok(typeof COUNTRY_FLAGS[card.answer] === "string", `${card.answer} should have a flag code`)
+      } else if (PHOTO_BY_ANSWER[card.answer]) {
+        assert.match(PHOTO_BY_ANSWER[card.answer], /^https:\/\/images\.unsplash\.com\//)
+      } else if (!card.extra) {
+        assert.ok(typeof card.image === "string" && card.image.length > 0, `${card.answer} should have an image`)
+      }
+    }
+  }
 })
 
 test("private rooms require the invite code and start a server-owned match", async () => {
