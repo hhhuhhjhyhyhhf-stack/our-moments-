@@ -434,7 +434,7 @@ function App() {
     params.delete('dominionRoom')
     const remainingQuery = params.toString()
     window.history.replaceState(null, '', `${window.location.pathname}${remainingQuery ? `?${remainingQuery}` : ''}${window.location.hash}`)
-    if (!/^[a-f0-9]{16}$/i.test(inviteCode)) {
+    if (!/^[A-HJKLMNPQRSTUVWXYZ23456789]{5}$/i.test(inviteCode)) {
       // oxlint-disable-next-line react/set-state-in-effect
       setNotice('رابط دعوة دومينيون غير صالح.')
       return

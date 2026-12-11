@@ -29,10 +29,6 @@
           <div class="setup-heading"><div><p class="eyebrow">إنشاء مباراتك</p><h2>إعداد الغرفة</h2></div><span class="live-pill"><i></i>خاص</span></div>
           <form id="create-form" class="setup-form">
             <label class="field-label">اسم المضيف والحكم<input id="host-name" maxlength="40" autocomplete="nickname" placeholder="اسمك" required></label>
-            <div class="team-name-grid">
-              <label class="field-label">اسم الفريق الأول<input id="team-a-name" maxlength="30" value="الفريق الأول"></label>
-              <label class="field-label">اسم الفريق الثاني<input id="team-b-name" maxlength="30" value="الفريق الثاني"></label>
-            </div>
             <fieldset class="category-picker">
               <legend>التصنيفات المختارة</legend>
               <div id="category-options"></div>
@@ -44,7 +40,7 @@
             <div class="join-divider"><span>الانضمام إلى غرفة</span></div>
             <form id="join-form" class="join-form">
               <label class="field-label">اسمك<input id="join-name" maxlength="40" autocomplete="nickname" placeholder="اسمك" required></label>
-              <label class="field-label">رمز الغرفة<input id="room-code-input" maxlength="16" autocomplete="off" placeholder="رمز الدعوة"></label>
+              <label class="field-label">رمز الغرفة<input id="room-code-input" maxlength="5" autocomplete="off" placeholder="5 أحرف وأرقام"></label>
               <button class="secondary-button" type="submit">انضمام</button>
             </form>
           </div>

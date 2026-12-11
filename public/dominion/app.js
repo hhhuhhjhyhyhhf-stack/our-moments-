@@ -119,12 +119,10 @@ function renderLobby(lobby) {
 
   const teamInputs = [$("#team-a-lobby-name"), $("#team-b-lobby-name")]
   teamInputs.forEach((input, index) => {
-    input.disabled = !lobby.isHost
-    input.onchange = () => send({
-      type: "teamName",
-      team: index === 0 ? "A" : "B",
-      name: input.value.trim(),
-    })
+    const team = index === 0 ? "A" : "B"
+    const ownTeam = lobby.members.some((member) => member.team === team && member.id === lobby.me)
+    input.disabled = !ownTeam
+    input.onchange = () => send({ type: "teamName", team, name: input.value.trim() })
   })
 }
 
@@ -185,8 +183,6 @@ async function createRoom(event) {
     type: "create",
     name: hostName,
     categories: selectedCategories,
-    teamAName: $("#team-a-name").value.trim(),
-    teamBName: $("#team-b-name").value.trim(),
     accessToken,
   })
   if (socket.readyState === WebSocket.OPEN) sendCreate()
@@ -198,7 +194,7 @@ async function joinRoom(event) {
   const name = $("#join-name").value.trim()
   const code = $("#room-code-input").value.trim().toUpperCase()
   if (!name) { $("#setup-error").textContent = "أدخل اسمك."; return }
-  if (!/^[A-F0-9]{16}$/.test(code)) { $("#setup-error").textContent = "أدخل رمز الغرفة المؤلف من 16 رمزًا."; return }
+  if (!/^[A-HJKLMNPQRSTUVWXYZ23456789]{5}$/.test(code)) { $("#setup-error").textContent = "أدخل رمز الغرفة المؤلف من 5 أحرف وأرقام."; return }
   let accessToken
   try { accessToken = await requestParentAccessToken() } catch (error) { $("#setup-error").textContent = error.message; return }
   ensureConnection()
@@ -220,7 +216,11 @@ function leaveRoom() {
 }
 
 async function initialize() {
-  const categories = ["أعلام الدول", "الحيوانات", "الفواكه والخضروات", "وسائل النقل", "الرياضات"]
+  const categories = [
+    "أعلام الدول", "الحيوانات", "الفواكه والخضروات", "وسائل النقل", "الرياضات",
+    "شخصيات كرتونية", "أشهر المباني", "الأطعمة", "الحرف والأدوات", "الطيور",
+    "الكائنات البحرية", "الملابس", "الألعاب", "الأفلام والمسلسلات", "المهن",
+  ]
   $("#category-options").innerHTML = categories.map((category, index) =>
     `<label class="category-option"><input type="checkbox" value="${escapeHtml(category)}" ${index < 2 ? "checked" : ""}><span>${escapeHtml(category)}</span></label>`,
   ).join("")

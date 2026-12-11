@@ -14,9 +14,11 @@ const previousSupabaseAnonKey = process.env.VITE_SUPABASE_ANON_KEY
 const HOST_ID = "10000000-0000-4000-8000-000000000001"
 const GUEST_ID = "20000000-0000-4000-8000-000000000002"
 const STRANGER_ID = "30000000-0000-4000-8000-000000000003"
+const GUEST2_ID = "40000000-0000-4000-8000-000000000004"
 const HOST_TOKEN = "host-access-token-for-tests"
 const GUEST_TOKEN = "guest-access-token-for-tests"
 const STRANGER_TOKEN = "stranger-access-token-for-tests"
+const GUEST2_TOKEN = "guest-two-access-token-for-tests"
 
 function makeClient() {
   const socket = new WebSocket(`ws://127.0.0.1:${address.port}/dominion/ws`)
@@ -70,6 +72,7 @@ before(async () => {
       [HOST_TOKEN, HOST_ID],
       [GUEST_TOKEN, GUEST_ID],
       [STRANGER_TOKEN, STRANGER_ID],
+      [GUEST2_TOKEN, GUEST2_ID],
     ])
     if (request.url === "/auth/v1/user") {
       const id = users.get(token)
@@ -83,7 +86,14 @@ before(async () => {
           { user_id: HOST_ID, friend_id: GUEST_ID },
           { user_id: GUEST_ID, friend_id: HOST_ID },
         ]
-        : []
+        : token === GUEST2_TOKEN
+          ? [
+            { user_id: HOST_ID, friend_id: GUEST2_ID },
+            { user_id: GUEST2_ID, friend_id: HOST_ID },
+            { user_id: GUEST_ID, friend_id: GUEST2_ID },
+            { user_id: GUEST2_ID, friend_id: GUEST_ID },
+          ]
+          : []
       response.writeHead(200, { "Content-Type": "application/json" })
       response.end(JSON.stringify(friendships))
       return
@@ -151,9 +161,10 @@ test("private rooms require the invite code and start a server-owned match", asy
     accessToken: HOST_TOKEN,
   })
   const created = await waitFor(host, (message) => message.type === "lobby")
-  assert.match(created.code, /^[A-F0-9]{16}$/)
+  assert.match(created.code, /^[A-HJKLMNPQRSTUVWXYZ23456789]{5}$/)
   assert.equal(created.members.length, 1)
   assert.equal(created.members[0].id, HOST_ID)
+  assert.equal(created.members[0].team, null)
 
   const stranger = makeClient()
   await new Promise((resolve, reject) => {
@@ -162,7 +173,7 @@ test("private rooms require the invite code and start a server-owned match", asy
   })
   send(stranger, {
     type: "join",
-    code: "0000000000000000",
+    code: "ZZZZZ",
     name: "Stranger",
     category: "العلوم",
     accessToken: STRANGER_TOKEN,
@@ -199,6 +210,22 @@ test("private rooms require the invite code and start a server-owned match", asy
   send(guest, { type: "team", team: "B" })
   await waitFor(guest, (message) => message.type === "lobby" && message.members.find((member) => member.id === GUEST_ID)?.team === "B")
 
+  const guestA = makeClient()
+  await new Promise((resolve, reject) => {
+    guestA.socket.once("open", resolve)
+    guestA.socket.once("error", reject)
+  })
+  send(guestA, {
+    type: "join",
+    code: created.code,
+    name: "Guest A",
+    category: "العلوم",
+    accessToken: GUEST2_TOKEN,
+  })
+  await waitFor(guestA, (message) => message.type === "lobby")
+  send(guestA, { type: "team", team: "A" })
+  await waitFor(guestA, (message) => message.type === "lobby" && message.members.find((member) => member.id === GUEST2_ID)?.team === "A")
+
   send(guest, { type: "start" })
   const deniedStart = await waitFor(guest, (message) => message.type === "error")
   assert.match(deniedStart.message, /المضيف/)
@@ -224,7 +251,7 @@ test("private rooms require the invite code and start a server-owned match", asy
   assert.equal(skipped.timers.B, 42)
 })
 
-test("challenge host can set team names and requires both teams", async () => {
+test("challenge teams get names and the host is not assigned to a team", async () => {
   const host = makeClient()
   await new Promise((resolve, reject) => {
     host.socket.once("open", resolve)
@@ -234,13 +261,11 @@ test("challenge host can set team names and requires both teams", async () => {
     type: "create",
     name: "Player One",
     categories: ["أعلام الدول"],
-    teamAName: "النمور",
-    teamBName: "النسور",
     accessToken: HOST_TOKEN,
   })
   const lobby = await waitFor(host, (message) => message.type === "lobby")
-  assert.equal(lobby.teamNames.A, "النمور")
-  assert.equal(lobby.teamNames.B, "النسور")
+  assert.equal(lobby.teamNames.A, "الفريق الأول")
+  assert.equal(lobby.teamNames.B, "الفريق الثاني")
   send(host, { type: "start" })
   const error = await waitFor(host, (message) => message.type === "error")
   assert.match(error.message, /لاعبًا|فريق/)

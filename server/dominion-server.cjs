@@ -4,7 +4,23 @@ const { WebSocketServer } = require("ws")
 const rooms = new Map()
 const USER_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
-const CHALLENGE_CATEGORIES = ["أعلام الدول", "الحيوانات", "الفواكه والخضروات", "وسائل النقل", "الرياضات"]
+const CHALLENGE_CATEGORIES = [
+  "أعلام الدول",
+  "الحيوانات",
+  "الفواكه والخضروات",
+  "وسائل النقل",
+  "الرياضات",
+  "شخصيات كرتونية",
+  "أشهر المباني",
+  "الأطعمة",
+  "الحرف والأدوات",
+  "الطيور",
+  "الكائنات البحرية",
+  "الملابس",
+  "الألعاب",
+  "الأفلام والمسلسلات",
+  "المهن",
+]
 
 function svgData(svg) {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
@@ -82,6 +98,66 @@ const ITEM_DECK = {
     { answer: "التزلج", image: emojiImage("⛷️", "رياضة") },
     { answer: "الجودو", image: emojiImage("🥋", "رياضة") },
   ],
+  "شخصيات كرتونية": [
+    { answer: "سبونج بوب", image: emojiImage("🧽", "شخصية كرتونية") },
+    { answer: "ميكي ماوس", image: emojiImage("🐭", "شخصية كرتونية") },
+    { answer: "طوطو", image: emojiImage("🦆", "شخصية كرتونية") },
+    { answer: "نينجا تورتل", image: emojiImage("🐢", "شخصية كرتونية") },
+  ],
+  "أشهر المباني": [
+    { answer: "برج إيفل", image: emojiImage("🗼", "معلم معماري") },
+    { answer: "برج خليفة", image: emojiImage("🏙️", "معلم معماري") },
+    { answer: "الأهرامات", image: emojiImage("🔺", "معلم معماري") },
+    { answer: "الكعبة", image: emojiImage("🕋", "معلم معماري") },
+  ],
+  "الأطعمة": [
+    { answer: "بيتزا", image: emojiImage("🍕", "طعام") },
+    { answer: "برغر", image: emojiImage("🍔", "طعام") },
+    { answer: "كسكس", image: emojiImage("🍲", "طعام") },
+    { answer: "شاورما", image: emojiImage("🌯", "طعام") },
+  ],
+  "الحرف والأدوات": [
+    { answer: "مطرقة", image: emojiImage("🔨", "أداة") },
+    { answer: "مفك براغي", image: emojiImage("🪛", "أداة") },
+    { answer: "مقص", image: emojiImage("✂️", "أداة") },
+    { answer: "مفتاح إنجليزي", image: emojiImage("🔧", "أداة") },
+  ],
+  "الطيور": [
+    { answer: "نسر", image: emojiImage("🦅", "طائر") },
+    { answer: "ببغاء", image: emojiImage("🦜", "طائر") },
+    { answer: "بطة", image: emojiImage("🦆", "طائر") },
+    { answer: "بجع", image: emojiImage("🦢", "طائر") },
+  ],
+  "الكائنات البحرية": [
+    { answer: "قرش", image: emojiImage("🦈", "كائن بحري") },
+    { answer: "حوت", image: emojiImage("🐋", "كائن بحري") },
+    { answer: "أخطبوط", image: emojiImage("🐙", "كائن بحري") },
+    { answer: "دلفين", image: emojiImage("🐬", "كائن بحري") },
+  ],
+  "الملابس": [
+    { answer: "قميص", image: emojiImage("👕", "ملبس") },
+    { answer: "حذاء", image: emojiImage("👟", "ملبس") },
+    { answer: "قبعة", image: emojiImage("🧢", "ملبس") },
+    { answer: "نظارة شمسية", image: emojiImage("🕶️", "ملبس") },
+  ],
+  "الألعاب": [
+    { answer: "شطرنج", image: emojiImage("♟️", "لعبة") },
+    { answer: "كرة قدم", image: emojiImage("⚽", "لعبة") },
+    { answer: "طائرة ورقية", image: emojiImage("🪁", "لعبة") },
+    { answer: "ليغو", image: emojiImage("🧱", "لعبة") },
+  ],
+  "الأفلام والمسلسلات": [
+    { answer: "سبايدرمان", image: emojiImage("🕷️", "بطل أفلام") },
+    { answer: "باتمان", image: emojiImage("🦇", "بطل أفلام") },
+    { answer: "فرونت فايف", image: emojiImage("🎬", "أفلام") },
+    { answer: "فروزن", image: emojiImage("❄️", "فيلم") },
+  ],
+  "المهن": [
+    { answer: "طبيب", image: emojiImage("🩺", "مهنة") },
+    { answer: "مهندس", image: emojiImage("📐", "مهنة") },
+    { answer: "رائد فضاء", image: emojiImage("🧑‍🚀", "مهنة") },
+    { answer: "رجل إطفاء", image: emojiImage("🧑‍🚒", "مهنة") },
+  ],
 }
 
 function send(socket, payload) {
@@ -99,7 +175,9 @@ function cleanName(value) {
 }
 
 function roomCode() {
-  return randomBytes(8).toString("hex").toUpperCase()
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+  const bytes = randomBytes(5)
+  return [...bytes].map((byte) => alphabet[byte % alphabet.length]).join("")
 }
 
 function getSupabaseConfig() {
@@ -308,14 +386,11 @@ async function handleCreate(socket, message) {
     ? [...new Set(message.categories.filter((category) => CHALLENGE_CATEGORIES.includes(category)))]
     : []
   if (!selectedCategories.length) throw new Error("اختر تصنيفًا واحدًا على الأقل.")
-  const teamNames = {
-    A: cleanName(message.teamAName) || "الفريق الأول",
-    B: cleanName(message.teamBName) || "الفريق الثاني",
-  }
+  const teamNames = { A: "الفريق الأول", B: "الفريق الثاني" }
   const authenticatedMember = await authenticateMember(message.accessToken)
   const code = roomCode()
   const hostId = authenticatedMember.id
-  const host = { id: hostId, name, team: "A", isHost: true }
+  const host = { id: hostId, name, team: null, isHost: true }
   const room = {
     code,
     hostId,
@@ -335,7 +410,7 @@ async function handleJoin(socket, message) {
   if (socket.connection) throw new Error("أنت في غرفة بالفعل.")
   const code = typeof message.code === "string" ? message.code.trim().toUpperCase() : ""
   const name = cleanName(message.name)
-  if (!/^[A-F0-9]{16}$/.test(code)) throw new Error("رمز الغرفة غير صالح.")
+  if (!/^[A-HJKLMNPQRSTUVWXYZ23456789]{5}$/.test(code)) throw new Error("رمز الغرفة يجب أن يتكون من 5 أحرف وأرقام.")
   if (!name) throw new Error("أدخل اسمك.")
   const authenticatedMember = await authenticateMember(message.accessToken)
   const room = rooms.get(code)
@@ -358,6 +433,7 @@ function handleMessage(socket, raw) {
       if (message.type === "leave") { socket.close(1000, "غادر اللاعب"); return }
       if (message.type === "team") {
         if (room.game) throw new Error("لا يمكن تغيير الفرق بعد بدء المباراة.")
+        if (socket.connection.role === "host") throw new Error("المضيف حكم ولا ينضم إلى فريق.")
         const team = message.team === "A" || message.team === "B" ? message.team : null
         if (!team) throw new Error("اختر فريقًا صحيحًا.")
         const member = room.members.get(socket.connection.playerId)
@@ -367,9 +443,10 @@ function handleMessage(socket, raw) {
         return
       }
       if (message.type === "teamName") {
-        if (socket.connection.role !== "host") throw new Error("المضيف فقط يغير أسماء الفرق.")
         const team = message.team
         if (team !== "A" && team !== "B") throw new Error("الفريق غير صالح.")
+        const member = room.members.get(socket.connection.playerId)
+        if (!member || member.team !== team) throw new Error("الفريق فقط يغير اسمه.")
         room.teamNames[team] = cleanName(message.name) || (team === "A" ? "الفريق الأول" : "الفريق الثاني")
         broadcast(room)
         return
