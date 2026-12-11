@@ -141,7 +141,7 @@ test("private rooms require a signed-in friend and complete secret-vote rounds",
   await open(host)
   send(host, { type: "create", name: "Host", accessToken: "invalid-token-for-tests" })
   const rejectedSession = await waitFor(host, (message) => message.type === "error")
-  assert.match(rejectedSession.message, /Sign in to Our Moments again/)
+  assert.match(rejectedSession.message, /سجّل الدخول|Sign in to Our Moments again/)
 
   send(host, { type: "create", name: "Host", accessToken: HOST_TOKEN })
   const created = await waitFor(host, (message) => message.type === "lobby")

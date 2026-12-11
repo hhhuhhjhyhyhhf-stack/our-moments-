@@ -20,7 +20,7 @@ const questions = [
   { id: "science-2", category: "Science", language: "en", prompt: "Which planet is known as the Red Planet?", correctAnswer: "Mars" },
 ]
 
-test("provides 30 unique English questions for each of the 20 categories", () => {
+test("provides 30 unique Arabic questions for each of the 20 categories", () => {
   assert.equal(arenaCategories.length, 20)
   assert.equal(arenaQuestions.length, 600)
   assert.equal(new Set(arenaCategories).size, 20)
@@ -29,7 +29,7 @@ test("provides 30 unique English questions for each of the 20 categories", () =>
     const categoryQuestions = arenaQuestions.filter((question) => question.category === category)
     assert.equal(categoryQuestions.length, 30, `${category} should have 30 questions`)
     assert.equal(new Set(categoryQuestions.map((question) => question.id)).size, 30)
-    assert.ok(categoryQuestions.every((question) => question.language === "en" && question.prompt && question.correctAnswer))
+    assert.ok(categoryQuestions.every((question) => question.language === "ar" && question.prompt && question.correctAnswer))
     assert.deepEqual(
       Object.fromEntries(["easy", "medium", "hard"].map((difficulty) => [
         difficulty,
@@ -64,6 +64,7 @@ test("creates an exact 4-by-2 floor with one owned tile per participant", () => 
   assert.equal(game.cells.includes(null), false)
   assert.equal([...game.players.values()].reduce((sum, player) => sum + player.territories, 0), 8)
   assert.ok(participants.every((player) => game.players.has(player.id)))
+  assert.ok([...game.players.values()].every((player) => player.kind === "human"))
 })
 
 test("uses the configured square floor sizes without empty tiles", () => {
@@ -175,7 +176,7 @@ test("plays a complete eight-player match to one winner", () => {
   const game = createGame({
     participants,
     categories: arenaCategories,
-    settings: { language: "en", timeLimitSeconds: 10 },
+    settings: { language: "ar", timeLimitSeconds: 10 },
   }, () => 0.2)
   let now = 1000
   let duels = 0

@@ -8,7 +8,7 @@ const toast = $("#toast")
 const palette = ["#B08D57", "#8CA98C", "#3E5A3F", "#D9C7A3", "#B08D57", "#8CA98C", "#3E5A3F", "#D9C7A3", "#B08D57", "#8CA98C"]
 let config = { categories: [], playerCounts: [], onlineEnabled: false }
 let socket = null
-let activeMode = "solo"
+let activeMode = "local"
 let roomCode = ""
 let currentGame = null
 let toastTimer = null
@@ -44,7 +44,7 @@ function setInlineError(target, message) {
 
 function send(payload) {
   if (!socket || socket.readyState !== WebSocket.OPEN) {
-    showToast("The arena connection is not ready. Try again.")
+    showToast("اتصال الساحة غير جاهز. حاول مجددًا.")
     return
   }
   socket.send(JSON.stringify(payload))
@@ -52,7 +52,7 @@ function send(payload) {
 
 function requestParentAccessToken() {
   if (window.parent === window) {
-    return Promise.reject(new Error("Open this invite from Our Moments and sign in to join a private room."))
+    return Promise.reject(new Error("افتح الدعوة من Our Moments وسجّل الدخول للانضمام إلى غرفة خاصة."))
   }
   return new Promise((resolve, reject) => {
     const requestId = `${Date.now()}-${Math.random().toString(36).slice(2)}`
@@ -79,10 +79,10 @@ function ensureConnection() {
   const protocol = location.protocol === "https:" ? "wss:" : "ws:"
   const connection = new WebSocket(`${protocol}//${location.host}/dominion/ws`)
   socket = connection
-  setConnection(false, "Connecting to arena…")
+  setConnection(false, "جار الاتصال بالساحة…")
   connection.addEventListener("open", () => {
     if (socket !== connection) return
-    setConnection(true, "Connected to arena")
+    setConnection(true, "متصل بالساحة")
   })
   connection.addEventListener("message", (event) => {
     if (socket !== connection) return
@@ -90,7 +90,7 @@ function ensureConnection() {
     try {
       message = JSON.parse(event.data)
     } catch {
-      showToast("The arena sent an invalid response.")
+      showToast("أرسلت الساحة استجابة غير صالحة.")
       return
     }
     if (message.type === "error") {
@@ -110,25 +110,25 @@ function ensureConnection() {
   connection.addEventListener("close", () => {
     if (socket !== connection) return
     socket = null
-    setConnection(false, "Disconnected")
+    setConnection(false, "غير متصل")
     if (!manualClose && !setupView.classList.contains("hidden")) {
-      showToast("Connection closed. Reconnect to continue.")
+      showToast("انقطع الاتصال. أعد الاتصال للمتابعة.")
     }
   })
   connection.addEventListener("error", () => {
-    if (socket === connection) setConnection(false, "Connection error")
+    if (socket === connection) setConnection(false, "خطأ في الاتصال")
   })
 }
 
 function modeName(mode) {
-  return mode === "solo" ? "Solo vs AI" : mode === "local" ? "Pass & play" : "Private room"
+  return mode === "local" ? "لعب محلي" : "غرفة خاصة"
 }
 
 function renderLobby(lobby) {
   showView("lobby")
   setInlineError(lobbyError, "")
   $("#room-code").textContent = lobby.code
-  $("#lobby-count").textContent = `${lobby.members.length} / ${lobby.playerCount} players`
+  $("#lobby-count").textContent = `${lobby.members.length} / ${lobby.playerCount} لاعبًا`
   const memberMarkup = lobby.members.map((member, index) => {
     const isMe = member.id === lobby.me
     const canChange = !currentGame && isMe && lobby.mode === "online"
@@ -136,19 +136,19 @@ function renderLobby(lobby) {
       `<option value="${escapeHtml(category)}" ${member.category === category ? "selected" : ""}>${escapeHtml(category)}</option>`,
     ).join("")
     const categoryContent = canChange
-      ? `<select class="member-category" data-player-id="${escapeHtml(member.id)}" aria-label="Category for ${escapeHtml(member.name)}">${options}</select>`
+      ? `<select class="member-category" data-player-id="${escapeHtml(member.id)}" aria-label="مجال ${escapeHtml(member.name)}">${options}</select>`
       : `<small>${escapeHtml(member.category)}</small>`
     return `<div class="lobby-player">
       <span class="player-avatar" style="--owner-color:${palette[index % palette.length]}">${escapeHtml(member.name.slice(0, 1).toUpperCase())}</span>
-      <span><strong>${escapeHtml(member.name)}${isMe ? " · YOU" : ""}</strong><small>${member.isHost ? "ROOM HOST" : "READY TO PLAY"}</small></span>
+      <span><strong>${escapeHtml(member.name)}${isMe ? " · أنت" : ""}</strong><small>${member.isHost ? "مضيف الغرفة" : "جاهز للعب"}</small></span>
       ${categoryContent}
     </div>`
   }).join("")
-  $("#lobby-players").innerHTML = memberMarkup || `<p class="answer-wait">Waiting for players to join.</p>`
+  $("#lobby-players").innerHTML = memberMarkup || `<p class="answer-wait">بانتظار انضمام اللاعبين.</p>`
   const startButton = $("#start-match")
   const isHost = lobby.me === lobby.hostId
   startButton.disabled = !isHost || lobby.members.length < 2
-  startButton.textContent = isHost ? "Start the match ↗" : "Waiting for host"
+  startButton.textContent = isHost ? "ابدأ المباراة ↗" : "بانتظار المضيف"
   startButton.onclick = () => {
     setInlineError(lobbyError, "")
     send({ type: "start" })
@@ -176,18 +176,18 @@ function renderGame(state) {
   const canChoose = state.phase === "turnSelection" && active && canControl(state, active.id)
   const eligible = new Set(canChoose ? state.eligibleOpponentIds : [])
   $("#match-status").textContent = state.phase === "finished"
-    ? "THE FLOOR HAS A WINNER"
+    ? "الساحة لها فائز"
     : state.phase === "questionBankExhausted"
-      ? "MATCH PAUSED"
-      : "THE FLOOR IS LIVE"
-  $("#match-title").innerHTML = state.phase === "finished" ? "A new <em>dominion.</em>" : "Claim your <em>territory.</em>"
+      ? "المباراة متوقفة"
+      : "الساحة نشطة"
+  $("#match-title").innerHTML = state.phase === "finished" ? "إمبراطورية <em>جديدة.</em>" : "ادّعِ <em>أرضك.</em>"
   $("#match-room-code").textContent = state.mode === "online" ? state.code : modeName(state.mode)
-  $("#territory-count").textContent = `${alive.length} players remain · ${state.cells.filter(Boolean).length} territories`
+  $("#territory-count").textContent = `${alive.length} لاعب متبقّي · ${state.cells.filter(Boolean).length} أرضًا`
   $("#turn-badge").textContent = state.phase === "finished"
-    ? "MATCH COMPLETE"
+    ? "انتهت المباراة"
     : state.phase === "duel"
-      ? (canControl(state, state.duel.turnPlayerId) ? "YOUR ANSWER" : "DUEL LIVE")
-      : (canChoose ? "YOUR TURN" : "RIVAL'S TURN")
+      ? (canControl(state, state.duel.turnPlayerId) ? "دور إجابتك" : "التحدي جارٍ")
+      : (canChoose ? "دورك" : "دور الخصم")
   $("#turn-badge").style.setProperty("--owner-color", colors.get(state.activePlayerId) || "#B08D57")
 
   const grid = $("#floor-grid")
@@ -200,7 +200,7 @@ function renderGame(state) {
     const isEligible = eligible.has(ownerId)
     return `<button type="button" class="territory ${isEligible ? "eligible" : ""} ${owner.status !== "active" ? "eliminated" : ""}"
       style="--owner-color:${color}" data-owner-id="${escapeHtml(ownerId)}"
-      aria-label="${isEligible ? `Challenge ${escapeHtml(owner.name)}` : `${escapeHtml(owner.name)} territory`}"
+      aria-label="${isEligible ? `تحدي ${escapeHtml(owner.name)}` : `أرض ${escapeHtml(owner.name)}`}"
       ${isEligible ? "" : "disabled"}>
       <span class="territory-avatar">${escapeHtml(owner.avatar || owner.name.slice(0, 1).toUpperCase())}</span>
       <span class="territory-name">${escapeHtml(owner.name)}</span>
@@ -213,13 +213,13 @@ function renderGame(state) {
 
   $("#floor-hint").textContent = state.phase === "turnSelection"
     ? canChoose
-      ? "Choose a glowing neighboring territory to challenge."
-      : `${active?.name || "Your rival"} is choosing a challenge.`
+      ? "اختر أرضًا مجاورة مضيئة لتبدأ التحدي."
+      : `${active?.name || "الخصم"} يختار التحدي.`
     : state.phase === "duel"
-      ? "The duel is live. A correct answer passes the next question."
+      ? "التحدي جارٍ. الإجابة الصحيحة تنقل السؤال التالي."
       : state.phase === "finished"
-        ? "Every territory now belongs to the winner."
-        : "The question bank needs more questions to continue this match."
+        ? "كل الأراضي أصبحت للفائز."
+        : "لا يتبقى من الأسئلة ما يكفي لمتابعة المباراة."
 
   $("#player-list").innerHTML = state.players.map((player) => {
     const color = colors.get(player.id) || "#B08D57"
@@ -236,24 +236,24 @@ function renderDuel(state, playersById) {
   const title = $("#duel-title")
   if (state.phase === "finished") {
     const winner = playersById.get(state.winnerId)
-    kicker.textContent = "MATCH COMPLETE"
-    title.textContent = "The floor is claimed."
-    content.innerHTML = `<div class="winner-card"><div class="winner-crown">♛</div><h3>${escapeHtml(winner?.name || "Winner")}</h3><p>Dominion claimed · ${winner?.territories || 0} territories</p></div>
-      <button class="primary-button" id="new-match" type="button" style="width:100%;margin-top:12px">Play another match ↗</button>`
+    kicker.textContent = "انتهت المباراة"
+    title.textContent = "تمت استعادة الأرض."
+    content.innerHTML = `<div class="winner-card"><div class="winner-crown">♛</div><h3>${escapeHtml(winner?.name || "الفائز")}</h3><p>دومينيون تم الاستيلاء عليه · ${winner?.territories || 0} أرضًا</p></div>
+      <button class="primary-button" id="new-match" type="button" style="width:100%;margin-top:12px">العب مباراة أخرى ↗</button>`
     $("#new-match").addEventListener("click", leaveRoom)
     return
   }
   if (state.phase === "questionBankExhausted") {
-    kicker.textContent = "MATCH PAUSED"
-    title.textContent = "Question bank exhausted."
-    content.innerHTML = `<div class="answer-wait">There are no unused questions left in ${escapeHtml(state.exhaustedCategory || "this category")}. The match has paused rather than repeating a question or choosing a winner unfairly.</div>`
+    kicker.textContent = "المباراة متوقفة"
+    title.textContent = "نفد رصيد الأسئلة."
+    content.innerHTML = `<div class="answer-wait">لا توجد أسئلة غير مستخدمة في مجال ${escapeHtml(state.exhaustedCategory || "هذا المجال")}. توقف المباراة بدل تكرار سؤال أو اختيار فائز عشوائيًا.</div>`
     return
   }
   if (state.phase !== "duel" || !state.duel) {
-    kicker.textContent = "NEXT MOVE"
-    title.textContent = "Choose a rival."
+    kicker.textContent = "الحركة التالية"
+    title.textContent = "اختر خصمًا."
     const active = playersById.get(state.activePlayerId)
-    content.innerHTML = `<div class="answer-wait">${canControl(state, state.activePlayerId) ? "Tap one of the glowing neighboring territories to start your duel." : `${escapeHtml(active?.name || "A rival")} is choosing a territory.`}</div>`
+    content.innerHTML = `<div class="answer-wait">${canControl(state, state.activePlayerId) ? "اضغط إحدى الأراضي المضيئة المجاورة لبدء التحدي." : `${escapeHtml(active?.name || "الخصم")} يختار الأرض.`}</div>`
     return
   }
 
@@ -262,18 +262,18 @@ function renderDuel(state, playersById) {
   const challenger = playersById.get(duel.challengerId)
   const defender = playersById.get(duel.defenderId)
   const playerCanAnswer = canControl(state, duel.turnPlayerId)
-  kicker.textContent = `${escapeHtml(duel.category)} · QUESTION ${duel.turnNumber}`
-  title.textContent = `${challenger?.name || "Player"} vs ${defender?.name || "Player"}`
+  kicker.textContent = `${escapeHtml(duel.category)} · السؤال ${duel.turnNumber}`
+  title.textContent = `${challenger?.name || "اللاعب"} ضد ${defender?.name || "اللاعب"}`
   const questionMarkup = `<p class="question-category">${escapeHtml(duel.category)}</p>
     <p class="question-prompt">${escapeHtml(duel.question.prompt)}</p>
-    <div class="question-turn"><span>${playerCanAnswer ? "Your turn to answer" : `${escapeHtml(responder?.name || "Rival")} is answering`}</span><b id="timer-label">10s</b></div>
+    <div class="question-turn"><span>${playerCanAnswer ? "دورك للإجابة" : `${escapeHtml(responder?.name || "الخصم")} يجيب الآن`}</span><b id="timer-label">10 ث</b></div>
     <div class="timer-track"><div id="timer-fill" class="timer-fill"></div></div>`
   if (!playerCanAnswer) {
-    content.innerHTML = `${questionMarkup}<div class="answer-wait">Waiting for ${escapeHtml(responder?.name || "the current player")} to answer.</div>`
+    content.innerHTML = `${questionMarkup}<div class="answer-wait">بانتظار إجابة ${escapeHtml(responder?.name || "اللاعب الحالي")}.</div>`
   } else {
     content.innerHTML = `${questionMarkup}<form id="answer-form" class="answer-form">
-      <input id="answer-input" class="answer-input" maxlength="200" autocomplete="off" placeholder="Type your answer…" required aria-label="Your answer">
-      <button class="primary-button answer-submit" type="submit" aria-label="Submit answer">↗</button>
+      <input id="answer-input" class="answer-input" maxlength="200" autocomplete="off" placeholder="اكتب إجابتك…" required aria-label="إجابتك">
+      <button class="primary-button answer-submit" type="submit" aria-label="إرسال الإجابة">↗</button>
     </form>`
     $("#answer-form").addEventListener("submit", (event) => {
       event.preventDefault()
@@ -288,7 +288,7 @@ function renderDuel(state, playersById) {
     const remaining = Math.max(0, Math.ceil((duel.deadlineAt - Date.now()) / 1000))
     const label = $("#timer-label")
     const fill = $("#timer-fill")
-    if (label) label.textContent = `${remaining}s`
+    if (label) label.textContent = `${remaining} ث`
     if (fill) fill.style.transform = `scaleX(${Math.max(0, remaining / state.settings.timeLimitSeconds)})`
   }, 200)
 }
@@ -303,12 +303,12 @@ function leaveRoom() {
   currentGame = null
   roomCode = ""
   showView("setup")
-  setConnection(false, "Disconnected")
+  setConnection(false, "غير متصل")
 }
 
 function setupMode(mode) {
   if (mode === "online" && !config.onlineEnabled) {
-    setInlineError(setupError, "Private rooms need the Our Moments account service to be configured.")
+    setInlineError(setupError, "تتطلب الغرف الخاصة إعداد حساب Our Moments.")
     return
   }
   activeMode = mode
@@ -320,14 +320,14 @@ function setupMode(mode) {
   $("#local-names-field").classList.toggle("hidden", mode !== "local")
   $("#join-panel").classList.toggle("hidden", mode !== "online")
   const button = $("#create-form button[type=submit]")
-  button.innerHTML = mode === "solo" ? "Build my floor <span>↗</span>" : mode === "local" ? "Start local game <span>↗</span>" : "Create private room <span>↗</span>"
+  button.innerHTML = mode === "local" ? "ابدأ اللعب المحلي <span>↗</span>" : "أنشئ غرفة خاصة <span>↗</span>"
 }
 
 async function openRoom() {
   const name = $("#display-name").value.trim()
   const category = $("#category-select").value
   if (!name || !category) {
-    setInlineError(setupError, "Enter a name and choose a category.")
+    setInlineError(setupError, "أدخل اسمًا واختر مجالًا للأسئلة.")
     return
   }
   let accessToken
@@ -350,7 +350,6 @@ async function openRoom() {
     name,
     category,
     playerCount,
-    aiDifficulty: $("#ai-difficulty").value,
     localPlayerNames,
     accessToken,
   }
@@ -367,11 +366,11 @@ async function joinRoom(event) {
   const code = $("#room-code-input").value.trim().toUpperCase()
   const category = $("#category-select").value
   if (!name || !category) {
-    setInlineError(setupError, "Enter your name and choose a category first.")
+    setInlineError(setupError, "أدخل اسمك واختر مجالًا للأسئلة أولًا.")
     return
   }
   if (!/^[A-F0-9]{16}$/.test(code)) {
-    setInlineError(setupError, "Enter the 16-character invite code.")
+    setInlineError(setupError, "أدخل رمز الدعوة المؤلف من 16 رمزًا.")
     return
   }
   localStorage.setItem("dominion-display-name", name)
@@ -394,9 +393,9 @@ async function copyInvite() {
   invite.searchParams.set("dominionRoom", roomCode)
   try {
     await navigator.clipboard.writeText(invite.toString())
-    showToast("Invite link copied.")
+    showToast("تم نسخ رابط الدعوة.")
   } catch {
-    showToast(`Share room code: ${roomCode}`)
+    showToast(`شارك رمز الغرفة: ${roomCode}`)
   }
 }
 
@@ -404,17 +403,17 @@ async function initialize() {
   $("#display-name").value = localStorage.getItem("dominion-display-name") || ""
   try {
     const response = await fetch("/dominion/api/config", { cache: "no-store" })
-    if (!response.ok) throw new Error("The Dominion configuration could not be loaded.")
+    if (!response.ok) throw new Error("تعذّر تحميل إعدادات دومينيون.")
     config = await response.json()
     $("#category-select").innerHTML = config.categories.map((category) => `<option value="${escapeHtml(category)}">${escapeHtml(category)}</option>`).join("")
-    $("#floor-size").innerHTML = config.playerCounts.map((count) => `<option value="${count}">${count} territories</option>`).join("")
+    $("#floor-size").innerHTML = config.playerCounts.map((count) => `<option value="${count}">${count} أرضًا</option>`).join("")
     $("#floor-size").value = "8"
     const onlineTab = document.querySelector('.mode-tab[data-mode="online"]')
     onlineTab.disabled = !config.onlineEnabled
-    onlineTab.title = config.onlineEnabled ? "Private rooms for signed-in friends" : "Private rooms require Supabase configuration"
-    setConnection(true, "Ready to enter arena")
+    onlineTab.title = config.onlineEnabled ? "غرف خاصة للأصدقاء المسجلين" : "تتطلب الغرف الخاصة إعداد Supabase"
+    setConnection(true, "جاهز لدخول الساحة")
   } catch (error) {
-    setConnection(false, "Arena unavailable")
+    setConnection(false, "الساحة غير متاحة")
     setInlineError(setupError, error.message)
     return
   }

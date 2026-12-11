@@ -5,14 +5,12 @@ const {
   beginDuel,
   createGame,
   expireDuel,
-  getEligibleOpponents,
   getPublicState,
   submitAnswer,
 } = require("./dominion-engine.cjs")
 const { categories, questions } = require("./dominion-questions.cjs")
 
 const rooms = new Map()
-const AI_ACCURACY = { easy: 0.42, medium: 0.62, hard: 0.8, expert: 0.93 }
 const USER_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
 function send(socket, payload) {
@@ -77,14 +75,14 @@ async function supabaseFetch(pathname, accessToken) {
     })
     if (!response.ok) {
       if (response.status === 401 || response.status === 403) {
-        throw new Error("Sign in to Our Moments again before joining an online match.")
+        throw new Error("سجّل الدخول إلى Our Moments مجددًا قبل الانضمام إلى غرفة خاصة.")
       }
-      throw new Error("Couldn't verify your private-space access. Please try again.")
+      throw new Error("تعذّر التحقق من صلاحية دخولك إلى المساحة الخاصة. حاول مجددًا.")
     }
     return response.json()
   } catch (error) {
     if (error.name === "AbortError") {
-      throw new Error("The private-space check timed out. Please try again.")
+      throw new Error("انتهت مهلة التحقق من المساحة الخاصة. حاول مجددًا.")
     }
     throw error
   } finally {
@@ -123,19 +121,6 @@ async function assertRoomFriends(accessToken, userId, room) {
     if (!outgoing.has(memberId) || !incoming.has(memberId)) {
       throw new Error("Only accepted friends in your private circle can join this room.")
     }
-  }
-}
-
-function createAiPlayer(index, difficulty = null) {
-  const levels = ["easy", "medium", "hard", "expert"]
-  const skill = difficulty || levels[Math.floor(Math.random() * levels.length)]
-  return {
-    id: `ai-${randomUUID()}`,
-    name: `AI ${String(index + 1).padStart(2, "0")}`,
-    avatar: ["🟠", "🟤", "✨", "⚡"][index % 4],
-    category: categories[Math.floor(Math.random() * categories.length)],
-    kind: "ai",
-    difficulty: skill,
   }
 }
 
@@ -188,20 +173,16 @@ function makeParticipants(room) {
     category: member.category,
     kind: "human",
   }))
-  const needed = room.playerCount - participants.length
-  for (let index = 0; index < needed; index += 1) {
-    participants.push(createAiPlayer(index, room.aiDifficulty))
-  }
-  if (room.mode === "solo" && participants.length === 0) {
-    throw new Error("Add at least one player before starting a solo match.")
-  }
   return participants
 }
 
 function startGame(room) {
   if (room.game) throw new Error("This match has already started.")
+  if (room.mode === "local" && room.localPlayers.length < 2) {
+    throw new Error("أدخل اسم لاعبين على الأقل للمشاركة المحلية.")
+  }
   if (room.mode === "online" && room.members.size < 2) {
-    throw new Error("Invite at least one friend before starting an online match.")
+    throw new Error("ادعُ صديقًا واحدًا على الأقل قبل بدء مباراة الغرفة الخاصة.")
   }
   const participants = makeParticipants(room)
   room.game = createGame({
@@ -210,17 +191,11 @@ function startGame(room) {
     mode: room.mode,
     participants,
     categories,
-    settings: { language: "en", timeLimitSeconds: 10 },
+    settings: { language: "ar", timeLimitSeconds: 10 },
   })
   room.startedAt = Date.now()
   broadcast(room)
   dispatch(room)
-}
-
-function chooseAiOpponent(room, playerId) {
-  const targets = getEligibleOpponents(room.game, playerId)
-  if (!targets.length) return null
-  return targets[Math.floor(Math.random() * targets.length)]
 }
 
 function dispatch(room) {
@@ -229,57 +204,13 @@ function dispatch(room) {
   const game = room.game
   if (!game || game.phase === "finished" || game.phase === "questionBankExhausted") return
 
-  if (game.phase === "turnSelection") {
-    const activePlayer = game.players.get(game.activePlayerId)
-    if (activePlayer?.kind === "ai") {
-      room.timer = setTimeout(() => {
-        try {
-          const targetId = chooseAiOpponent(room, activePlayer.id)
-          if (!targetId) return
-          beginDuel(room.game, activePlayer.id, targetId, questions, Date.now())
-          dispatch(room)
-        } catch (error) {
-          console.error("Dominion AI challenge failed:", error.message)
-          sendRoomError(room, "The question bank could not continue this match.")
-        }
-      }, 1200 + Math.floor(Math.random() * 1000))
-      room.timer.unref?.()
-    }
-    return
-  }
-
   if (game.phase === "duel" && game.duel) {
-    const responder = game.players.get(game.duel.turnPlayerId)
-    if (responder?.kind === "ai") {
-      const delay = 1400 + Math.floor(Math.random() * 1800)
-      room.timer = setTimeout(() => {
-        try {
-          if (Date.now() >= room.game.duel.deadlineAt) expireDuel(room.game)
-          else {
-            const accuracy = AI_ACCURACY[responder.difficulty] ?? AI_ACCURACY.medium
-            const answer = Math.random() < accuracy
-              ? room.game.duel.question.correctAnswer
-              : "__incorrect_answer__"
-            submitAnswer(room.game, responder.id, answer, questions)
-          }
-          dispatch(room)
-        } catch (error) {
-          console.error("Dominion AI answer failed:", error.message)
-          sendRoomError(room, "The question bank could not continue this match.")
-        }
-      }, Math.min(delay, Math.max(0, game.duel.deadlineAt - Date.now())))
-    } else {
-      room.timer = setTimeout(() => {
-        expireDuel(room.game)
-        dispatch(room)
-      }, Math.max(0, game.duel.deadlineAt - Date.now()))
-    }
+    room.timer = setTimeout(() => {
+      expireDuel(room.game)
+      dispatch(room)
+    }, Math.max(0, game.duel.deadlineAt - Date.now()))
     room.timer.unref?.()
   }
-}
-
-function sendRoomError(room, message) {
-  for (const socket of room.sockets) sendError(socket, message)
 }
 
 function canControl(socket, room, playerId) {
@@ -303,14 +234,14 @@ async function handleCreate(socket, message) {
   if (socket.pendingAction) throw new Error("Please wait for the current room action to finish.")
   socket.pendingAction = true
   try {
-    const mode = ["solo", "local", "online"].includes(message.mode) ? message.mode : null
+    const mode = ["local", "online"].includes(message.mode) ? message.mode : null
     const name = cleanName(message.name)
     const category = validCategory(message.category) ? message.category : null
     const playerCount = Number(message.playerCount)
-    if (!mode) throw new Error("Choose solo, local, or online play.")
+    if (!mode) throw new Error("اختر اللعب المحلي أو غرفة خاصة.")
     if (!name) throw new Error("Enter a display name.")
     if (!category) throw new Error("Choose a question category.")
-    if (!PLAYER_COUNTS.includes(playerCount)) throw new Error("Choose a supported floor size.")
+    if (!PLAYER_COUNTS.includes(playerCount))     throw new Error("اختر حجم ساحة مدعومًا.")
     const authenticatedMember = mode === "online" ? await authenticateMember(message.accessToken) : null
 
     const code = roomCode()
@@ -323,7 +254,6 @@ async function handleCreate(socket, message) {
       hostId,
       members: new Map([[hostId, host]]),
       localPlayers: [],
-      aiDifficulty: ["easy", "medium", "hard", "expert"].includes(message.aiDifficulty) ? message.aiDifficulty : null,
       sockets: new Set([socket]),
       game: null,
       timer: null,
@@ -363,8 +293,8 @@ async function handleJoin(socket, message) {
     const name = cleanName(message.name)
     const category = validCategory(message.category) ? message.category : null
     if (!/^[A-F0-9]{16}$/.test(code)) throw new Error("Enter a valid 16-character room code.")
-    if (!name) throw new Error("Enter a display name.")
-    if (!category) throw new Error("Choose a question category.")
+    if (!name) throw new Error("أدخل اسمًا ظاهرا.")
+    if (!category) throw new Error("اختر مجالًا للأسئلة.")
     const authenticatedMember = await authenticateMember(message.accessToken)
     const room = rooms.get(code)
     if (!room || room.mode !== "online" || room.game) throw new Error("That room is not accepting players.")
@@ -455,11 +385,12 @@ function handleClose(socket) {
     return
   }
 
-  const gamePlayer = room.game?.players.get(connection.playerId)
-  if (gamePlayer?.status === "active") {
-    gamePlayer.kind = "ai"
-    gamePlayer.difficulty = "easy"
-    gamePlayer.name = `${gamePlayer.name} · AI`
+  if (room.game) {
+    const gamePlayer = room.game.players.get(connection.playerId)
+    if (gamePlayer?.status === "active") {
+      gamePlayer.status = "eliminated"
+      gamePlayer.territories = 0
+    }
   }
   room.members.delete(connection.playerId)
   if (room.members.size === 0) {

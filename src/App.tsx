@@ -54,7 +54,7 @@ const views: { name: View; icon: typeof Image }[] = [
 ]
 const gameLibrary: { id: string; name: string; category: string; description: string; icon: typeof Gamepad2 }[] = [
   { id: 'actor', name: 'الممثل', category: 'لعبة جماعية · أدوار سرية', description: 'نفّذوا مهمات سرية، اكتشفوا الممثل بينكم، وصوّتوا من هواتفكم قبل أن ينجو.', icon: Gamepad2 },
-  { id: 'dominion', name: 'DOMINION — THE QUIZ ARENA', category: 'STRATEGY TRIVIA · TERRITORY CONTROL', description: 'Win live trivia duels, claim neighboring territories, and take over the floor with friends or AI rivals.', icon: Compass },
+  { id: 'dominion', name: 'دومينيون — ساحة الأسئلة العربية', category: 'ألغاز عربية · لعبة غزو الأراضي', description: 'نافِس أصدقائك في تحديات الأسئلة العربية، وادخل أراضيهم، وسيطر على الساحة بلا خصوم ذكية.', icon: Compass },
   { id: 'laabati', name: 'لعبتي', category: 'MULTIPLAYER TEAM QUIZ', description: 'Challenge your friends to guess the most popular answers. Create a room and let every player join from their phone.', icon: Gamepad2 },
 ]
 const settingItems: { title: string; detail: string; icon: typeof Shield }[] = [
@@ -436,7 +436,7 @@ function App() {
     window.history.replaceState(null, '', `${window.location.pathname}${remainingQuery ? `?${remainingQuery}` : ''}${window.location.hash}`)
     if (!/^[a-f0-9]{16}$/i.test(inviteCode)) {
       // oxlint-disable-next-line react/set-state-in-effect
-      setNotice('That DOMINION invite link is invalid.')
+      setNotice('رابط دعوة دومينيون غير صالح.')
       return
     }
     setDominionInviteCode(inviteCode.toUpperCase())
@@ -1406,7 +1406,7 @@ function App() {
           <p className="privacy-note"><Shield size={14} /> Shared only with your private space.</p>
           <button className="primary-btn modal-submit" disabled={uploading || preparingUpload || !preparedUploadFile}>{uploading ? 'Saving your moment…' : preparingUpload ? 'Preparing your photo…' : <><Plus size={16} /> Share this moment</>}</button>
         </form></Modal>}
-        {gameOpen && <Modal onClose={() => { setGameOpen(false); setDominionInviteCode(''); setActorInviteCode('') }} title={selectedGameId === 'dominion' ? 'DOMINION — THE QUIZ ARENA' : selectedGameId === 'actor' ? 'الممثل — لعبة الأدوار السرية' : 'لعبتي — تحدي الإجابات'} wide fullScreen><iframe ref={selectedGameId === 'dominion' || selectedGameId === 'actor' ? gameIframeRef : undefined} className="game-iframe" src={selectedGameId === 'dominion' ? `/dominion/${dominionInviteCode ? `?room=${encodeURIComponent(dominionInviteCode)}` : ''}` : selectedGameId === 'actor' ? `/actor/${actorInviteCode ? `?room=${encodeURIComponent(actorInviteCode)}` : ''}` : '/game/'} title={selectedGameId === 'dominion' ? 'Dominion, the quiz arena' : selectedGameId === 'actor' ? 'الممثل، لعبة الأدوار السرية' : 'لعبتي، لعبة استطلاع جماعية'} allow="clipboard-write" /></Modal>}
+        {gameOpen && <Modal onClose={() => { setGameOpen(false); setDominionInviteCode(''); setActorInviteCode('') }} title={selectedGameId === 'dominion' ? 'دومينيون — ساحة الأسئلة العربية' : selectedGameId === 'actor' ? 'الممثل — لعبة الأدوار السرية' : 'لعبتي — تحدي الإجابات'} wide fullScreen><iframe ref={selectedGameId === 'dominion' || selectedGameId === 'actor' ? gameIframeRef : undefined} className="game-iframe" src={selectedGameId === 'dominion' ? `/dominion/${dominionInviteCode ? `?room=${encodeURIComponent(dominionInviteCode)}` : ''}` : selectedGameId === 'actor' ? `/actor/${actorInviteCode ? `?room=${encodeURIComponent(actorInviteCode)}` : ''}` : '/game/'} title={selectedGameId === 'dominion' ? 'دومينيون، ساحة الأسئلة العربية' : selectedGameId === 'actor' ? 'الممثل، لعبة الأدوار السرية' : 'لعبتي، لعبة استطلاع جماعية'} allow="clipboard-write" /></Modal>}
         {authOpen && <AuthModal initialMode={passwordRecovery ? 'update' : 'signin'} onClose={() => { setAuthOpen(false); setPasswordRecovery(false) }} onNotice={setNotice} />}
         {viewer && <PhotoViewer post={viewer} posts={viewerPosts} onClose={() => setViewer(null)} onNext={(post) => setViewer(post)} onLike={() => void toggleLike(viewer)} onComment={() => setCommentsFor(viewer)} />}
         {commentsFor && <CommentsModal post={commentsFor} onClose={() => setCommentsFor(null)} onNotice={setNotice} />}

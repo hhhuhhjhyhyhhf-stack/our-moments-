@@ -135,18 +135,18 @@ test("private rooms require the invite code and start a server-owned match", asy
     type: "create",
     mode: "online",
     name: "Host",
-    category: "Geography",
+    category: "الجغرافيا",
     playerCount: 8,
     accessToken: "invalid-access-token-for-tests",
   })
   const invalidSession = await waitFor(host, (message) => message.type === "error")
-  assert.match(invalidSession.message, /Sign in to Our Moments again/)
+  assert.match(invalidSession.message, /سجّل الدخول|Sign in to Our Moments again/)
 
   send(host, {
     type: "create",
     mode: "online",
     name: "Host",
-    category: "Geography",
+    category: "الجغرافيا",
     playerCount: 8,
     accessToken: HOST_TOKEN,
   })
@@ -164,7 +164,7 @@ test("private rooms require the invite code and start a server-owned match", asy
     type: "join",
     code: "0000000000000000",
     name: "Stranger",
-    category: "Science",
+    category: "العلوم",
     accessToken: STRANGER_TOKEN,
   })
   const rejected = await waitFor(stranger, (message) => message.type === "error")
@@ -174,7 +174,7 @@ test("private rooms require the invite code and start a server-owned match", asy
     type: "join",
     code: created.code,
     name: "Stranger",
-    category: "Science",
+    category: "العلوم",
     accessToken: STRANGER_TOKEN,
   })
   const nonFriend = await waitFor(stranger, (message) => message.type === "error")
@@ -189,7 +189,7 @@ test("private rooms require the invite code and start a server-owned match", asy
     type: "join",
     code: created.code,
     name: "Guest",
-    category: "Science",
+    category: "العلوم",
     accessToken: GUEST_TOKEN,
   })
   const joined = await waitFor(guest, (message) => message.type === "lobby")
@@ -202,15 +202,15 @@ test("private rooms require the invite code and start a server-owned match", asy
 
   send(host, { type: "start" })
   const state = await waitFor(host, (message) => message.type === "state")
-  assert.equal(state.state.cells.filter(Boolean).length, 8)
+  assert.equal(state.state.cells.filter(Boolean).length, 2)
   assert.equal(state.state.players.filter((player) => player.kind === "human").length, 2)
-  assert.equal(state.state.players.filter((player) => player.kind === "ai").length, 6)
+  assert.equal(state.state.players.some((player) => player.kind === "ai"), false)
   assert.equal("correctAnswer" in (state.state.duel?.question || {}), false)
   const guestState = await waitFor(guest, (message) => message.type === "state")
-  assert.equal(guestState.state.players.length, 8)
+  assert.equal(guestState.state.players.length, 2)
 })
 
-test("local pass-and-play starts with named players and fills remaining territories with AI", async () => {
+test("local pass-and-play starts with named players and no AI participants", async () => {
   const host = makeClient()
   await new Promise((resolve, reject) => {
     host.socket.once("open", resolve)
@@ -220,18 +220,15 @@ test("local pass-and-play starts with named players and fills remaining territor
     type: "create",
     mode: "local",
     name: "Player One",
-    category: "Geography",
+    category: "الجغرافيا",
     localPlayerNames: ["Player Two"],
     playerCount: 8,
-    aiDifficulty: "hard",
   })
   const match = await waitFor(host, (message) => message.type === "state")
   assert.equal(match.state.mode, "local")
   assert.equal(match.state.players.filter((player) => player.kind === "human").length, 2)
   assert.equal(match.state.players.find((player) => player.name === "Player Two").kind, "human")
-  const aiPlayers = match.state.players.filter((player) => player.kind === "ai")
-  assert.equal(aiPlayers.length, 6)
-  assert.ok(aiPlayers.every((player) => player.difficulty === "hard"))
+  assert.equal(match.state.players.some((player) => player.kind === "ai"), false)
 })
 
 test("rejects duplicated local names and multiple rooms on a single socket", async () => {
@@ -244,7 +241,7 @@ test("rejects duplicated local names and multiple rooms on a single socket", asy
     type: "create",
     mode: "local",
     name: "Same Name",
-    category: "Geography",
+    category: "الجغرافيا",
     localPlayerNames: ["Same Name"],
     playerCount: 8,
   })
@@ -255,7 +252,7 @@ test("rejects duplicated local names and multiple rooms on a single socket", asy
     type: "create",
     mode: "online",
     name: "Host",
-    category: "Geography",
+    category: "الجغرافيا",
     playerCount: 8,
     accessToken: HOST_TOKEN,
   })
@@ -264,7 +261,7 @@ test("rejects duplicated local names and multiple rooms on a single socket", asy
     type: "create",
     mode: "online",
     name: "Second Room",
-    category: "Science",
+    category: "العلوم",
     playerCount: 8,
     accessToken: HOST_TOKEN,
   })
