@@ -8,6 +8,7 @@ let socket = null
 let roomCode = ""
 let toastTimer = null
 let manualClose = false
+const preloadedChallengeImages = new Map()
 
 const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (character) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
@@ -126,6 +127,20 @@ function renderLobby(lobby) {
   })
 }
 
+function preloadChallengeImage(url) {
+  if (!url) return Promise.resolve()
+  if (preloadedChallengeImages.has(url)) return Promise.resolve()
+  return new Promise((resolve) => {
+    const image = new Image()
+    image.onload = () => {
+      preloadedChallengeImages.set(url, image)
+      resolve()
+    }
+    image.onerror = resolve
+    image.src = url
+  })
+}
+
 function renderGame(state) {
   showView("game")
   const teamNames = state.teamNames
@@ -142,7 +157,17 @@ function renderGame(state) {
   document.querySelector(`.team-${state.activeTeam.toLowerCase()}-score`).classList.add("active")
 
   $("#image-category").textContent = state.item.category
-  $("#challenge-image").src = state.item.image
+  const challengeImage = $("#challenge-image")
+  if (!state.item.image) {
+    challengeImage.removeAttribute("src")
+    challengeImage.dataset.pendingUrl = ""
+  }
+  void preloadChallengeImage(state.item.image).then(() => {
+    if (state.item.image !== challengeImage.dataset.pendingUrl) return
+    challengeImage.removeAttribute("data-pending-url")
+    challengeImage.src = state.item.image
+  })
+  challengeImage.dataset.pendingUrl = state.item.image
 
   const judgePanel = $("#judge-panel")
   judgePanel.classList.toggle("hidden", !state.isHost || state.phase !== "playing")
