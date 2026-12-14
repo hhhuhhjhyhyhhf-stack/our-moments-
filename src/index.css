@@ -2,8 +2,8 @@
 
 :root {
   font-family: "Manrope", "Noto Sans Arabic", "Avenir Next", Avenir, sans-serif;
-  color: #093345;
-  background: #DBBCB1;
+  color: #2A0E00;
+  background: #FFE2C2;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -11,51 +11,51 @@
   font-optical-sizing: auto;
   font-weight: 400;
   font-feature-settings: "ss01" on;
-  --ink: #093345;
-  --brown: #694844;
-  --burnt: #0D5E71;
-  --orange: #0D5E71;
-  --peach: #A67D76;
-  --cream: #DBBCB1;
-  --canvas: #DBBCB1;
-  --surface: #DBBCB1;
-  --surface-soft: color-mix(in srgb, #DBBCB1 82%, #A67D76);
-  --surface-tint: color-mix(in srgb, #DBBCB1 58%, #A67D76);
-  --line: color-mix(in srgb, #694844 13%, #DBBCB1);
-  --muted: #694844;
-  --subtle: #0D5E71;
-  --shadow: 0 12px 38px rgba(105, 72, 68, .055);
-  --shadow-card: 0 5px 22px rgba(105, 72, 68, .055);
-  --neon-soft: rgba(13, 94, 113, .16);
-  --neon-strong: rgba(13, 94, 113, .3);
-  --action-start: #0D5E71;
-  --action-end: #694844;
-  --action-ink: #DBBCB1;
+  --ink: #2A0E00;
+  --brown: #5A1F00;
+  --burnt: #A63A00;
+  --orange: #FF6A00;
+  --peach: #FFB36B;
+  --cream: #FFE2C2;
+  --canvas: #FFE2C2;
+  --surface: #FFE2C2;
+  --surface-soft: color-mix(in srgb, #FFE2C2 82%, #FFB36B);
+  --surface-tint: color-mix(in srgb, #FFE2C2 58%, #FFB36B);
+  --line: color-mix(in srgb, #5A1F00 13%, #FFE2C2);
+  --muted: #5A1F00;
+  --subtle: #A63A00;
+  --shadow: 0 12px 38px rgba(90, 31, 0, .055);
+  --shadow-card: 0 5px 22px rgba(90, 31, 0, .055);
+  --neon-soft: rgba(255, 106, 0, .16);
+  --neon-strong: rgba(255, 106, 0, .3);
+  --action-start: #A63A00;
+  --action-end: #FF6A00;
+  --action-ink: #FFE2C2;
   color-scheme: light;
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --ink: #DBBCB1;
-  --brown: #A67D76;
-  --burnt: #A67D76;
-  --orange: #0D5E71;
-  --peach: #A67D76;
-  --cream: #694844;
-  --canvas: #093345;
-  --surface: #694844;
-  --surface-soft: color-mix(in srgb, #694844 82%, #0D5E71);
-  --surface-tint: color-mix(in srgb, #694844 62%, #0D5E71);
-  --line: color-mix(in srgb, #DBBCB1 17%, #694844);
-  --muted: #A67D76;
-  --subtle: color-mix(in srgb, #DBBCB1 68%, #694844);
-  --shadow: 0 12px 38px rgba(9, 51, 69, .18);
-  --shadow-card: 0 5px 22px rgba(9, 51, 69, .14);
-  --neon-soft: rgba(13, 94, 113, .25);
-  --neon-strong: rgba(13, 94, 113, .46);
-  --action-start: #0D5E71;
-  --action-end: #694844;
-  --action-ink: #DBBCB1;
+  --ink: #FFE2C2;
+  --brown: #FFB36B;
+  --burnt: #FFB36B;
+  --orange: #FF6A00;
+  --peach: #FFB36B;
+  --cream: #5A1F00;
+  --canvas: #2A0E00;
+  --surface: #5A1F00;
+  --surface-soft: color-mix(in srgb, #5A1F00 82%, #A63A00);
+  --surface-tint: color-mix(in srgb, #5A1F00 62%, #A63A00);
+  --line: color-mix(in srgb, #FFE2C2 17%, #5A1F00);
+  --muted: #FFB36B;
+  --subtle: color-mix(in srgb, #FFE2C2 68%, #5A1F00);
+  --shadow: 0 12px 38px rgba(42, 14, 0, .18);
+  --shadow-card: 0 5px 22px rgba(42, 14, 0, .14);
+  --neon-soft: rgba(255, 106, 0, .25);
+  --neon-strong: rgba(255, 106, 0, .46);
+  --action-start: #A63A00;
+  --action-end: #FF6A00;
+  --action-ink: #FFE2C2;
 }
 
 * { box-sizing: border-box; }
@@ -63,5 +63,5 @@ body { margin: 0; min-width: 0; min-height: 100vh; background: var(--canvas); }
 button, input, select { font: inherit; }
 button { color: inherit; }
 button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; box-shadow: 0 0 0 5px var(--neon-soft); }
-::selection { color: var(--ink); background: rgba(166, 125, 118, .45); }
+::selection { color: var(--ink); background: rgba(255, 179, 107, .45); }
 #root { min-height: 100vh; }
