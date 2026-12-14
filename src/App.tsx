@@ -56,6 +56,7 @@ const gameLibrary: { id: string; name: string; category: string; description: st
   { id: 'actor', name: 'الممثل', category: 'لعبة جماعية · أدوار سرية', description: 'نفّذوا مهمات سرية، اكتشفوا الممثل بينكم، وصوّتوا من هواتفكم قبل أن ينجو.', icon: Gamepad2 },
   { id: 'dominion', name: 'تحدي الصور', category: 'لعبة فرق · صور وتصنيفات', description: 'قسّم اللاعبين إلى فريقين، راقب العدّاد، وشاهد الصور ثم حسم المضيف الإجابة الصحيحة والتخطي والعقوبات.', icon: Compass },
   { id: 'laabati', name: 'لعبتي', category: 'MULTIPLAYER TEAM QUIZ', description: 'Challenge your friends to guess the most popular answers. Create a room and let every player join from their phone.', icon: Gamepad2 },
+  { id: 'image-game', name: 'لمحة — تحدّي الصور', category: 'لعبة فرق مباشرة', description: 'خمّنوا الصور مع فريقين؛ المضيف يحكم، واللاعبون يشاهدون من هواتفهم.', icon: Images },
 ]
 const settingItems: { title: string; detail: string; icon: typeof Shield }[] = [
   { title: 'Your privacy', detail: 'Only invited people can see your shared space.', icon: Shield },
@@ -401,7 +402,7 @@ function App() {
       if (event.origin !== window.location.origin || !frameWindow || event.source !== frameWindow) return
       if (!event.data || typeof event.data !== 'object') return
       const request = event.data as { type?: unknown; requestId?: unknown }
-      const game = request.type === 'dominion:auth-request' ? 'dominion' : request.type === 'actor:auth-request' ? 'actor' : null
+      const game = request.type === 'dominion:auth-request' ? 'dominion' : request.type === 'actor:auth-request' ? 'actor' : request.type === 'image-game:auth-request' ? 'image-game' : null
       if (!game || typeof request.requestId !== 'string') return
       const responseType = `${game}:auth-response`
 
@@ -1406,7 +1407,7 @@ function App() {
           <p className="privacy-note"><Shield size={14} /> Shared only with your private space.</p>
           <button className="primary-btn modal-submit" disabled={uploading || preparingUpload || !preparedUploadFile}>{uploading ? 'Saving your moment…' : preparingUpload ? 'Preparing your photo…' : <><Plus size={16} /> Share this moment</>}</button>
         </form></Modal>}
-        {gameOpen && <Modal onClose={() => { setGameOpen(false); setDominionInviteCode(''); setActorInviteCode('') }} title={selectedGameId === 'dominion' ? 'تحدي الصور — لعبة الفرق' : selectedGameId === 'actor' ? 'الممثل — لعبة الأدوار السرية' : 'لعبتي — تحدي الإجابات'} wide fullScreen><iframe ref={selectedGameId === 'dominion' || selectedGameId === 'actor' ? gameIframeRef : undefined} className="game-iframe" src={selectedGameId === 'dominion' ? `/dominion/${dominionInviteCode ? `?room=${encodeURIComponent(dominionInviteCode)}` : ''}` : selectedGameId === 'actor' ? `/actor/${actorInviteCode ? `?room=${encodeURIComponent(actorInviteCode)}` : ''}` : '/game/'} title={selectedGameId === 'dominion' ? 'تحدي الصور — لعبة الفرق' : selectedGameId === 'actor' ? 'الممثل، لعبة الأدوار السرية' : 'لعبتي، لعبة استطلاع جماعية'} allow="clipboard-write" /></Modal>}
+        {gameOpen && <Modal onClose={() => { setGameOpen(false); setDominionInviteCode(''); setActorInviteCode('') }} title={selectedGameId === 'dominion' ? 'تحدي الصور — لعبة الفرق' : selectedGameId === 'actor' ? 'الممثل — لعبة الأدوار السرية' : selectedGameId === 'image-game' ? 'لمحة — تحدّي الصور' : 'لعبتي — تحدي الإجابات'} wide fullScreen><iframe ref={selectedGameId === 'dominion' || selectedGameId === 'actor' || selectedGameId === 'image-game' ? gameIframeRef : undefined} className="game-iframe" src={selectedGameId === 'dominion' ? `/dominion/${dominionInviteCode ? `?room=${encodeURIComponent(dominionInviteCode)}` : ''}` : selectedGameId === 'actor' ? `/actor/${actorInviteCode ? `?room=${encodeURIComponent(actorInviteCode)}` : ''}` : selectedGameId === 'image-game' ? '/image-game/' : '/game/'} title={selectedGameId === 'image-game' ? 'لمحة، تحدّي الصور' : selectedGameId === 'dominion' ? 'تحدي الصور — لعبة الفرق' : selectedGameId === 'actor' ? 'الممثل، لعبة الأدوار السرية' : 'لعبتي، لعبة استطلاع جماعية'} allow="clipboard-write" /></Modal>}
         {authOpen && <AuthModal initialMode={passwordRecovery ? 'update' : 'signin'} onClose={() => { setAuthOpen(false); setPasswordRecovery(false) }} onNotice={setNotice} />}
         {viewer && <PhotoViewer post={viewer} posts={viewerPosts} onClose={() => setViewer(null)} onNext={(post) => setViewer(post)} onLike={() => void toggleLike(viewer)} onComment={() => setCommentsFor(viewer)} />}
         {commentsFor && <CommentsModal post={commentsFor} onClose={() => setCommentsFor(null)} onNotice={setNotice} />}

@@ -68,6 +68,10 @@ export default defineConfig(({ mode }) => {
           target: 'http://127.0.0.1:3000',
           ws: true,
         },
+        '/image-game': {
+          target: 'http://127.0.0.1:3000',
+          ws: true,
+        },
       },
     },
     build: { sourcemap: false },
