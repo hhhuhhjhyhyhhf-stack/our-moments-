@@ -68,6 +68,19 @@
           <button id="approve-all-review" class="secondary-button" type="button">اعتماد الكل</button>
           <button id="reject-all-review" class="ghost-button" type="button">رفض الكل</button>
         </div>
+        <form id="custom-photo-form" class="custom-photo-form">
+          <h3>إضافة صورة جديدة للمراجعة</h3>
+          <label>الصورة
+            <input id="custom-photo-file" type="file" accept="image/jpeg,image/png,image/webp" required>
+          </label>
+          <label>الإجابة
+            <input id="custom-photo-answer" type="text" maxlength="80" placeholder="مثال: أسد" required>
+          </label>
+          <label>التصنيف
+            <select id="custom-photo-category"></select>
+          </label>
+          <button class="primary-button" type="submit">إضافة للمراجعة</button>
+        </form>
         <div id="review-grid" class="review-grid"></div>
         <nav class="review-pagination">
           <button id="review-prev" class="secondary-button" type="button">السابق</button>

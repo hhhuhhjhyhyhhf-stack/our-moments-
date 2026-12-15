@@ -127,6 +127,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--peach); out
 .review-card { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: rgba(42,14,0,.44); transition: .18s; }
 .review-card.selected { border-color: #65C466; box-shadow: 0 0 18px rgba(101,196,102,.24); }
 .review-card.rejected { opacity: .48; filter: grayscale(.6); }
+.review-card.removing { opacity: 0; transform: scale(.92); pointer-events: none; }
 .review-card img { width: 100%; aspect-ratio: 4/3; display: block; object-fit: cover; background: rgba(42,14,0,.7); }
 .review-card-meta { display: grid; gap: 6px; padding: 10px; }
 .review-card-meta strong { font-size: 12px; }
@@ -137,6 +138,10 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--peach); out
 .review-reject { background: #5A1F00; }
 .review-pagination { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 14px; }
 .review-pagination span { color: var(--peach); font-size: 11px; }
+.custom-photo-form { display: grid; grid-template-columns: 1fr 1fr 1fr auto; align-items: end; gap: 8px; margin: 12px 0; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: rgba(90,31,0,.38); }
+.custom-photo-form h3 { grid-column: 1/-1; margin: 0; font-size: 14px; }
+.custom-photo-form label { display: grid; gap: 6px; color: var(--peach); font-size: 10px; }
+.custom-photo-form input, .custom-photo-form select { min-height: 42px; border: 1px solid var(--line); border-radius: 9px; background: rgba(42,14,0,.58); color: var(--cream); padding: 0 8px; }
 
 @media (max-width: 850px) {
   .challenge-shell { width: min(100% - 24px, 720px); }

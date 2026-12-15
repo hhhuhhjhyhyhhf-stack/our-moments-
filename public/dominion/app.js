@@ -11,6 +11,7 @@ let toastTimer = null
 let manualClose = false
 const preloadedChallengeImages = new Map()
 const reviewStorageKey = "challenge-photo-review-v1"
+const customPhotosStorageKey = "challenge-custom-photo-review-v1"
 let reviewCategory = ""
 let reviewSearch = ""
 let reviewOffset = 0
@@ -18,6 +19,7 @@ let reviewLimit = 40
 let reviewItems = []
 let approvedReviewIds = new Set()
 let rejectedReviewIds = new Set()
+let customReviewPhotos = []
 
 const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (character) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
@@ -286,6 +288,14 @@ function loadReviewChoices() {
     approvedReviewIds = new Set()
     rejectedReviewIds = new Set()
   }
+  try {
+    const stored = JSON.parse(localStorage.getItem(customPhotosStorageKey) || "[]")
+    customReviewPhotos = Array.isArray(stored)
+      ? stored.filter((item) => item && typeof item.id === "string" && typeof item.image === "string")
+      : []
+  } catch {
+    customReviewPhotos = []
+  }
 }
 
 function saveReviewChoices() {
@@ -307,7 +317,13 @@ async function loadReviewPage() {
     const response = await fetch(`/dominion/api/catalog?${params}`, { cache: "no-store" })
     if (!response.ok) throw new Error("تعذّر تحميل مراجعة الصور.")
     const data = await response.json()
-    reviewItems = Array.isArray(data.items) ? data.items : []
+    const remoteItems = (Array.isArray(data.items) ? data.items : []).filter((item) => !rejectedReviewIds.has(item.id))
+    const customItems = customReviewPhotos
+      .filter((item) => !reviewCategory || item.category === reviewCategory)
+      .filter((item) => !reviewSearch || item.answer.toLowerCase().includes(reviewSearch.toLowerCase()))
+      .filter((item) => !rejectedReviewIds.has(item.id))
+      .map((item) => ({ ...item, custom: true }))
+    reviewItems = [...customItems, ...remoteItems]
     const grid = $("#review-grid")
     grid.innerHTML = reviewItems.map((item) => {
       const selected = approvedReviewIds.has(item.id)
@@ -341,9 +357,13 @@ async function loadReviewPage() {
           if (button.dataset.action === "approve") {
             approvedReviewIds.add(id)
             rejectedReviewIds.delete(id)
+            card.classList.remove("rejected")
+            card.classList.add("selected")
           } else {
             rejectedReviewIds.add(id)
             approvedReviewIds.delete(id)
+            card.classList.add("removing")
+            setTimeout(() => card.remove(), 180)
           }
           saveReviewChoices()
           card.classList.toggle("selected", approvedReviewIds.has(id))
@@ -456,6 +476,51 @@ async function initialize() {
     rejectedReviewIds.add("__all__")
     saveReviewChoices()
     void loadReviewPage()
+  })
+  $("#custom-photo-category").innerHTML = categories.map((category) =>
+    `<option value="${escapeHtml(category)}">${escapeHtml(category)}</option>`,
+  ).join("")
+  $("#custom-photo-form").addEventListener("submit", async (event) => {
+    event.preventDefault()
+    const file = $("#custom-photo-file").files?.[0]
+    const answer = $("#custom-photo-answer").value.trim()
+    const category = $("#custom-photo-category").value
+    if (!file || !answer || !category) {
+      showToast("اختر صورة وأدخل الإجابة والتصنيف.")
+      return
+    }
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 10 * 1024 * 1024) {
+      showToast("الصورة يجب أن تكون JPEG أو PNG أو WebP وأقل من 10 ميغابايت.")
+      return
+    }
+    const reader = new FileReader()
+    reader.onload = () => {
+      const id = `custom-${crypto.randomUUID()}`
+      const item = {
+        id,
+        answer,
+        category,
+        image: String(reader.result),
+        originalUrl: "",
+        sourceUrl: "",
+        creator: "رفع شخصي",
+        license: "خاص",
+        licenseUrl: "",
+        attribution: "",
+        custom: true,
+      }
+      customReviewPhotos.unshift(item)
+      try {
+        localStorage.setItem(customPhotosStorageKey, JSON.stringify(customReviewPhotos))
+        $("#custom-photo-form").reset()
+        showToast("أُضيفت الصورة للمراجعة.")
+        void loadReviewPage()
+      } catch {
+        customReviewPhotos.shift()
+        showToast("الصورة كبيرة جدًا للتخزين المحلي.")
+      }
+    }
+    reader.readAsDataURL(file)
   })
 
   $("#create-form").addEventListener("submit", createRoom)
