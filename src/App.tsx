@@ -52,8 +52,9 @@ const views: { name: View; icon: typeof Image }[] = [
   { name: 'Messages', icon: MessageCircle },
 ]
 const gameLibrary: { id: string; name: string; category: string; description: string; icon: typeof Gamepad2 }[] = [
+  { id: 'dominion', name: 'تحدي الصور', category: 'لعبة فرق · صور وتصنيفات', description: 'قسّم اللاعبين إلى فريقين، راقب العدّاد، وشاهد الصور ثم حسم المضيف الإجابة الصحيحة والتخطي والعقوبات.', icon: Compass },
+  { id: 'image-game', name: 'لمحة — تحدّي الصور', category: 'لعبة فرق مباشرة', description: 'خمنوا الصور مع فريقين؛ المضيف يحكم، واللاعبون يشاهدون من هواتفهم.', icon: Images },
   { id: 'laabati', name: 'لعبتي', category: 'MULTIPLAYER TEAM QUIZ', description: 'Challenge your friends to guess the most popular answers. Create a room and let every player join from their phone.', icon: Gamepad2 },
-  { id: 'dominion', name: 'DOMINION — THE QUIZ ARENA', category: 'STRATEGY TRIVIA · TERRITORY CONTROL', description: 'Win live trivia duels, claim neighboring territories, and take over the floor with friends or AI rivals.', icon: Compass },
 ]
 const settingItems: { title: string; detail: string; icon: typeof Shield }[] = [
   { title: 'Your privacy', detail: 'Only invited people can see your shared space.', icon: Shield },
@@ -135,6 +136,7 @@ function App() {
   const [gameOpen, setGameOpen] = useState(false)
   const [selectedGameId, setSelectedGameId] = useState('laabati')
   const [dominionInviteCode, setDominionInviteCode] = useState('')
+  const [imageGameInviteCode, setImageGameInviteCode] = useState('')
   const openGame = (id: string) => {
     setSelectedGameId(id)
     setGameOpen(true)
@@ -171,8 +173,6 @@ function App() {
   const uploadPreparationId = useRef(0)
   const mediaToRestore = useRef(posts.filter((post) => post.image?.startsWith('indexeddb:') || post.image?.startsWith('video:indexeddb:')))
   const [todayDate] = useState(() => new Date())
-  const todayLabel = todayDate.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }).toUpperCase()
-
   const cloudReady = Boolean(supabase)
   const unreadNotificationCount = notifications.filter((item) => !item.readAt).length
   useEffect(() => {
@@ -222,15 +222,22 @@ function App() {
   }, [])
 
   useEffect(() => {
-    const handleDominionAuthRequest = async (event: MessageEvent<unknown>) => {
-      const frameWindow = dominionIframeRef.current?.contentWindow
-      if (event.origin !== window.location.origin || !frameWindow || event.source !== frameWindow) return
-      if (!event.data || typeof event.data !== 'object') return
+    const handleGameAuthRequest = async (event: MessageEvent<unknown>) => {
+      if (event.origin !== window.location.origin || !event.data || typeof event.data !== 'object') return
       const request = event.data as { type?: unknown; requestId?: unknown }
-      if (request.type !== 'dominion:auth-request' || typeof request.requestId !== 'string') return
+      if (typeof request.requestId !== 'string') return
+      const frame = request.type === 'dominion:auth-request'
+        ? dominionIframeRef.current
+        : request.type === 'image-game:auth-request'
+          ? imageGameIframeRef.current
+          : null
+      if (!frame?.contentWindow || event.source !== frame.contentWindow) return
+      const responseType = request.type === 'dominion:auth-request'
+        ? 'dominion:auth-response'
+        : 'image-game:auth-response'
 
       if (!supabase) {
-        frameWindow.postMessage({ type: 'dominion:auth-response', requestId: request.requestId, error: 'Sign in to Our Moments to play online.' }, event.origin)
+        frame.contentWindow.postMessage({ type: responseType, requestId: request.requestId, error: 'Sign in to HazerwFazer to play online.' }, event.origin)
         return
       }
       try {
@@ -238,16 +245,16 @@ function App() {
         if (error) throw error
         const accessToken = data.session?.access_token
         if (!accessToken) {
-          frameWindow.postMessage({ type: 'dominion:auth-response', requestId: request.requestId, error: 'Sign in to Our Moments to play online.' }, event.origin)
+          frame.contentWindow.postMessage({ type: responseType, requestId: request.requestId, error: 'Sign in to HazerwFazer to play online.' }, event.origin)
           return
         }
-        frameWindow.postMessage({ type: 'dominion:auth-response', requestId: request.requestId, accessToken }, event.origin)
+        frame.contentWindow.postMessage({ type: responseType, requestId: request.requestId, accessToken }, event.origin)
       } catch {
-        frameWindow.postMessage({ type: 'dominion:auth-response', requestId: request.requestId, error: 'Your Our Moments session could not be checked. Please sign in again.' }, event.origin)
+        frame.contentWindow.postMessage({ type: responseType, requestId: request.requestId, error: 'Your HazerwFazer session could not be checked. Please sign in again.' }, event.origin)
       }
     }
-    window.addEventListener('message', handleDominionAuthRequest)
-    return () => window.removeEventListener('message', handleDominionAuthRequest)
+    window.addEventListener('message', handleGameAuthRequest)
+    return () => window.removeEventListener('message', handleGameAuthRequest)
   }, [])
 
   useEffect(() => {
@@ -548,14 +555,6 @@ function App() {
     const matchesSaved = activeView !== 'Memories' || !savedMemoriesOnly || post.saved
     return matchesText && matchesAlbum && matchesView && matchesExplore && matchesYear && matchesMonth && matchesCollection && matchesSaved
   }), [activeView, memoryCollections, memoryNotes, posts, query, savedMemoriesOnly, selectedAlbum, selectedMemoryCollection, selectedMemoryMonth, selectedMemoryYear])
-
-  const storyFriends = useMemo(() => {
-    const friendsByName = new Map<string, Post>()
-    for (const post of posts) {
-      if (post.author !== 'You' && !friendsByName.has(post.author)) friendsByName.set(post.author, post)
-    }
-    return [...friendsByName.values()].slice(0, 5)
-  }, [posts])
 
   const albumNames = useMemo(() => [...new Set(posts.map((post) => post.album).filter(Boolean))].sort(), [posts])
 
@@ -862,19 +861,19 @@ function App() {
   }
   const closeAuthGate = () => { setAuthOpen(false); setPasswordRecovery(false) }
 
+  if (typeof window !== 'undefined' && window.location.pathname === '/play/') return <PlayCatalog />
   if (authLoading) return <AuthAccessScreen loading />
-  if (!cloudReady) return <AuthAccessScreen loading={false} />
-  if (!hasSession || passwordRecovery) return <>
-    <AuthModal key={passwordRecovery ? 'password-update' : 'sign-in'} initialMode={passwordRecovery ? 'update' : 'signin'} onClose={closeAuthGate} onNotice={setNotice} required />
+  if (passwordRecovery) return <>
+    <AuthModal key="password-update" initialMode="update" onClose={closeAuthGate} onNotice={setNotice} required />
     <AnimatePresence>{notice && <motion.div className="toast auth-gate-toast" role="status" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }}><Check size={16} />{notice}<button onClick={() => setNotice('')} aria-label="Dismiss"><X size={15} /></button></motion.div>}</AnimatePresence>
   </>
 
   return (
     <div className="app-shell">
       <aside className={`sidebar ${menuOpen ? 'sidebar-open' : ''}`}>
-        <button className="brand" onClick={() => selectView('Home')} aria-label="Our Moments home">
+        <button className="brand" onClick={() => selectView('Home')} aria-label="HazerwFazer home">
           <span className="brand-mark"><span /><span /><span /></span>
-          <span className="brand-copy"><b>our moments</b><small>together, remembered</small></span>
+          <span className="brand-copy"><b>hazerwfazer</b><small>play together</small></span>
         </button>
         <div className="side-label">YOUR SPACE</div>
         <nav className="side-nav" aria-label="Main navigation">
@@ -952,50 +951,60 @@ function App() {
             {onlineMembers.map((member) => <span className="online-member" key={member.id}><span className="online-dot" aria-hidden="true" />{member.name}</span>)}
           </div>}
 
-          {activeView === 'Home' && <section className="welcome-row">
-            <div><p className="eyebrow"><span className="eyebrow-dot" />{todayLabel}</p><h1>A little more <em>together.</em></h1><p className="welcome-sub">Good memories look even better when they’re shared.</p></div>
-            <div className="welcome-actions"><motion.button className="secondary-btn surprise-btn" whileTap={{ scale: .97 }} onClick={surpriseMe}><Shuffle size={15} /> Surprise me</motion.button><motion.button className="primary-btn create-btn" whileTap={{ scale: .97 }} onClick={openUpload}><Plus size={17} /> Add a moment</motion.button></div>
-          </section>}
-
-          {activeView === 'Home' && <section className="hero-card">
-            <div className="hero-text">
-              <div className="hero-kicker"><Sparkles size={13} /> A SPACE FOR YOUR PEOPLE</div>
-              <h2>All the little things<br />you’ll want to <i>remember.</i></h2>
-              <p>One private place for the people and moments that feel like home.</p>
-              <button className="hero-link" onClick={() => selectView('Memories')}>Take a look around <ArrowRight size={15} /></button>
-            </div>
-            <div className="hero-art">
-              <div className="hero-orbit orbit-one" /><div className="hero-orbit orbit-two" />
-              <div className="hero-empty-card">
-                <span className="hero-empty-icon"><Images size={22} /></span>
-                <div><b>Your moments belong here</b><span>Photos you share will appear in your gallery.</span></div>
-                <button className="hero-empty-add" onClick={openUpload} aria-label="Add your first moment"><Plus size={17} /></button>
+          {activeView === 'Home' && <div className="hazer-home">
+            <section className="hazer-hero">
+              <div className="hazer-hero-copy">
+                <p className="hazer-kicker"><span /> PARTY GAMES · TRIVIA · DAILY CHALLENGES</p>
+                <h1>Make game night<br /><em>unforgettable.</em></h1>
+                <p className="hazer-intro">Pick a mode, gather your people, and play together from one screen or every phone in the room.</p>
+                <div className="hazer-actions">
+                  <button className="hazer-primary" onClick={() => { window.location.href = '/play/' }}><Gamepad2 size={17} /> Start playing</button>
+                  <button className="hazer-secondary" onClick={() => { window.location.href = '/play/' }}>Explore games <ArrowRight size={16} /></button>
+                </div>
               </div>
-            </div>
-            <span className="hero-asterisk">✳</span>
-          </section>}
+              <div className="hazer-board" aria-label="Preview of a team quiz board">
+                <div className="hazer-board-top"><b>TEAM NIGHT</b><span>Round 3</span></div>
+                <div className="hazer-teams"><span><i>RED</i><b>1200</b></span><span><i>BLUE</i><b>980</b></span></div>
+                <div className="hazer-grid">
+                  {['Movies','Music','Science','Sports','History','World'].map((category, index) => <div key={category}><b>{category}</b><span>{(index + 2) * 100}</span><span>{(index + 3) * 100}</span><span>{(index + 4) * 100}</span></div>)}
+                </div>
+              </div>
+            </section>
 
-          {activeView === 'Home' && <section className="game-promo">
-            <span className="game-promo-icon"><Gamepad2 size={21} /></span>
-            <div className="game-promo-copy"><p className="eyebrow">A LITTLE FRIENDLY COMPETITION</p><h2>Game night, together.</h2><p>Bring your friends into a lively team quiz, with a room for everyone to join.</p></div>
-            <button className="primary-btn game-promo-button" onClick={() => openGame('laabati')}>Play with friends <ArrowRight size={15} /></button>
-          </section>}
+            <section className="hazer-modes">
+              <div className="hazer-section-head"><div><p>CHOOSE YOUR GAME</p><h2>Every kind of party.</h2></div><button className="text-link" onClick={() => selectView('Games')}>View all <ArrowRight size={14} /></button></div>
+              <div className="hazer-mode-grid">
+                <article className="hazer-mode-card">
+                  <span className="hazer-mode-icon coral"><Users size={22} /></span>
+                  <p>TEAM VS TEAM</p><h3>One screen, two rivals</h3>
+                  <span>Build your board, name the teams, and race to the highest score.</span>
+                  <button onClick={() => openGame('dominion')}>Play Dominion <ArrowRight size={15} /></button>
+                </article>
+                <article className="hazer-mode-card">
+                  <span className="hazer-mode-icon gold"><Gamepad2 size={22} /></span>
+                  <p>MULTIPLAYER</p><h3>Everyone has a turn</h3>
+                  <span>Join from your phone and see who knows the answer fastest.</span>
+                  <button onClick={() => openGame('laabati')}>Open a room <ArrowRight size={15} /></button>
+                </article>
+                <article className="hazer-mode-card">
+                  <span className="hazer-mode-icon blue"><Sparkles size={22} /></span>
+                  <p>PARTY CLASSICS</p><h3>Secrets, clues & laughs</h3>
+                  <span>Pass a phone or play together with roles, words, drawings and dares.</span>
+                  <button onClick={() => selectView('Games')}>Pick a party game <ArrowRight size={15} /></button>
+                </article>
+              </div>
+            </section>
 
-          {activeView === 'Home' && <section className="memory-strip">
-            <div className="section-heading compact-heading"><div><p className="eyebrow">YOUR PEOPLE, LATELY</p><h2>A few good things</h2></div><button className="text-link" onClick={() => selectView('Memories')}>See all moments <ArrowRight size={14} /></button></div>
-            <div className="story-row">
-              <button className="story-add" onClick={openUpload}><span className="story-add-icon"><Plus size={20} /></span><span>Your moment</span></button>
-              {storyFriends.map((post) => <button key={post.author} className="story-person" onClick={() => openViewer(post, posts.filter((item) => item.author === post.author))}>
-                <span className="story-ring"><span className="avatar avatar-user">{post.avatar}</span></span><span>{post.author}</span>
-              </button>)}
-              {storyFriends.length === 0 && <span className="story-empty">Your friends’ moments will appear here.</span>}
-              <button className="story-next" onClick={() => selectView('Friends')} aria-label="See all friends"><ArrowRight size={17} /></button>
-            </div>
-          </section>}
+            <section className="hazer-daily">
+              <div><p>TODAY'S MINI CHALLENGE</p><h2>One quick round.<br /><em>Fresh every day.</em></h2></div>
+              <div className="hazer-daily-list"><span><b>01</b> Spot the difference</span><span><b>02</b> Guess the place</span><span><b>03</b> Find the odd clue</span></div>
+              <button className="hazer-primary" onClick={() => selectView('Games')}>Try the daily mix <ArrowRight size={16} /></button>
+            </section>
 
-          {activeView === 'Home' && <div className="feed-header">
-            <div className="section-heading"><div><p className="eyebrow">A GROWING LITTLE ARCHIVE</p><h2>Recently shared <span className="heading-count">· {posts.length} moments</span></h2></div><label className="filter-btn"><span className="filter-dot" /><select aria-label="Filter by album" value={selectedAlbum} onChange={(event) => setSelectedAlbum(event.target.value)}>{['All moments', ...new Set(posts.map((post) => post.album))].map((album) => <option key={album}>{album}</option>)}</select><ChevronDown size={15} /></label></div>
-            <div className="feed-tabs"><button className="feed-tab active" onClick={() => setActiveView('Home')}>For you</button><button className="feed-tab" onClick={() => setActiveView('Explore')}>From your friends</button><span className="feed-rule" /></div>
+            <section className="hazer-categories">
+              <div className="hazer-section-head"><div><p>250+ TOPICS</p><h2>A mood for every night.</h2></div></div>
+              <div className="hazer-category-list">{['General knowledge','Movies','Music','Sports','Science','History','Countries','Jordan','Video games','Anime','Brands','Music & sound'].map((category) => <span key={category}>{category}</span>)}</div>
+            </section>
           </div>}
 
           {activeView !== 'Home' && <div className="subpage-head">
@@ -1009,7 +1018,7 @@ function App() {
             <div className="games-library-heading"><div><p className="eyebrow">YOUR GAME LIBRARY</p><h2>Pick a game to play.</h2></div><span>{gameLibrary.length} {gameLibrary.length === 1 ? 'GAME' : 'GAMES'}</span></div>
             <div className="games-library">
               {gameLibrary.map(({ id, name, category, description, icon: Icon }) => <button key={id} className="game-library-card" onClick={() => openGame(id)}>
-                <span className="game-card-art"><span className="game-card-icon"><Icon size={34} strokeWidth={1.7} /></span><span className="game-card-spark game-card-spark-one">✦</span><span className="game-card-spark game-card-spark-two">✧</span><span className="game-card-play-label">READY TO PLAY</span></span>
+                <span className="game-card-art"><span className="game-card-icon"><Icon size={34} strokeWidth={1.7} /></span><span className="game-card-spark game-card-spark-one">✦</span><span className="game-card-spark game-card-spark-two">✧</span><span className={`game-card-play-label${id === 'dominion' ? ' game-card-new-label' : ''}`}>{id === 'dominion' ? 'NEW GAME' : 'READY TO PLAY'}</span></span>
                 <span className="game-card-details"><span className="game-card-category">{category}</span><b>{name}</b><span className="game-card-description">{description}</span><span className="game-card-action">Play with friends <ArrowRight size={15} /></span></span>
               </button>)}
             </div>
@@ -1098,7 +1107,7 @@ function App() {
           <p className="privacy-note"><Shield size={14} /> Shared only with your private space.</p>
           <button className="primary-btn modal-submit" disabled={uploading || preparingUpload || !preparedUploadFile}>{uploading ? 'Saving your moment…' : preparingUpload ? 'Preparing your photo…' : <><Plus size={16} /> Share this moment</>}</button>
         </form></Modal>}
-        {gameOpen && <Modal onClose={() => { setGameOpen(false); setDominionInviteCode('') }} title={selectedGameId === 'dominion' ? 'DOMINION — THE QUIZ ARENA' : 'لعبتي — تحدي الإجابات'} wide fullScreen><iframe ref={selectedGameId === 'dominion' ? dominionIframeRef : undefined} className="game-iframe" src={selectedGameId === 'dominion' ? `/dominion/${dominionInviteCode ? `?room=${encodeURIComponent(dominionInviteCode)}` : ''}` : '/game/'} title={selectedGameId === 'dominion' ? 'Dominion, the quiz arena' : 'لعبتي، لعبة استطلاع جماعية'} allow="clipboard-write" /></Modal>}
+        {gameOpen && <Modal onClose={() => { setGameOpen(false); setDominionInviteCode(''); setImageGameInviteCode('') }} title={selectedGameId === 'dominion' ? 'تحدي الصور — لعبة الفرق' : selectedGameId === 'image-game' ? 'لمحة — تحدّي الصور' : 'لعبتي — تحدي الإجابات'} wide fullScreen><iframe ref={selectedGameId === 'dominion' ? dominionIframeRef : selectedGameId === 'image-game' ? imageGameIframeRef : undefined} className="game-iframe" src={selectedGameId === 'dominion' ? `/dominion/${dominionInviteCode ? `?room=${encodeURIComponent(dominionInviteCode)}` : ''}` : selectedGameId === 'image-game' ? `/image-game/${imageGameInviteCode ? `?room=${encodeURIComponent(imageGameInviteCode)}` : ''}` : '/game/'} title={selectedGameId === 'dominion' ? 'تحدي الصور — لعبة الفرق' : selectedGameId === 'image-game' ? 'لمحة، تحدّي الصور' : 'لعبتي، لعبة استطلاع جماعية'} allow="clipboard-write" /></Modal>}
         {authOpen && <AuthModal initialMode={passwordRecovery ? 'update' : 'signin'} onClose={() => { setAuthOpen(false); setPasswordRecovery(false) }} onNotice={setNotice} />}
         {viewer && <PhotoViewer post={viewer} posts={viewerPosts} onClose={() => setViewer(null)} onNext={(post) => setViewer(post)} onLike={() => void toggleLike(viewer)} onComment={() => setCommentsFor(viewer)} />}
         {commentsFor && <CommentsModal post={commentsFor} onClose={() => setCommentsFor(null)} onNotice={setNotice} />}
@@ -1189,12 +1198,56 @@ function AuthModal({ initialMode, onClose, onNotice, required = false }: { initi
   </Modal>
 }
 
+function PlayCatalog() {
+  useEffect(() => {
+    document.title = 'HazerwFazer — Party & Trivia Games'
+  }, [])
+
+  return <>
+    <link rel="stylesheet" href="/play/style.css" />
+    <header className="topbar">
+      <a className="brand" href="/play/" aria-label="HazerwFazer home">
+        <span className="brand-symbol" aria-hidden="true"><i /><i /><i /><i /></span>
+        <span><b>HazerwFazer</b><small>BETA</small></span>
+      </a>
+      <nav aria-label="Top navigation"><button type="button" aria-label="Language">🌐</button><button type="button" aria-label="Account">●</button></nav>
+    </header>
+    <main className="play-catalog-main">
+      <section className="game-grid" aria-label="Choose a game">
+        <a className="game-card team" href="/dominion/">
+          <div className="card-art" aria-hidden="true">
+            <div className="emoji-row"><span>💰</span><span>⚽</span><span>🍿</span><span>🎯</span><span>🧀</span><span>🎮</span></div>
+            <div className="team-pieces">{Array.from({ length: 12 }, (_, index) => <i key={index} />)}</div>
+          </div>
+          <div className="card-body"><h2>Team vs Team <button type="button" aria-label="About team mode">?</button></h2><p>1 free game</p><span className="card-action">Start a game <b>→</b></span></div>
+        </a>
+        <a className="game-card free" href="/game/">
+          <div className="card-art" aria-hidden="true">
+            <div className="answer-board">
+              {['✓','?','×','2','?','×','?','1','?','✓','?','3','✓','?','✓'].map((value, index) => <i className={['ok','bad','gold','blue','purple','orange'][index % 6]} key={index}>{value}</i>)}
+            </div>
+          </div>
+          <div className="card-body"><h2>Free for All <button type="button" aria-label="About free for all mode">?</button></h2><p>1 free room</p><span className="card-action">Open a room <b>→</b></span><small>Room code</small></div>
+        </a>
+        <a className="game-card party" href="/game/">
+          <div className="card-art" aria-hidden="true"><div className="card-fan"><i className="card-yellow">★</i><i className="card-blue">?</i><i className="card-pink">!</i><i className="card-cyan">+</i><i className="card-orange">★</i></div></div>
+          <div className="card-body"><h2>Party games <button type="button" aria-label="About party games">?</button></h2><p>4+ players</p><span className="card-action">Pick a game <b>→</b></span><small>Room code</small></div>
+        </a>
+        <a className="daily-card" href="/game/">
+          <span className="calendar"><b>8</b></span><div><h2>Today's challenges</h2><p>One player, two minutes</p></div>
+          <div className="daily-icons" aria-hidden="true"><span>F</span><span>↯</span><span>▷</span><span>⌑</span><span>•••</span><span>⌂</span><span>♟</span><span>↗</span></div><b className="daily-arrow">→</b>
+        </a>
+      </section>
+    </main>
+  </>
+}
+
 function AuthAccessScreen({ loading }: { loading: boolean }) {
   return <main className="auth-access-screen">
     <section className="auth-access-card" role={loading ? 'status' : 'alert'} aria-live="polite">
       <div className="auth-access-brand">
         <span className="brand-mark"><span /><span /><span /></span>
-        <span className="brand-copy"><b>our moments</b><small>together, remembered</small></span>
+        <span className="brand-copy"><b>hazerwfazer</b><small>play together</small></span>
       </div>
       <p className="eyebrow">PRIVATE BY INVITATION</p>
       <h1>{loading ? 'Checking your private space' : 'Secure sign-in is unavailable'}</h1>

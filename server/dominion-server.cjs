@@ -1,19 +1,440 @@
-const { randomBytes, randomUUID } = require("node:crypto")
+const { randomBytes } = require("node:crypto")
+const fs = require("node:fs")
+const path = require("node:path")
 const { WebSocketServer } = require("ws")
-const {
-  PLAYER_COUNTS,
-  beginDuel,
-  createGame,
-  expireDuel,
-  getEligibleOpponents,
-  getPublicState,
-  submitAnswer,
-} = require("./dominion-engine.cjs")
-const { categories, questions } = require("./dominion-questions.cjs")
 
 const rooms = new Map()
-const AI_ACCURACY = { easy: 0.42, medium: 0.62, hard: 0.8, expert: 0.93 }
 const USER_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+
+const ALL_CHALLENGE_CATEGORIES = [
+  "أعلام الدول",
+  "الحيوانات",
+  "الفواكه والخضروات",
+  "وسائل النقل",
+  "الرياضات",
+  "شخصيات كرتونية",
+  "أشهر المباني",
+  "الأطعمة",
+  "الحرف والأدوات",
+  "الطيور",
+  "الكائنات البحرية",
+  "الملابس",
+  "الألعاب",
+  "الأفلام والمسلسلات",
+  "المهن",
+]
+
+function svgData(svg) {
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+}
+
+const REAL_PHOTOS = {
+  "🦁": "https://images.unsplash.com/photo-1546182990-dffeafbe841d?auto=format&fit=crop&w=800&q=82",
+  "🐘": "https://images.unsplash.com/photo-1557050543-4d5f4e07ef46?auto=format&fit=crop&w=800&q=82",
+  "🦒": "https://images.unsplash.com/photo-1557050543-4d5f4e07ef46?auto=format&fit=crop&w=800&q=82",
+  "🐵": "https://images.unsplash.com/photo-1540573133985-87b6da6d54a9?auto=format&fit=crop&w=800&q=82",
+  "🐻": "https://images.unsplash.com/photo-1568162603664-fcd658421851?auto=format&fit=crop&w=800&q=82",
+  "🦜": "https://images.unsplash.com/photo-1552727451-6f5671e14d83?auto=format&fit=crop&w=800&q=82",
+  "🐅": "https://images.unsplash.com/photo-1561731216-c3a4d99437d5?auto=format&fit=crop&w=800&q=82",
+  "🐼": "https://images.unsplash.com/photo-1566489564594-f2163930c034?auto=format&fit=crop&w=800&q=82",
+  "🍎": "https://images.unsplash.com/photo-1568702846914-96b305d2aaeb?auto=format&fit=crop&w=800&q=82",
+  "🍌": "https://images.unsplash.com/photo-1603833665858-e61d17a86224?auto=format&fit=crop&w=800&q=82",
+  "🍊": "https://images.unsplash.com/photo-1547514701-42782101795e?auto=format&fit=crop&w=800&q=82",
+  "🍉": "https://images.unsplash.com/photo-1589984662646-e7b2e4962f18?auto=format&fit=crop&w=800&q=82",
+  "🍓": "https://images.unsplash.com/photo-1464965911861-746a04b4bca6?auto=format&fit=crop&w=800&q=82",
+  "🥕": "https://images.unsplash.com/photo-1447175008436-054170c2e979?auto=format&fit=crop&w=800&q=82",
+  "🍅": "https://images.unsplash.com/photo-1568702846914-96b305d2aaeb?auto=format&fit=crop&w=800&q=82",
+  "🍆": "https://images.unsplash.com/photo-1615484477778-ca3b77940c25?auto=format&fit=crop&w=800&q=82",
+  "🚗": "https://images.unsplash.com/photo-1494976388531-d1058494cdd8?auto=format&fit=crop&w=800&q=82",
+  "🚌": "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=800&q=82",
+  "🚆": "https://images.unsplash.com/photo-1474487548417-781cb71495f3?auto=format&fit=crop&w=800&q=82",
+  "✈️": "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=800&q=82",
+  "🚲": "https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=800&q=82",
+  "🚢": "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=800&q=82",
+  "🏍️": "https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=800&q=82",
+  "🚁": "https://images.unsplash.com/photo-1540962351504-03099e0a754b?auto=format&fit=crop&w=800&q=82",
+  "⚽": "https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&w=800&q=82",
+  "🏀": "https://images.unsplash.com/photo-1546519638-68e109498ffc?auto=format&fit=crop&w=800&q=82",
+  "🎾": "https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=800&q=82",
+  "🏊": "https://images.unsplash.com/photo-1530549387789-4c1017266635?auto=format&fit=crop&w=800&q=82",
+  "🤾": "https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=800&q=82",
+  "🥊": "https://images.unsplash.com/photo-1549719386-74dfcbf7dbed?auto=format&fit=crop&w=800&q=82",
+  "⛷️": "https://images.unsplash.com/photo-1551698618-1dfe5d97d256?auto=format&fit=crop&w=800&q=82",
+  "🥋": "https://images.unsplash.com/photo-1555597673-b21d5c935865?auto=format&fit=crop&w=800&q=82",
+  "🧽": "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=800&q=82",
+  "🐭": "https://images.unsplash.com/photo-1425082661705-1834bfd09dca?auto=format&fit=crop&w=800&q=82",
+  "🦆": "https://images.unsplash.com/photo-1552727451-6f5671e14d83?auto=format&fit=crop&w=800&q=82",
+  "🐢": "https://images.unsplash.com/photo-1504450874802-0ba2bcd9b5ae?auto=format&fit=crop&w=800&q=82",
+  "🗼": "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=800&q=82",
+  "🏙️": "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=800&q=82",
+  "🔺": "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=800&q=82",
+  "🕋": "https://images.unsplash.com/photo-1564769625905-50e93615e769?auto=format&fit=crop&w=800&q=82",
+  "🍕": "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=800&q=82",
+  "🍔": "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=800&q=82",
+  "🍲": "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=800&q=82",
+  "🌯": "https://images.unsplash.com/photo-1562059390-a761a084768e?auto=format&fit=crop&w=800&q=82",
+  "🔨": "https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=800&q=82",
+  "🪛": "https://images.unsplash.com/photo-1586864387967-d02ef85d93e8?auto=format&fit=crop&w=800&q=82",
+  "✂️": "https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=800&q=82",
+  "🔧": "https://images.unsplash.com/photo-1530124566582-a618bc2615dc?auto=format&fit=crop&w=800&q=82",
+  "🦅": "https://images.unsplash.com/photo-1484406566174-9da000fda645?auto=format&fit=crop&w=800&q=82",
+  "🦢": "https://images.unsplash.com/photo-1555169062-013468b47731?auto=format&fit=crop&w=800&q=82",
+  "🦈": "https://images.unsplash.com/photo-1560275619-4662e36fa65c?auto=format&fit=crop&w=800&q=82",
+  "🐋": "https://images.unsplash.com/photo-1568430462989-44163eb1752f?auto=format&fit=crop&w=800&q=82",
+  "🐙": "https://images.unsplash.com/photo-1545671913-b89ac1b4ac10?auto=format&fit=crop&w=800&q=82",
+  "🐬": "https://images.unsplash.com/photo-1607153333879-c174d265f1d2?auto=format&fit=crop&w=800&q=82",
+  "👕": "https://images.unsplash.com/photo-1521369909029-2afed882baee?auto=format&fit=crop&w=800&q=82",
+  "👟": "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=800&q=82",
+  "🧢": "https://images.unsplash.com/photo-1521369909029-2afed882baee?auto=format&fit=crop&w=800&q=82",
+  "🕶️": "https://images.unsplash.com/photo-1511499767150-a48a237f0083?auto=format&fit=crop&w=800&q=82",
+  "♟️": "https://images.unsplash.com/photo-1586165368502-1bad197a6461?auto=format&fit=crop&w=800&q=82",
+  "🪁": "https://images.unsplash.com/photo-1473177104440-ffee2f376098?auto=format&fit=crop&w=800&q=82",
+  "🧱": "https://images.unsplash.com/photo-1587654780291-39c9404d746b?auto=format&fit=crop&w=800&q=82",
+  "🕷️": "https://images.unsplash.com/photo-1509027572446-af8401acfdc3?auto=format&fit=crop&w=800&q=82",
+  "🦇": "https://images.unsplash.com/photo-1509027572446-af8401acfdc3?auto=format&fit=crop&w=800&q=82",
+  "🎬": "https://images.unsplash.com/photo-1485846234645-a62644f84728?auto=format&fit=crop&w=800&q=82",
+  "❄️": "https://images.unsplash.com/photo-1483664852095-d6cc6870702d?auto=format&fit=crop&w=800&q=82",
+  "🩺": "https://images.unsplash.com/photo-1538108149393-fbbd81895907?auto=format&fit=crop&w=800&q=82",
+  "📐": "https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=800&q=82",
+  "🧑‍🚀": "https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?auto=format&fit=crop&w=800&q=82",
+  "🧑‍🚒": "https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?auto=format&fit=crop&w=800&q=82",
+  "__fallback__": "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=800&q=82",
+}
+
+const PHOTO_BY_ANSWER = {
+  "أسد": REAL_PHOTOS["🦁"],
+  "فيل": REAL_PHOTOS["🐘"],
+  "زرافة": "https://images.unsplash.com/photo-1547721064-da6cfb341d50?auto=format&fit=crop&w=800&q=82",
+  "قرد": REAL_PHOTOS["🐵"],
+  "دب": REAL_PHOTOS["🐻"],
+  "ببغاء": REAL_PHOTOS["🦜"],
+  "نمر": REAL_PHOTOS["🐅"],
+  "باندا": REAL_PHOTOS["🐼"],
+  "حصان": "https://images.unsplash.com/photo-1553284965-83fd3e82fa5a?auto=format&fit=crop&w=800&q=82",
+  "كلب": "https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&fit=crop&w=800&q=82",
+  "قطة": "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=800&q=82",
+  "ثعلب": "https://images.unsplash.com/photo-1474511320723-9a56873867b5?auto=format&fit=crop&w=800&q=82",
+  "ذئب": "https://images.unsplash.com/photo-1588167056547-c183313da47c?auto=format&fit=crop&w=800&q=82",
+  "حمار وحشي": "https://images.unsplash.com/photo-1526319238109-524eecb9b913?auto=format&fit=crop&w=800&q=82",
+  "غوريلا": "https://images.unsplash.com/photo-1581281863883-2469417a1668?auto=format&fit=crop&w=800&q=82",
+  "كنغر": "https://images.unsplash.com/photo-1575699914911-0027c7b95fb6?auto=format&fit=crop&w=800&q=82",
+  "تمساح": "https://images.unsplash.com/photo-1471005197911-88e9d4a7834d?auto=format&fit=crop&w=800&q=82",
+  "أرنب": "https://images.unsplash.com/photo-1585110396000-c9ffd4e4b308?auto=format&fit=crop&w=800&q=82",
+  "غزال": "https://images.unsplash.com/photo-1484406566174-9da000fda645?auto=format&fit=crop&w=800&q=82",
+  "سلحفاة": "https://images.unsplash.com/photo-1498936178812-4b2e558d2937?auto=format&fit=crop&w=800&q=82",
+  "تفاح": REAL_PHOTOS["🍎"],
+  "موز": REAL_PHOTOS["🍌"],
+  "برتقال": REAL_PHOTOS["🍊"],
+  "بطيخ": REAL_PHOTOS["🍉"],
+  "فراولة": REAL_PHOTOS["🍓"],
+  "جزر": REAL_PHOTOS["🥕"],
+  "طماطم": "https://images.unsplash.com/photo-1607305387299-a3d9611cd469?auto=format&fit=crop&w=800&q=82",
+  "باذنجان": "https://images.unsplash.com/photo-1683543122945-513029986574?auto=format&fit=crop&w=800&q=82",
+  "رمان": "https://images.unsplash.com/photo-1574709755254-fcd942d09d5a?auto=format&fit=crop&w=800&q=82",
+  "خوخ": "https://images.unsplash.com/photo-1629828874514-c1e5103f2150?auto=format&fit=crop&w=800&q=82",
+  "أناناس": "https://images.unsplash.com/photo-1550258987-190a2d41a8ba?auto=format&fit=crop&w=800&q=82",
+  "مانجو": "https://images.unsplash.com/photo-1553279768-865429fa0078?auto=format&fit=crop&w=800&q=82",
+  "عنب": "https://images.unsplash.com/photo-1537640538966-79f369143f8f?auto=format&fit=crop&w=800&q=82",
+  "ليمون": "https://images.unsplash.com/photo-1590502593747-42a996133562?auto=format&fit=crop&w=800&q=82",
+  "سيارة": REAL_PHOTOS["🚗"],
+  "حافلة": REAL_PHOTOS["🚌"],
+  "قطار": REAL_PHOTOS["🚆"],
+  "طائرة": REAL_PHOTOS["✈️"],
+  "دراجة": REAL_PHOTOS["🚲"],
+  "دراجة نارية": REAL_PHOTOS["🏍️"],
+  "مروحية": REAL_PHOTOS["🚁"],
+  "كرة القدم": REAL_PHOTOS["⚽"],
+  "كرة قدم": REAL_PHOTOS["⚽"],
+  "كرة السلة": REAL_PHOTOS["🏀"],
+  "التنس": REAL_PHOTOS["🎾"],
+  "السباحة": REAL_PHOTOS["🏊"],
+  "الملاكمة": REAL_PHOTOS["🥊"],
+  "التزلج": REAL_PHOTOS["⛷️"],
+  "الجودو": REAL_PHOTOS["🥋"],
+  "نسر": "https://images.unsplash.com/photo-1557401622-cfc0aa5d146c?auto=format&fit=crop&w=800&q=82",
+  "بطة": "https://images.unsplash.com/photo-1465153690352-10c1b29577f8?auto=format&fit=crop&w=800&q=82",
+  "برج إيفل": REAL_PHOTOS["🗼"],
+  "برج خليفة": REAL_PHOTOS["🏙️"],
+  "الكعبة": REAL_PHOTOS["🕋"],
+  "بيتزا": REAL_PHOTOS["🍕"],
+  "برغر": REAL_PHOTOS["🍔"],
+  "كسكس": "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=800&q=82",
+  "شاورما": REAL_PHOTOS["🌯"],
+  "مطرقة": REAL_PHOTOS["🔨"],
+  "مفك براغي": REAL_PHOTOS["🪛"],
+  "مفتاح إنجليزي": REAL_PHOTOS["🔧"],
+  "بجع": REAL_PHOTOS["🦢"],
+  "قرش": REAL_PHOTOS["🦈"],
+  "حوت": REAL_PHOTOS["🐋"],
+  "أخطبوط": REAL_PHOTOS["🐙"],
+  "دلفين": REAL_PHOTOS["🐬"],
+  "حذاء": REAL_PHOTOS["👟"],
+  "قبعة": REAL_PHOTOS["🧢"],
+  "نظارة شمسية": REAL_PHOTOS["🕶️"],
+  "شطرنج": REAL_PHOTOS["♟️"],
+  "ليغو": REAL_PHOTOS["🧱"],
+  "سبايدرمان": "https://images.unsplash.com/photo-1635805737707-575885ab0820?auto=format&fit=crop&w=800&q=82",
+  "باتمان": "https://images.unsplash.com/photo-1534809027769-b00d750a6bac?auto=format&fit=crop&w=800&q=82",
+  "طبيب": REAL_PHOTOS["🩺"],
+  "مهندس": REAL_PHOTOS["📐"],
+  "رائد فضاء": REAL_PHOTOS["🧑‍🚀"],
+}
+
+function realPhoto(emoji) {
+  return REAL_PHOTOS[emoji] || REAL_PHOTOS.__fallback__
+}
+
+const COUNTRY_FLAGS = {
+  "الجزائر": "dz",
+  "فرنسا": "fr",
+  "اليابان": "jp",
+  "ألمانيا": "de",
+  "السعودية": "sa",
+  "المغرب": "ma",
+  "البرازيل": "br",
+  "الولايات المتحدة": "us",
+  "المملكة المتحدة": "gb",
+  "كندا": "ca",
+  "تركيا": "tr",
+  "الإمارات": "ae",
+  "مصر": "eg",
+  "تونس": "tn",
+  "ليبيا": "ly",
+  "العراق": "iq",
+  "الأردن": "jo",
+  "لبنان": "lb",
+  "سوريا": "sy",
+  "فلسطين": "ps",
+  "قطر": "qa",
+  "الكويت": "kw",
+  "عمان": "om",
+  "اليمن": "ye",
+  "السودان": "sd",
+  "إسبانيا": "es",
+  "إيطاليا": "it",
+  "الهند": "in",
+  "الأرجنتين": "ar",
+  "أستراليا": "au",
+  "الصين": "cn",
+  "المكسيك": "mx",
+  "البرتغال": "pt",
+  "هولندا": "nl",
+  "السويد": "se",
+  "النرويج": "no",
+  "سويسرا": "ch",
+  "اليونان": "gr",
+  "جنوب أفريقيا": "za",
+  "كوريا الجنوبية": "kr",
+  "إندونيسيا": "id",
+  "تايلاند": "th",
+  "باكستان": "pk",
+  "أفغانستان": "af",
+  "كولومبيا": "co",
+  "نيجيريا": "ng",
+  "نيوزيلندا": "nz",
+  "بولندا": "pl",
+  "أوكرانيا": "ua",
+  "فيتنام": "vn",
+  "أيرلندا": "ie",
+  "بلجيكا": "be",
+  "روسيا": "ru",
+  "بيرو": "pe",
+  "التشيك": "cz",
+  "النمسا": "at",
+  "صربيا": "rs",
+  "تشيلي": "cl",
+  "أوروغواي": "uy",
+  "إثيوبيا": "et",
+}
+
+function countryFlag(answer) {
+  const code = COUNTRY_FLAGS[answer]
+  return code ? `https://flagcdn.com/w320/${code}.png` : null
+}
+
+function resolveChallengeImage(item) {
+  if (
+    item?.source === "Openverse"
+    && typeof item.id === "string"
+    && /^[0-9a-f-]{36}$/i.test(item.id)
+  ) {
+    if (item.image === `https://api.openverse.org/v1/images/${item.id}/thumb/`) return item.image
+    if (typeof item.originalUrl === "string" && item.originalUrl.startsWith("https://")) {
+      const original = new URL(item.originalUrl)
+      if (original.hostname === "ids.si.edu" && item.image === item.originalUrl) return item.image
+      if (original.hostname === "upload.wikimedia.org") {
+        const filename = decodeURIComponent(original.pathname.split("/").pop())
+        const thumbnail = `https://commons.wikimedia.org/w/thumb.php?${new URLSearchParams({ f: filename, w: "640" })}`
+        if (item.image === thumbnail) return item.image
+      }
+    }
+  }
+  return countryFlag(item.answer) || PHOTO_BY_ANSWER[item.answer] || null
+}
+
+function emojiImage(emoji) {
+  return realPhoto(emoji)
+}
+
+const ITEM_DECK = {
+  "أعلام الدول": [
+    { answer: "الجزائر", image: svgData(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500"><rect width="400" height="500" fill="#2A7F62"/><rect x="400" width="400" height="500" fill="#fff"/><circle cx="390" cy="250" r="110" fill="#d52b1e"/><circle cx="420" cy="250" r="95" fill="#fff"/><path d="M430 250l38-22-38-22 15 22z" fill="#d52b1e"/></svg>`) },
+    { answer: "فرنسا", image: svgData(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500"><rect width="267" height="500" fill="#1B3B75"/><rect x="267" width="266" height="500" fill="#fff"/><rect x="533" width="267" height="500" fill="#C8102E"/></svg>`) },
+    { answer: "اليابان", image: svgData(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500"><rect width="800" height="500" fill="#fff"/><circle cx="400" cy="250" r="135" fill="#BC002D"/></svg>`) },
+    { answer: "ألمانيا", image: svgData(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500"><rect width="800" height="167" fill="#111"/><rect y="167" width="800" height="166" fill="#D00"/><rect y="333" width="800" height="167" fill="#FFCE00"/></svg>`) },
+    { answer: "السعودية", image: svgData(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500"><rect width="800" height="500" fill="#166B3A"/><text x="400" y="300" text-anchor="middle" fill="#fff" font-size="92" font-family="Tahoma,Arial">لا إله إلا الله</text><rect x="150" y="360" width="500" height="15" rx="7" fill="#fff"/></svg>`) },
+    { answer: "المغرب", image: svgData(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500"><rect width="800" height="500" fill="#C1272D"/><polygon points="400,155 430,215 495,220 446,262 462,326 400,290 338,326 354,262 305,220 370,215" fill="none" stroke="#006233" stroke-width="18"/></svg>`) },
+    { answer: "البرازيل", image: svgData(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500"><rect width="800" height="500" fill="#009C3B"/><polygon points="400,55 730,250 400,445 70,250" fill="#FFDF00"/><circle cx="400" cy="250" r="120" fill="#002776"/></svg>`) },
+    { answer: "الولايات المتحدة", image: svgData(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500"><rect width="800" height="500" fill="#fff"/><g fill="#B22234">${Array.from({length:7},(_,i)=>`<rect y="${i*77}" width="800" height="38"/>`).join("")}</g><rect width="320" height="269" fill="#3C3B6E"/><circle cx="80" cy="70" r="20" fill="#fff"/></svg>`) },
+    { answer: "المملكة المتحدة", image: svgData(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500"><rect width="800" height="500" fill="#012169"/><path d="M0 0L800 500M800 0L0 500" stroke="#fff" stroke-width="95"/><path d="M0 0L800 500M800 0L0 500" stroke="#C8102E" stroke-width="42"/><path d="M400 0v500M0 250h800" stroke="#fff" stroke-width="145"/><path d="M400 0v500M0 250h800" stroke="#C8102E" stroke-width="82"/></svg>`) },
+    { answer: "كندا", image: svgData(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500"><rect width="800" height="500" fill="#fff"/><rect width="200" height="500" fill="#D52B1E"/><rect x="600" width="200" height="500" fill="#D52B1E"/><text x="400" y="330" text-anchor="middle" fill="#D52B1E" font-size="230" font-family="Arial">🍁</text></svg>`) },
+    { answer: "تركيا", image: svgData(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500"><rect width="800" height="500" fill="#D00027"/><circle cx="300" cy="250" r="145" fill="#fff"/><circle cx="355" cy="250" r="116" fill="#D00027"/><path d="M420 250l90-30-55 76 0-92 55 76z" fill="#fff"/></svg>`) },
+    { answer: "الإمارات", image: svgData(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500"><rect width="800" height="167" fill="#009E60"/><rect y="167" width="800" height="166" fill="#fff"/><rect y="333" width="800" height="167" fill="#111"/><rect width="220" height="500" fill="#CE1126"/></svg>`) },
+  ],
+  "الحيوانات": [
+    { answer: "أسد", image: emojiImage("🦁", "حيوان") },
+    { answer: "فيل", image: emojiImage("🐘", "حيوان") },
+    { answer: "زرافة", image: emojiImage("🦒", "حيوان") },
+    { answer: "قرد", image: emojiImage("🐵", "حيوان") },
+    { answer: "دب", image: emojiImage("🐻", "حيوان") },
+    { answer: "ببغاء", image: emojiImage("🦜", "حيوان") },
+    { answer: "نمر", image: emojiImage("🐅", "حيوان") },
+    { answer: "باندا", image: emojiImage("🐼", "حيوان") },
+  ],
+  "الفواكه والخضروات": [
+    { answer: "تفاح", image: emojiImage("🍎", "فاكهة", "#A63A00", "#7A1F00") },
+    { answer: "موز", image: emojiImage("🍌", "فاكهة", "#D39A00", "#7A5A00") },
+    { answer: "برتقال", image: emojiImage("🍊", "فاكهة", "#FF6A00", "#A63A00") },
+    { answer: "بطيخ", image: emojiImage("🍉", "فاكهة", "#2A7F62", "#A63A00") },
+    { answer: "فراولة", image: emojiImage("🍓", "فاكهة", "#C1272D", "#7A1F00") },
+    { answer: "جزر", image: emojiImage("🥕", "خضار", "#FF6A00", "#A63A00") },
+    { answer: "طماطم", image: emojiImage("🍅", "خضار", "#C1272D", "#7A1F00") },
+    { answer: "باذنجان", image: emojiImage("🍆", "خضار", "#5A1F00", "#2A0E00") },
+  ],
+  "وسائل النقل": [
+    { answer: "سيارة", image: emojiImage("🚗", "وسيلة نقل") },
+    { answer: "حافلة", image: emojiImage("🚌", "وسيلة نقل") },
+    { answer: "قطار", image: emojiImage("🚆", "وسيلة نقل") },
+    { answer: "طائرة", image: emojiImage("✈️", "وسيلة نقل") },
+    { answer: "دراجة", image: emojiImage("🚲", "وسيلة نقل") },
+    { answer: "سفينة", image: emojiImage("🚢", "وسيلة نقل") },
+    { answer: "دراجة نارية", image: emojiImage("🏍️", "وسيلة نقل") },
+    { answer: "مروحية", image: emojiImage("🚁", "وسيلة نقل") },
+  ],
+  "الرياضات": [
+    { answer: "كرة القدم", image: emojiImage("⚽", "رياضة") },
+    { answer: "كرة السلة", image: emojiImage("🏀", "رياضة") },
+    { answer: "التنس", image: emojiImage("🎾", "رياضة") },
+    { answer: "السباحة", image: emojiImage("🏊", "رياضة") },
+    { answer: "كرة اليد", image: emojiImage("🤾", "رياضة") },
+    { answer: "الملاكمة", image: emojiImage("🥊", "رياضة") },
+    { answer: "التزلج", image: emojiImage("⛷️", "رياضة") },
+    { answer: "الجودو", image: emojiImage("🥋", "رياضة") },
+  ],
+  "شخصيات كرتونية": [
+    { answer: "سبونج بوب", image: emojiImage("🧽", "شخصية كرتونية") },
+    { answer: "ميكي ماوس", image: emojiImage("🐭", "شخصية كرتونية") },
+    { answer: "طوطو", image: emojiImage("🦆", "شخصية كرتونية") },
+    { answer: "نينجا تورتل", image: emojiImage("🐢", "شخصية كرتونية") },
+  ],
+  "أشهر المباني": [
+    { answer: "برج إيفل", image: emojiImage("🗼", "معلم معماري") },
+    { answer: "برج خليفة", image: emojiImage("🏙️", "معلم معماري") },
+    { answer: "الأهرامات", image: emojiImage("🔺", "معلم معماري") },
+    { answer: "الكعبة", image: emojiImage("🕋", "معلم معماري") },
+  ],
+  "الأطعمة": [
+    { answer: "بيتزا", image: emojiImage("🍕", "طعام") },
+    { answer: "برغر", image: emojiImage("🍔", "طعام") },
+    { answer: "كسكس", image: emojiImage("🍲", "طعام") },
+    { answer: "شاورما", image: emojiImage("🌯", "طعام") },
+  ],
+  "الحرف والأدوات": [
+    { answer: "مطرقة", image: emojiImage("🔨", "أداة") },
+    { answer: "مفك براغي", image: emojiImage("🪛", "أداة") },
+    { answer: "مقص", image: emojiImage("✂️", "أداة") },
+    { answer: "مفتاح إنجليزي", image: emojiImage("🔧", "أداة") },
+  ],
+  "الطيور": [
+    { answer: "نسر", image: emojiImage("🦅", "طائر") },
+    { answer: "ببغاء", image: emojiImage("🦜", "طائر") },
+    { answer: "بطة", image: emojiImage("🦆", "طائر") },
+    { answer: "بجع", image: emojiImage("🦢", "طائر") },
+  ],
+  "الكائنات البحرية": [
+    { answer: "قرش", image: emojiImage("🦈", "كائن بحري") },
+    { answer: "حوت", image: emojiImage("🐋", "كائن بحري") },
+    { answer: "أخطبوط", image: emojiImage("🐙", "كائن بحري") },
+    { answer: "دلفين", image: emojiImage("🐬", "كائن بحري") },
+  ],
+  "الملابس": [
+    { answer: "قميص", image: emojiImage("👕", "ملبس") },
+    { answer: "حذاء", image: emojiImage("👟", "ملبس") },
+    { answer: "قبعة", image: emojiImage("🧢", "ملبس") },
+    { answer: "نظارة شمسية", image: emojiImage("🕶️", "ملبس") },
+  ],
+  "الألعاب": [
+    { answer: "شطرنج", image: emojiImage("♟️", "لعبة") },
+    { answer: "كرة قدم", image: emojiImage("⚽", "لعبة") },
+    { answer: "طائرة ورقية", image: emojiImage("🪁", "لعبة") },
+    { answer: "ليغو", image: emojiImage("🧱", "لعبة") },
+  ],
+  "الأفلام والمسلسلات": [
+    { answer: "سبايدرمان", image: emojiImage("🕷️", "بطل أفلام") },
+    { answer: "باتمان", image: emojiImage("🦇", "بطل أفلام") },
+    { answer: "فرونت فايف", image: emojiImage("🎬", "أفلام") },
+    { answer: "فروزن", image: emojiImage("❄️", "فيلم") },
+  ],
+  "المهن": [
+    { answer: "طبيب", image: emojiImage("🩺", "مهنة") },
+    { answer: "مهندس", image: emojiImage("📐", "مهنة") },
+    { answer: "رائد فضاء", image: emojiImage("🧑‍🚀", "مهنة") },
+    { answer: "رجل إطفاء", image: emojiImage("🧑‍🚒", "مهنة") },
+  ],
+}
+
+const EXTRA_DECK = {
+  "أعلام الدول": ["المملكة العربية السعودية", "مصر", "تونس", "ليبيا", "العراق", "الأردن", "لبنان", "سوريا", "فلسطين", "قطر", "الكويت", "عمان", "اليمن", "الجزائر", "المغرب", "تونس", "السودان", "إسبانيا", "إيطاليا", "الهند", "الأرجنتين", "أستراليا", "الصين", "المكسيك", "البرتغال", "هولندا", "السويد", "النرويج", "سويسرا", "اليونان", "جنوب أفريقيا", "كوريا الجنوبية", "إندونيسيا", "تايلاند", "باكستان", "أفغانستان", "كولومبيا", "نيجيريا", "نيوزيلندا", "بولندا", "أوكرانيا", "فيتنام", "أيرلندا", "بلجيكا", "روسيا", "بيرو", "التشيك", "النمسا", "صربيا", "تشيلي", "أوروغواي", "إثيوبيا"],
+  "الحيوانات": ["حصان", "كلب", "قطة", "ثعلب", "ذئب", "أرنب", "غزال", "جاموس", "غوريلا", "كنغر", "حمار وحشي", "تمساح", "كنغر", "سلحفاة", "فهد", "ضبع", "وعل", "ثور", "ماعز", "نعامة"],
+  "الفواكه والخضروات": ["كريز", "أناناس", "مانجو", "خوخ", "عنب", "ليمون", "رمان", "برتقال", "كوسة", "فلفل", "خيار", "بطاطا", "بصل", "ثوم", "فطر", "فجل", "قرنبيط", "ملفوف", "سبانخ", "ذرة"],
+  "وسائل النقل": ["تاكسي", "دراجة هوائية", "مترو", "ترام", "قطار سريع", "طائرة شراعية", "جرار", "شاحنة", "كشط", "قارب", "زورق", "دراجة بخارية", "طائرة هليكوبتر", "صاروخ", "إسعاف", "سيارة إطفاء", "سكوتر", "حافلة مدرسية", "مركبة فضائية", "رافعة"],
+  "الرياضات": ["الكرة الطائرة", "كرة اليد", "التنس", "السباحة", "الجمباز", "رفع الأثقال", "المصارعة", "الكاياك", "التزحلق", "هوكي الجليد", "الكريكيت", "الغولف", "البيسبول", "الفروسية", "التجديف", "المبارزة", "الكاراتيه", "التايكوندو", "الركض", "القفز العالي"],
+  "شخصيات كرتونية": ["توم وجيري", "سبونج بوب", "ميكي ماوس", "لوني تونز", "دورايمون", "ون بيس", "ناروتو", "بولس", "سونيك", "سوبر ماريو", "باك مان", "بوكيمون", "شريك", "فرنكنستان", "السمكة نيمو", "فروزن", "كاوكاو", "الأسد الملك", "ويني الدبدوب", "بينغو"],
+  "أشهر المباني": ["برج إيفل", "برج خليفة", "الأهرامات", "الكعبة", "تاج محل", "برج بيزا", "بيت سيدي", "بيت الأوبرا", "الكولوسيوم", "سور الصين", "البيت الأبيض", "الحرملك", "قصر الحمراء", "برج العرب", "مسجد الحسن الثاني", "كاتدرائية القديس بطرس", "تمثال الحرية", "ستاد كرة قدم", "مسجد الشيخ زايد", "جسر البوابة الذهبية"],
+  "الأطعمة": ["بيتزا", "برجر", "كسكس", "شاورما", "كفتة", "طاجين", "محاجب", "دولمة", "رشتة", "مكرونة", "رز", "فلافل", "شوربة", "شخشوخة", "سمبوسة", "مسمن", "بغرير", "مقروط", "بقلاوة", "سوشي"],
+  "الحرف والأدوات": ["مطرقة", "مفتاح إنجليزي", "مفك براغي", "مقص", "منشار", "مفك كهرباء", "مطرقة ثلج", "كماشة", "شاكوش", "مسطرة", "فرجار", "شنيور", "مكواة لحام", "طائرة نجارة", "فأس", "مجرفة", "مفك جسر", "مكواة", "مكنسة", "مصباح يدوي"],
+  "الطيور": ["نسر", "بومة", "ببغاء", "حمامة", "ديك", "دجاجة", "بط", "بجع", "عصفور", "طاووس", "صقر", "حبارى", "نعامة", "طائر الفلامنجو", "بطريق", "بلبل", "سنونو", "غراب", "لقلق", "كناري"],
+  "الكائنات البحرية": ["قرش", "حوت", "أخطبوط", "دلفين", "حبار", "نجم البحر", "سلحفاة بحرية", "فرس البحر", "قنديل البحر", "قرفص", "تونة", "سلور", "سرطان", "روبيان", "صدفة", "حوت قاتل", "مانتي راي", "سمكة المهرج", "سمكة رنجة", "سمكة السيف"],
+  "الملابس": ["قميص", "بنطال", "فستان", "حذاء", "حذاء رياضي", "قبعة", "نظارة شمسية", "جاكيت", "معطف", "حزام", "جورب", "قفاز", "ملابس سباحة", "حجاب", "طاقية", "حذاء طويل", "شال", "بدلة", "تنورة", "حمالة"],
+  "الألعاب": ["شطرنج", "كرة قدم", "دومينو", "طائرة ورقية", "ليغو", "دورانغو", "لعبة الكرة", "بازل", "يويو", "محروقات", "مونوبولي", "صندوق أدوات", "نرد", "بيانو ألعاب", "دراجة ألعاب", "خشب ألعاب", "كروكي", "منزل دمى", "عروسة", "سيارة لعبة"],
+  "الأفلام والمسلسلات": ["سبايدرمان", "باتمان", "سوبرمان", "هاري بوتر", "حرب النجوم", "الأسد الملك", "توب غن", "تيتانيك", "أفاتار", "فروزن", "الذرة في التلفزيون", "باب الحارة", "صبايا", "الطبيب", "فريندز", "لعبة الحبار", "لا كاسا دي بابيل", "ريزدنت إيفل", "جيم أوف ثرونز", "أمير الذرة"],
+  "المهن": ["طبيب", "مهندس", "رائد فضاء", "رجل إطفاء", "شرطي", "معلم", "قاضٍ", "مزارع", "طيار", "بحار", "مصور", "صحفي", "مذيع", "كيميائي", "نحال", "نجار", "سائق", "طباخ", "خباز", "رسام"],
+}
+
+for (const [category, answers] of Object.entries(EXTRA_DECK)) {
+  const deck = ITEM_DECK[category] || (ITEM_DECK[category] = [])
+  for (const answer of answers) {
+    if (!deck.some((item) => item.answer === answer)) {
+      deck.push({ answer, image: null, extra: true })
+    }
+  }
+}
+
+const PHOTO_CATALOG_PATH = path.join(__dirname, "challenge-photo-catalog.json")
+if (fs.existsSync(PHOTO_CATALOG_PATH)) {
+  const photoCatalog = require(PHOTO_CATALOG_PATH)
+  for (const category of ALL_CHALLENGE_CATEGORIES) {
+    const deck = ITEM_DECK[category]
+    for (const photo of photoCatalog.categories?.[category] || []) {
+      if (!resolveChallengeImage(photo) || typeof photo.answer !== "string") continue
+      deck.push({ ...photo, extra: true })
+    }
+  }
+}
+
+const CHALLENGE_CATEGORIES = ALL_CHALLENGE_CATEGORIES.filter((category) =>
+  ITEM_DECK[category]?.some((item) => resolveChallengeImage(item)),
+)
 
 function send(socket, payload) {
   if (socket.readyState === 1) socket.send(JSON.stringify(payload))
@@ -25,39 +446,25 @@ function sendError(socket, message) {
 
 function cleanName(value) {
   return typeof value === "string"
-    ? [...value].filter((character) => {
-      const code = character.charCodeAt(0)
-      return code > 31 && code !== 127
-    }).join("").trim().slice(0, 40)
+    ? [...value].filter((character) => character.charCodeAt(0) > 31 && character.charCodeAt(0) !== 127).join("").trim().slice(0, 40)
     : ""
 }
 
 function roomCode() {
-  return randomBytes(8).toString("hex").toUpperCase()
-}
-
-function validCategory(value) {
-  return typeof value === "string" && categories.includes(value)
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+  const bytes = randomBytes(5)
+  return [...bytes].map((byte) => alphabet[byte % alphabet.length]).join("")
 }
 
 function getSupabaseConfig() {
   const rawUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL
   const anonKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY
-  if (!rawUrl || !anonKey) {
-    throw new Error("Online rooms require the private space's Supabase configuration.")
-  }
+  if (!rawUrl || !anonKey) throw new Error("تتطلب الغرف الخاصة إعداد Supabase.")
   let url
-  try {
-    url = new URL(rawUrl)
-  } catch {
-    throw new Error("The game server Supabase URL is invalid.")
-  }
+  try { url = new URL(rawUrl) } catch { throw new Error("عنوان Supabase غير صالح.") }
   const isLocal = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)
-  if (url.protocol !== "https:" && !(isLocal && url.protocol === "http:")) {
-    throw new Error("The game server Supabase URL must use HTTPS.")
-  }
-  if (url.username || url.password || url.search || url.hash) {
-    throw new Error("The game server Supabase URL is invalid.")
+  if ((url.protocol !== "https:" && !(isLocal && url.protocol === "http:")) || url.username || url.password || url.search || url.hash) {
+    throw new Error("يجب أن يستخدم عنوان Supabase HTTPS.")
   }
   return { url: url.toString().replace(/\/$/, ""), anonKey }
 }
@@ -68,24 +475,13 @@ async function supabaseFetch(pathname, accessToken) {
   const timeout = setTimeout(() => controller.abort(), 5000)
   try {
     const response = await fetch(new URL(pathname, `${url}/`), {
-      headers: {
-        apikey: anonKey,
-        Authorization: `Bearer ${accessToken}`,
-        Accept: "application/json",
-      },
+      headers: { apikey: anonKey, Authorization: `Bearer ${accessToken}`, Accept: "application/json" },
       signal: controller.signal,
     })
-    if (!response.ok) {
-      if (response.status === 401 || response.status === 403) {
-        throw new Error("Sign in to Our Moments again before joining an online match.")
-      }
-      throw new Error("Couldn't verify your private-space access. Please try again.")
-    }
+    if (!response.ok) throw new Error("سجّل الدخول إلى Our Moments مجددًا قبل الانضمام إلى غرفة خاصة.")
     return response.json()
   } catch (error) {
-    if (error.name === "AbortError") {
-      throw new Error("The private-space check timed out. Please try again.")
-    }
+    if (error.name === "AbortError") throw new Error("انتهت مهلة التحقق من حسابك.")
     throw error
   } finally {
     clearTimeout(timeout)
@@ -93,13 +489,9 @@ async function supabaseFetch(pathname, accessToken) {
 }
 
 async function authenticateMember(accessToken) {
-  if (typeof accessToken !== "string" || accessToken.length < 20 || accessToken.length > 4096) {
-    throw new Error("Sign in to Our Moments before creating or joining an online room.")
-  }
+  if (typeof accessToken !== "string" || accessToken.length < 20) throw new Error("سجّل الدخول قبل إنشاء غرفة.")
   const user = await supabaseFetch("auth/v1/user", accessToken)
-  if (!user || typeof user.id !== "string" || !USER_ID_PATTERN.test(user.id)) {
-    throw new Error("The private-space account could not be verified.")
-  }
+  if (!user || typeof user.id !== "string" || !USER_ID_PATTERN.test(user.id)) throw new Error("تعذّر التحقق من حسابك.")
   return user
 }
 
@@ -109,38 +501,17 @@ async function assertRoomFriends(accessToken, userId, room) {
   friendshipUrl.searchParams.set("select", "user_id,friend_id")
   friendshipUrl.searchParams.set("or", `(user_id.eq.${userId},friend_id.eq.${userId})`)
   const friendships = await supabaseFetch(friendshipUrl.pathname + friendshipUrl.search, accessToken)
-  if (!Array.isArray(friendships)) {
-    throw new Error("Couldn't confirm your private-circle friendships.")
-  }
-  const outgoing = new Set(friendships
-    .filter((link) => link && link.user_id === userId && typeof link.friend_id === "string")
-    .map((link) => link.friend_id))
-  const incoming = new Set(friendships
-    .filter((link) => link && link.friend_id === userId && typeof link.user_id === "string")
-    .map((link) => link.user_id))
+  if (!Array.isArray(friendships)) throw new Error("تعذّر التحقق من الأصدقاء.")
+  const outgoing = new Set(friendships.filter((link) => link.user_id === userId).map((link) => link.friend_id))
+  const incoming = new Set(friendships.filter((link) => link.friend_id === userId).map((link) => link.user_id))
   for (const memberId of room.members.keys()) {
-    if (memberId === userId) throw new Error("This account is already in the room.")
-    if (!outgoing.has(memberId) || !incoming.has(memberId)) {
-      throw new Error("Only accepted friends in your private circle can join this room.")
-    }
-  }
-}
-
-function createAiPlayer(index, difficulty = null) {
-  const levels = ["easy", "medium", "hard", "expert"]
-  const skill = difficulty || levels[Math.floor(Math.random() * levels.length)]
-  return {
-    id: `ai-${randomUUID()}`,
-    name: `AI ${String(index + 1).padStart(2, "0")}`,
-    avatar: ["🟠", "🟤", "✨", "⚡"][index % 4],
-    category: categories[Math.floor(Math.random() * categories.length)],
-    kind: "ai",
-    difficulty: skill,
+    if (memberId === userId) throw new Error("أنت بالفعل في هذه الغرفة.")
+    if (!outgoing.has(memberId) || !incoming.has(memberId)) throw new Error("يمكن للأصدقاء المقبولين فقط الانضمام.")
   }
 }
 
 function clearTimer(room) {
-  if (room.timer) clearTimeout(room.timer)
+  if (room.timer) clearInterval(room.timer)
   room.timer = null
 }
 
@@ -148,7 +519,7 @@ function deleteRoom(room) {
   clearTimer(room)
   for (const socket of room.sockets) {
     socket.connection = null
-    if (socket.readyState !== 3) socket.close(1000, "Room closed")
+    if (socket.readyState !== 3) socket.close(1000, "غلق الغرفة")
   }
   rooms.delete(room.code)
 }
@@ -157,289 +528,278 @@ function lobbyState(room, viewerId) {
   return {
     type: "lobby",
     code: room.code,
-    mode: room.mode,
-    playerCount: room.playerCount,
     hostId: room.hostId,
     me: viewerId,
-    categories,
-    members: [...room.members.values()].map(({ id, name, category, isHost }) => ({ id, name, category, isHost })),
+    isHost: viewerId === room.hostId,
+    categories: CHALLENGE_CATEGORIES,
+    selectedCategories: room.selectedCategories,
+    teamNames: room.teamNames,
+    members: [...room.members.values()].map(({ id, name, team, isHost }) => ({ id, name, team, isHost })),
+  }
+}
+
+async function nextItem(room) {
+  const pool = room.selectedCategories.flatMap((category) => ITEM_DECK[category].map((item) => {
+    const image = resolveChallengeImage(item)
+    return image ? { ...item, image, category } : null
+  }).filter(Boolean))
+  if (pool.length === 0) {
+    throw new Error("لا توجد صور صالحة في التصنيفات المختارة.")
+  }
+  const available = pool.filter((item) => !room.game.usedIds.has(item.image))
+  if (!available.length) {
+    throw new Error("نفدت الصور الفريدة في التصنيفات المختارة. اختر تصنيفات إضافية.")
+  }
+  const item = available[Math.floor(Math.random() * available.length)]
+  const itemId = `${item.category}:${item.id || item.answer}`
+  room.game.usedIds.add(item.image)
+  room.game.item = {
+    id: itemId,
+    category: item.category,
+    answer: item.answer,
+    image: item.image,
+    fallbackImage: item.source === "Openverse" && item.image.startsWith("https://commons.wikimedia.org/w/thumb.php?")
+      ? item.originalUrl
+      : null,
+    credit: item.source === "Openverse" ? {
+      title: item.title,
+      creator: item.creator,
+      license: item.license,
+      licenseUrl: item.licenseUrl,
+      sourceUrl: item.sourceUrl,
+      attribution: item.attribution,
+    } : null,
+  }
+}
+
+function publicState(room, viewerId) {
+  const game = room.game
+  if (!game) return null
+  const isHost = viewerId === room.hostId
+  const item = game.item || { category: "", image: null, answer: "" }
+  return {
+    type: "state",
+    code: room.code,
+    phase: game.phase,
+    paused: game.paused,
+    hostId: room.hostId,
+    isHost,
+    round: game.round,
+    roundWins: game.roundWins,
+    activeTeam: game.activeTeam,
+    teamNames: room.teamNames,
+    teamMembers: {
+      A: [...room.members.values()].filter((member) => member.team === "A").map((member) => member.name),
+      B: [...room.members.values()].filter((member) => member.team === "B").map((member) => member.name),
+    },
+    timers: game.timers,
+    roundWinner: game.roundWinner,
+    matchWinner: game.matchWinner,
+    item: {
+      category: item.category,
+      image: item.image,
+      fallbackImage: item.fallbackImage,
+      answer: isHost ? item.answer : null,
+      credit: item.credit,
+    },
   }
 }
 
 function broadcast(room) {
   for (const socket of room.sockets) {
     if (!socket.connection) continue
-    if (room.game) {
-      send(socket, { type: "state", state: getPublicState(room.game, socket.connection.playerId) })
-    } else {
-      send(socket, lobbyState(room, socket.connection.playerId))
-    }
+    if (room.game) send(socket, publicState(room, socket.connection.playerId))
+    else send(socket, lobbyState(room, socket.connection.playerId))
   }
 }
 
-function makeParticipants(room) {
-  const humans = room.mode === "local"
-    ? room.localPlayers
-    : [...room.members.values()]
-  const participants = humans.map((member) => ({
-    id: member.id,
-    name: member.name,
-    avatar: member.avatar || "",
-    category: member.category,
-    kind: "human",
-  }))
-  const needed = room.playerCount - participants.length
-  for (let index = 0; index < needed; index += 1) {
-    participants.push(createAiPlayer(index, room.aiDifficulty))
+function endRound(room, roundWinner) {
+  const game = room.game
+  game.phase = "roundEnd"
+  game.paused = false
+  game.roundWinner = roundWinner
+  game.roundWins[roundWinner] += 1
+  if (game.roundWins[roundWinner] >= 3) {
+    game.phase = "matchEnd"
+    game.matchWinner = roundWinner
   }
-  if (room.mode === "solo" && participants.length === 0) {
-    throw new Error("Add at least one player before starting a solo match.")
-  }
-  return participants
+  broadcast(room)
+}
+
+async function startRound(room) {
+  const game = room.game
+  game.phase = "playing"
+  game.paused = false
+  game.roundWinner = null
+  game.timers = { A: 45, B: 45 }
+  game.activeTeam = game.round % 2 === 1 ? "A" : "B"
+  nextItem(room)
+  broadcast(room)
+  startGameTimer(room)
+}
+
+function startGameTimer(room) {
+  clearTimer(room)
+  room.timer = setInterval(() => {
+    const game = room.game
+    if (!game || game.phase !== "playing" || game.paused) return
+    game.timers[game.activeTeam] -= 1
+    if (game.timers[game.activeTeam] <= 0) {
+      game.timers[game.activeTeam] = 0
+      endRound(room, game.activeTeam === "A" ? "B" : "A")
+      clearTimer(room)
+      return
+    }
+    broadcast(room)
+  }, 1000)
+  room.timer.unref?.()
 }
 
 function startGame(room) {
-  if (room.game) throw new Error("This match has already started.")
-  if (room.mode === "online" && room.members.size < 2) {
-    throw new Error("Invite at least one friend before starting an online match.")
+  if (room.game) throw new Error("المباراة بدأت بالفعل.")
+  room.game = {
+    phase: "playing",
+    paused: false,
+    round: 1,
+    roundWins: { A: 0, B: 0 },
+    timers: { A: 45, B: 45 },
+    activeTeam: "A",
+    roundWinner: null,
+    matchWinner: null,
+    usedIds: new Set(),
+    item: null,
   }
-  const participants = makeParticipants(room)
-  room.game = createGame({
-    id: randomUUID(),
-    code: room.code,
-    mode: room.mode,
-    participants,
-    categories,
-    settings: { language: "en", timeLimitSeconds: 10 },
-  })
-  room.startedAt = Date.now()
-  broadcast(room)
-  dispatch(room)
-}
-
-function chooseAiOpponent(room, playerId) {
-  const targets = getEligibleOpponents(room.game, playerId)
-  if (!targets.length) return null
-  return targets[Math.floor(Math.random() * targets.length)]
-}
-
-function dispatch(room) {
-  clearTimer(room)
-  broadcast(room)
-  const game = room.game
-  if (!game || game.phase === "finished" || game.phase === "questionBankExhausted") return
-
-  if (game.phase === "turnSelection") {
-    const activePlayer = game.players.get(game.activePlayerId)
-    if (activePlayer?.kind === "ai") {
-      room.timer = setTimeout(() => {
-        try {
-          const targetId = chooseAiOpponent(room, activePlayer.id)
-          if (!targetId) return
-          beginDuel(room.game, activePlayer.id, targetId, questions, Date.now())
-          dispatch(room)
-        } catch (error) {
-          console.error("Dominion AI challenge failed:", error.message)
-          sendRoomError(room, "The question bank could not continue this match.")
-        }
-      }, 1200 + Math.floor(Math.random() * 1000))
-      room.timer.unref?.()
-    }
-    return
-  }
-
-  if (game.phase === "duel" && game.duel) {
-    const responder = game.players.get(game.duel.turnPlayerId)
-    if (responder?.kind === "ai") {
-      const delay = 1400 + Math.floor(Math.random() * 1800)
-      room.timer = setTimeout(() => {
-        try {
-          if (Date.now() >= room.game.duel.deadlineAt) expireDuel(room.game)
-          else {
-            const accuracy = AI_ACCURACY[responder.difficulty] ?? AI_ACCURACY.medium
-            const answer = Math.random() < accuracy
-              ? room.game.duel.question.correctAnswer
-              : "__incorrect_answer__"
-            submitAnswer(room.game, responder.id, answer, questions)
-          }
-          dispatch(room)
-        } catch (error) {
-          console.error("Dominion AI answer failed:", error.message)
-          sendRoomError(room, "The question bank could not continue this match.")
-        }
-      }, Math.min(delay, Math.max(0, game.duel.deadlineAt - Date.now())))
-    } else {
-      room.timer = setTimeout(() => {
-        expireDuel(room.game)
-        dispatch(room)
-      }, Math.max(0, game.duel.deadlineAt - Date.now()))
-    }
-    room.timer.unref?.()
-  }
-}
-
-function sendRoomError(room, message) {
-  for (const socket of room.sockets) sendError(socket, message)
-}
-
-function canControl(socket, room, playerId) {
-  if (room.mode === "local" && socket.connection.role === "host") return true
-  return socket.connection.playerId === playerId
+  startRound(room)
 }
 
 function requireRoom(socket) {
-  const code = socket.connection?.roomCode
-  const room = code ? rooms.get(code) : null
-  if (!room) throw new Error("Join or create a room first.")
+  const room = socket.connection?.roomCode ? rooms.get(socket.connection.roomCode) : null
+  if (!room) throw new Error("انضم إلى غرفة أو أنشئ واحدة أولًا.")
   return room
 }
 
-function requireUnconnectedSocket(socket) {
-  if (socket.connection) throw new Error("Leave your current room before joining or creating another.")
-}
-
 async function handleCreate(socket, message) {
-  requireUnconnectedSocket(socket)
-  if (socket.pendingAction) throw new Error("Please wait for the current room action to finish.")
-  socket.pendingAction = true
-  try {
-    const mode = ["solo", "local", "online"].includes(message.mode) ? message.mode : null
-    const name = cleanName(message.name)
-    const category = validCategory(message.category) ? message.category : null
-    const playerCount = Number(message.playerCount)
-    if (!mode) throw new Error("Choose solo, local, or online play.")
-    if (!name) throw new Error("Enter a display name.")
-    if (!category) throw new Error("Choose a question category.")
-    if (!PLAYER_COUNTS.includes(playerCount)) throw new Error("Choose a supported floor size.")
-    const authenticatedMember = mode === "online" ? await authenticateMember(message.accessToken) : null
-
-    const code = roomCode()
-    const hostId = authenticatedMember?.id || randomUUID()
-    const host = { id: hostId, name, category, isHost: true, avatar: "" }
-    const room = {
-      code,
-      mode,
-      playerCount,
-      hostId,
-      members: new Map([[hostId, host]]),
-      localPlayers: [],
-      aiDifficulty: ["easy", "medium", "hard", "expert"].includes(message.aiDifficulty) ? message.aiDifficulty : null,
-      sockets: new Set([socket]),
-      game: null,
-      timer: null,
-    }
-    if (mode === "local") {
-      const otherNames = Array.isArray(message.localPlayerNames)
-        ? message.localPlayerNames.map(cleanName).filter(Boolean)
-        : []
-      const names = [name, ...otherNames]
-      if (names.length < 2) throw new Error("Enter at least two local player names.")
-      if (names.length > playerCount) throw new Error("Local players cannot exceed the floor size.")
-      if (new Set(names.map((playerName) => playerName.toLocaleLowerCase())).size !== names.length) {
-        throw new Error("Each local player needs a unique display name.")
-      }
-      room.localPlayers = names.map((localName, index) => ({
-        id: index === 0 ? hostId : randomUUID(),
-        name: localName,
-        category: index === 0 ? category : categories[(categories.indexOf(category) + index) % categories.length],
-        avatar: "",
-      }))
-    }
-    rooms.set(code, room)
-    socket.connection = { roomCode: code, playerId: hostId, role: "host" }
-    if (mode === "online") broadcast(room)
-    else startGame(room)
-  } finally {
-    socket.pendingAction = false
+  if (socket.connection) throw new Error("أنت في غرفة بالفعل.")
+  const name = cleanName(message.name)
+  if (!name) throw new Error("أدخل اسمك.")
+  const selectedCategories = Array.isArray(message.categories)
+    ? [...new Set(message.categories.filter((category) => CHALLENGE_CATEGORIES.includes(category)))]
+    : []
+  if (!selectedCategories.length) throw new Error("اختر تصنيفًا واحدًا على الأقل.")
+  const teamNames = { A: "الفريق الأول", B: "الفريق الثاني" }
+  const authenticatedMember = await authenticateMember(message.accessToken)
+  const code = roomCode()
+  const hostId = authenticatedMember.id
+  const host = { id: hostId, name, team: null, isHost: true }
+  const room = {
+    code,
+    hostId,
+    teamNames,
+    selectedCategories,
+    members: new Map([[hostId, host]]),
+    sockets: new Set([socket]),
+    game: null,
+    timer: null,
   }
-}
-
-async function handleJoin(socket, message) {
-  requireUnconnectedSocket(socket)
-  if (socket.pendingAction) throw new Error("Please wait for the current room action to finish.")
-  socket.pendingAction = true
-  try {
-    const code = typeof message.code === "string" ? message.code.trim().toUpperCase() : ""
-    const name = cleanName(message.name)
-    const category = validCategory(message.category) ? message.category : null
-    if (!/^[A-F0-9]{16}$/.test(code)) throw new Error("Enter a valid 16-character room code.")
-    if (!name) throw new Error("Enter a display name.")
-    if (!category) throw new Error("Choose a question category.")
-    const authenticatedMember = await authenticateMember(message.accessToken)
-    const room = rooms.get(code)
-    if (!room || room.mode !== "online" || room.game) throw new Error("That room is not accepting players.")
-    if (room.members.size >= room.playerCount) throw new Error("That room is full.")
-    await assertRoomFriends(message.accessToken, authenticatedMember.id, room)
-    if (rooms.get(code) !== room || room.game || room.members.size >= room.playerCount) {
-      throw new Error("That room is no longer accepting players.")
-    }
-    const id = authenticatedMember.id
-    room.members.set(id, { id, name, category, isHost: false, avatar: "" })
-    room.sockets.add(socket)
-    socket.connection = { roomCode: code, playerId: id, role: "player" }
-    broadcast(room)
-  } finally {
-    socket.pendingAction = false
-  }
-}
-
-function handleCategory(socket, room, message) {
-  const category = validCategory(message.category) ? message.category : null
-  if (!category) throw new Error("Choose a valid category.")
-  if (room.game) throw new Error("Categories cannot change after the match starts.")
-  const member = room.members.get(socket.connection.playerId)
-  if (!member) throw new Error("This player is not in the room.")
-  member.category = category
+  rooms.set(code, room)
+  socket.connection = { roomCode: code, playerId: hostId, role: "host" }
   broadcast(room)
 }
 
-async function handleMessage(socket, raw) {
+async function handleJoin(socket, message) {
+  if (socket.connection) throw new Error("أنت في غرفة بالفعل.")
+  const code = typeof message.code === "string" ? message.code.trim().toUpperCase() : ""
+  const name = cleanName(message.name)
+  if (!/^[A-HJKLMNPQRSTUVWXYZ23456789]{5}$/.test(code)) throw new Error("رمز الغرفة يجب أن يتكون من 5 أحرف وأرقام.")
+  if (!name) throw new Error("أدخل اسمك.")
+  const authenticatedMember = await authenticateMember(message.accessToken)
+  const room = rooms.get(code)
+  if (!room || room.game) throw new Error("هذه الغرفة غير متاحة للانضمام.")
+  await assertRoomFriends(message.accessToken, authenticatedMember.id, room)
+  room.members.set(authenticatedMember.id, { id: authenticatedMember.id, name, team: null, isHost: false })
+  room.sockets.add(socket)
+  socket.connection = { roomCode: code, playerId: authenticatedMember.id, role: "player" }
+  broadcast(room)
+}
+
+function handleMessage(socket, raw) {
   let message
-  try {
-    message = JSON.parse(raw.toString())
-  } catch {
-    sendError(socket, "Invalid message format.")
-    return
-  }
-  if (!message || typeof message !== "object" || typeof message.type !== "string") {
-    sendError(socket, "Invalid message.")
-    return
-  }
-  try {
-    if (message.type === "create") {
-      await handleCreate(socket, message)
-      return
+  try { message = JSON.parse(raw.toString()) } catch { sendError(socket, "صيغة الرسالة غير صالحة."); return }
+  Promise.resolve().then(async () => {
+    try {
+      if (message.type === "create") { await handleCreate(socket, message); return }
+      if (message.type === "join") { await handleJoin(socket, message); return }
+      const room = requireRoom(socket)
+      if (message.type === "leave") { socket.close(1000, "غادر اللاعب"); return }
+      if (message.type === "team") {
+        if (room.game) throw new Error("لا يمكن تغيير الفرق بعد بدء المباراة.")
+        if (socket.connection.role === "host") throw new Error("المضيف حكم ولا ينضم إلى فريق.")
+        const team = message.team === "A" || message.team === "B" ? message.team : null
+        if (!team) throw new Error("اختر فريقًا صحيحًا.")
+        const member = room.members.get(socket.connection.playerId)
+        if (!member) throw new Error("أنت غير مسجل في الغرفة.")
+        member.team = team
+        broadcast(room)
+        return
+      }
+      if (message.type === "teamName") {
+        const team = message.team
+        if (team !== "A" && team !== "B") throw new Error("الفريق غير صالح.")
+        const member = room.members.get(socket.connection.playerId)
+        if (!member || member.team !== team) throw new Error("الفريق فقط يغير اسمه.")
+        room.teamNames[team] = cleanName(message.name) || (team === "A" ? "الفريق الأول" : "الفريق الثاني")
+        broadcast(room)
+        return
+      }
+      if (message.type === "start") {
+        if (socket.connection.role !== "host") throw new Error("المضيف فقط يبدأ المباراة.")
+        startGame(room)
+        return
+      }
+      if (!room.game) throw new Error("المباراة لم تبدأ بعد.")
+      if (socket.connection.role !== "host") throw new Error("المضيف والحكم فقط يتحكمان في المباراة.")
+      if (message.type === "correct") {
+        if (room.game.phase !== "playing" || room.game.paused) throw new Error("لا يمكن تسجيل إجابة الآن.")
+        room.game.activeTeam = room.game.activeTeam === "A" ? "B" : "A"
+        nextItem(room)
+        broadcast(room)
+        return
+      }
+      if (message.type === "skip") {
+        if (room.game.phase !== "playing" || room.game.paused) throw new Error("لا يمكن التخطي الآن.")
+        const active = room.game.activeTeam
+        room.game.timers[active] = Math.max(0, room.game.timers[active] - 3)
+        if (room.game.timers[active] === 0) endRound(room, active === "A" ? "B" : "A")
+        else { nextItem(room); broadcast(room) }
+        return
+      }
+      if (message.type === "pause") {
+        if (room.game.phase !== "playing") throw new Error("لا يمكن الإيقاف الآن.")
+        room.game.paused = !room.game.paused
+        broadcast(room)
+        return
+      }
+      if (message.type === "nextRound") {
+        if (room.game.phase !== "roundEnd") throw new Error("الجولة لم تنته بعد.")
+        room.game.round += 1
+        startRound(room)
+        return
+      }
+      if (message.type === "rematch") {
+        if (room.game.phase !== "matchEnd") throw new Error("المباراة لم تنته بعد.")
+        room.game = {
+          phase: "playing", paused: false, round: 1, roundWins: { A: 0, B: 0 },
+          timers: { A: 45, B: 45 }, activeTeam: "A", roundWinner: null, matchWinner: null,
+          usedIds: new Set(), item: null,
+        }
+        startRound(room)
+        return
+      }
+      throw new Error("إجراء غير معروف.")
+    } catch (error) {
+      sendError(socket, error.message || "تعذر تنفيذ الإجراء.")
     }
-    if (message.type === "join") {
-      await handleJoin(socket, message)
-      return
-    }
-    const room = requireRoom(socket)
-    if (message.type === "category") {
-      handleCategory(socket, room, message)
-    } else if (message.type === "start") {
-      if (socket.connection.role !== "host") throw new Error("Only the host can start the match.")
-      startGame(room)
-    } else if (message.type === "challenge") {
-      if (!room.game || room.game.phase !== "turnSelection") throw new Error("No challenge can be chosen now.")
-      const actorId = room.game.activePlayerId
-      if (!canControl(socket, room, actorId)) throw new Error("It is not your turn to choose a challenge.")
-      beginDuel(room.game, actorId, message.defenderId, questions)
-      dispatch(room)
-    } else if (message.type === "answer") {
-      if (!room.game || room.game.phase !== "duel" || !room.game.duel) throw new Error("There is no active question.")
-      const responderId = room.game.duel.turnPlayerId
-      if (!canControl(socket, room, responderId)) throw new Error("It is not your turn to answer.")
-      submitAnswer(room.game, responderId, message.answer, questions)
-      dispatch(room)
-    } else if (message.type === "leave") {
-      socket.close(1000, "Player left the room")
-    } else {
-      throw new Error("Unknown game action.")
-    }
-  } catch (error) {
-    sendError(socket, error.message || "The action could not be completed.")
-  }
+  }).catch((error) => sendError(socket, error.message || "تعذر تنفيذ الإجراء."))
 }
 
 function handleClose(socket) {
@@ -449,33 +809,21 @@ function handleClose(socket) {
   socket.connection = null
   if (!room) return
   room.sockets.delete(socket)
-
-  if (room.mode !== "online") {
-    deleteRoom(room)
-    return
-  }
-
-  const gamePlayer = room.game?.players.get(connection.playerId)
-  if (gamePlayer?.status === "active") {
-    gamePlayer.kind = "ai"
-    gamePlayer.difficulty = "easy"
-    gamePlayer.name = `${gamePlayer.name} · AI`
-  }
-  room.members.delete(connection.playerId)
-  if (room.members.size === 0) {
-    deleteRoom(room)
-    return
-  }
   if (room.hostId === connection.playerId) {
-    const nextHost = room.members.values().next().value
-    room.hostId = nextHost.id
-    nextHost.isHost = true
-    for (const client of room.sockets) {
-      if (client.connection) client.connection.role = client.connection.playerId === nextHost.id ? "host" : "player"
-    }
+    room.members.delete(connection.playerId)
+  } else {
+    room.members.delete(connection.playerId)
   }
-  if (room.game) dispatch(room)
-  else broadcast(room)
+  if (!room.members.size) deleteRoom(room)
+  else {
+    if (room.hostId === connection.playerId) {
+      const nextHost = room.members.values().next().value
+      room.hostId = nextHost.id
+      nextHost.isHost = true
+      for (const client of room.sockets) if (client.connection) client.connection.role = client.connection.playerId === nextHost.id ? "host" : "player"
+    }
+    broadcast(room)
+  }
 }
 
 function attachDominionServer() {
@@ -483,9 +831,8 @@ function attachDominionServer() {
   webSocketServer.on("connection", (socket) => {
     socket.on("message", (raw) => handleMessage(socket, raw))
     socket.on("close", () => handleClose(socket))
-    socket.on("error", (error) => console.error("Dominion WebSocket error:", error.message))
   })
   return webSocketServer
 }
 
-module.exports = { attachDominionServer }
+module.exports = { attachDominionServer, authenticateMember, assertRoomFriends, CHALLENGE_CATEGORIES, ITEM_DECK, PHOTO_BY_ANSWER, COUNTRY_FLAGS, resolveChallengeImage }

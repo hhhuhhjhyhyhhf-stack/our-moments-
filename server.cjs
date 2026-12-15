@@ -12,9 +12,8 @@ if (fs.existsSync(localEnvFile)) {
   }
   process.loadEnvFile(localEnvFile);
 }
-const { attachDominionServer } = require("./server/dominion-server.cjs");
-const { PLAYER_COUNTS } = require("./server/dominion-engine.cjs");
-const { categories: DOMINION_CATEGORIES } = require("./server/dominion-questions.cjs");
+const { attachDominionServer, CHALLENGE_CATEGORIES } = require("./server/dominion-server.cjs");
+const { createImageGameServer } = require("./server/image-game-server.cjs");
 
 const PORT = Number(process.env.PORT) || 3000;
 const GAME_PUBLIC_DIR = path.join(__dirname, "public", "game");
@@ -1209,8 +1208,8 @@ const server = http.createServer((request, response) => {
       "Cache-Control": "no-store",
     });
     response.end(JSON.stringify({
-      categories: DOMINION_CATEGORIES,
-      playerCounts: PLAYER_COUNTS,
+      categories: CHALLENGE_CATEGORIES,
+      playerCounts: [2, 4, 6, 8, 10, 12],
       onlineEnabled: Boolean(supabaseUrl && supabaseAnonKey),
     }));
     return;
