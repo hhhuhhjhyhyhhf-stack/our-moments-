@@ -169,6 +169,7 @@ function App() {
   const [collectionSaving, setCollectionSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
   const dominionIframeRef = useRef<HTMLIFrameElement>(null)
+  const imageGameIframeRef = useRef<HTMLIFrameElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
   const uploadPreparationId = useRef(0)
   const mediaToRestore = useRef(posts.filter((post) => post.image?.startsWith('indexeddb:') || post.image?.startsWith('video:indexeddb:')))
