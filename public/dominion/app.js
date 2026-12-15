@@ -222,6 +222,17 @@ async function createRoom(event) {
   if (!hostName) { $("#setup-error").textContent = "أدخل اسم المضيف."; return }
   const selectedCategories = [...document.querySelectorAll(".category-option input:checked")].map((input) => input.value)
   if (!selectedCategories.length) { $("#setup-error").textContent = "اختر تصنيفًا واحدًا على الأقل."; return }
+  if (window.parent === window) {
+    ensureConnection()
+    const sendPreview = () => send({
+      type: "preview",
+      name: hostName,
+      categories: selectedCategories,
+    })
+    if (socket.readyState === WebSocket.OPEN) sendPreview()
+    else socket.addEventListener("open", sendPreview, { once: true })
+    return
+  }
   let accessToken
   try { accessToken = await requestParentAccessToken() } catch (error) { $("#setup-error").textContent = error.message; return }
   ensureConnection()

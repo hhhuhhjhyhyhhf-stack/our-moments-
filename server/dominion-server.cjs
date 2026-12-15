@@ -1,4 +1,4 @@
-const { randomBytes } = require("node:crypto")
+const { randomBytes, randomUUID } = require("node:crypto")
 const fs = require("node:fs")
 const path = require("node:path")
 const { WebSocketServer } = require("ws")
@@ -707,6 +707,31 @@ async function handleCreate(socket, message) {
   broadcast(room)
 }
 
+async function handlePreview(socket, message) {
+  if (socket.connection) throw new Error("أنت في غرفة بالفعل.")
+  const name = cleanName(message.name)
+  if (!name) throw new Error("أدخل اسمك.")
+  const selectedCategories = Array.isArray(message.categories)
+    ? [...new Set(message.categories.filter((category) => CHALLENGE_CATEGORIES.includes(category)))]
+    : []
+  if (!selectedCategories.length) throw new Error("اختر تصنيفًا واحدًا على الأقل.")
+  const code = "TEST" + roomCode().slice(0, 1)
+  const hostId = `preview-${randomUUID()}`
+  const room = {
+    code,
+    hostId,
+    teamNames: { A: "الفريق الأول", B: "الفريق الثاني" },
+    selectedCategories,
+    members: new Map([[hostId, { id: hostId, name, team: null, isHost: true }]]),
+    sockets: new Set([socket]),
+    game: null,
+    timer: null,
+  }
+  rooms.set(code, room)
+  socket.connection = { roomCode: code, playerId: hostId, role: "host" }
+  broadcast(room)
+}
+
 async function handleJoin(socket, message) {
   if (socket.connection) throw new Error("أنت في غرفة بالفعل.")
   const code = typeof message.code === "string" ? message.code.trim().toUpperCase() : ""
@@ -728,6 +753,7 @@ function handleMessage(socket, raw) {
   try { message = JSON.parse(raw.toString()) } catch { sendError(socket, "صيغة الرسالة غير صالحة."); return }
   Promise.resolve().then(async () => {
     try {
+      if (message.type === "preview") { await handlePreview(socket, message); return }
       if (message.type === "create") { await handleCreate(socket, message); return }
       if (message.type === "join") { await handleJoin(socket, message); return }
       const room = requireRoom(socket)

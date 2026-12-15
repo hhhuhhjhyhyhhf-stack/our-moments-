@@ -262,6 +262,25 @@ test("challenge room accepts team names and starts with one team on each side", 
   assert.equal(teamLobby.teamNames.A, "أسود")
 })
 
+test("standalone preview creates a solo room and starts images", async () => {
+  const host = makeClient()
+  await new Promise((resolve, reject) => {
+    host.socket.once("open", resolve)
+    host.socket.once("error", reject)
+  })
+  send(host, {
+    type: "preview",
+    name: "صاحب التجربة",
+    categories: ["الحيوانات"],
+  })
+  const lobby = await waitFor(host, (message) => message.type === "lobby")
+  assert.equal(lobby.isHost, true)
+  send(host, { type: "start" })
+  const state = await waitFor(host, (message) => message.type === "state")
+  assert.equal(state.phase, "playing")
+  assert.ok(state.item?.image)
+})
+
 test("host can start a challenge match without assigned players", async () => {
   const host = makeClient()
   await new Promise((resolve, reject) => {
