@@ -33,6 +33,7 @@
               <legend>التصنيفات المختارة</legend>
               <div id="category-options"></div>
             </fieldset>
+            <button id="open-photo-review" class="secondary-button" type="button">مراجعة واختيار الصور</button>
             <button class="primary-button" type="submit">إنشاء غرفة خاصة <span>↗</span></button>
           </form>
 
@@ -46,6 +47,33 @@
           </div>
           <p id="setup-error" class="inline-error" role="alert"></p>
         </div>
+      </section>
+
+      <section id="review-view" class="view review-view hidden">
+        <header class="review-header">
+          <div>
+            <p class="eyebrow">مكتبة الصور</p>
+            <h1>اختر الصور التي تظهر في اللعبة.</h1>
+          </div>
+          <button id="close-photo-review" class="ghost-button" type="button">العودة للإعداد</button>
+        </header>
+        <div class="review-toolbar">
+          <select id="review-category" aria-label="تصنيف الصور"></select>
+          <input id="review-search" type="search" placeholder="ابحث عن إجابة..." aria-label="بحث في الصور">
+          <button id="approve-page" class="secondary-button" type="button">اعتماد صفحة الصور</button>
+          <button id="reject-page" class="ghost-button" type="button">رفض صفحة الصور</button>
+        </div>
+        <div class="review-summary">
+          <strong id="review-count">0 صورة مختارة</strong>
+          <button id="approve-all-review" class="secondary-button" type="button">اعتماد الكل</button>
+          <button id="reject-all-review" class="ghost-button" type="button">رفض الكل</button>
+        </div>
+        <div id="review-grid" class="review-grid"></div>
+        <nav class="review-pagination">
+          <button id="review-prev" class="secondary-button" type="button">السابق</button>
+          <span id="review-page-label">صفحة 1</span>
+          <button id="review-next" class="secondary-button" type="button">التالي</button>
+        </nav>
       </section>
 
       <section id="lobby-view" class="view lobby-view hidden">

@@ -2,6 +2,7 @@ const $ = (selector) => document.querySelector(selector)
 const setupView = $("#setup-view")
 const lobbyView = $("#lobby-view")
 const gameView = $("#game-view")
+const reviewView = $("#review-view")
 const toast = $("#toast")
 
 let socket = null
@@ -9,6 +10,14 @@ let roomCode = ""
 let toastTimer = null
 let manualClose = false
 const preloadedChallengeImages = new Map()
+const reviewStorageKey = "challenge-photo-review-v1"
+let reviewCategory = ""
+let reviewSearch = ""
+let reviewOffset = 0
+let reviewLimit = 40
+let reviewItems = []
+let approvedReviewIds = new Set()
+let rejectedReviewIds = new Set()
 
 const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (character) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
@@ -25,6 +34,7 @@ function showView(view) {
   setupView.classList.toggle("hidden", view !== "setup")
   lobbyView.classList.toggle("hidden", view !== "lobby")
   gameView.classList.toggle("hidden", view !== "game")
+  reviewView.classList.toggle("hidden", view !== "review")
 }
 
 function setConnection(connected, label) {
@@ -222,12 +232,15 @@ async function createRoom(event) {
   if (!hostName) { $("#setup-error").textContent = "أدخل اسم المضيف."; return }
   const selectedCategories = [...document.querySelectorAll(".category-option input:checked")].map((input) => input.value)
   if (!selectedCategories.length) { $("#setup-error").textContent = "اختر تصنيفًا واحدًا على الأقل."; return }
+  const approvedImageIds = [...approvedReviewIds]
   if (window.parent === window) {
     ensureConnection()
     const sendPreview = () => send({
       type: "preview",
       name: hostName,
       categories: selectedCategories,
+      approvedImageIds,
+      reviewMode: approvedReviewIds.size > 0 || rejectedReviewIds.size > 0 ? "selected" : "all",
     })
     if (socket.readyState === WebSocket.OPEN) sendPreview()
     else socket.addEventListener("open", sendPreview, { once: true })
@@ -240,6 +253,8 @@ async function createRoom(event) {
     type: "create",
     name: hostName,
     categories: selectedCategories,
+    approvedImageIds,
+    reviewMode: approvedReviewIds.size > 0 || rejectedReviewIds.size > 0 ? "selected" : "all",
     accessToken,
   })
   if (socket.readyState === WebSocket.OPEN) sendCreate()
@@ -258,6 +273,91 @@ async function joinRoom(event) {
   const sendJoin = () => send({ type: "join", code, name, accessToken })
   if (socket.readyState === WebSocket.OPEN) sendJoin()
   else socket.addEventListener("open", sendJoin, { once: true })
+}
+
+function loadReviewChoices() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(reviewStorageKey) || "null")
+    if (stored && typeof stored === "object") {
+      approvedReviewIds = new Set(Array.isArray(stored.approved) ? stored.approved.map(String) : [])
+      rejectedReviewIds = new Set(Array.isArray(stored.rejected) ? stored.rejected.map(String) : [])
+    }
+  } catch {
+    approvedReviewIds = new Set()
+    rejectedReviewIds = new Set()
+  }
+}
+
+function saveReviewChoices() {
+  localStorage.setItem(reviewStorageKey, JSON.stringify({
+    approved: [...approvedReviewIds],
+    rejected: [...rejectedReviewIds],
+  }))
+  $("#review-count").textContent = `${approvedReviewIds.size} صورة مختارة`
+}
+
+async function loadReviewPage() {
+  const params = new URLSearchParams({
+    category: reviewCategory,
+    search: reviewSearch,
+    offset: String(reviewOffset),
+    limit: String(reviewLimit),
+  })
+  try {
+    const response = await fetch(`/dominion/api/catalog?${params}`, { cache: "no-store" })
+    if (!response.ok) throw new Error("تعذّر تحميل مراجعة الصور.")
+    const data = await response.json()
+    reviewItems = Array.isArray(data.items) ? data.items : []
+    const grid = $("#review-grid")
+    grid.innerHTML = reviewItems.map((item) => {
+      const selected = approvedReviewIds.has(item.id)
+      const rejected = rejectedReviewIds.has(item.id)
+      return `<article class="review-card ${selected ? "selected" : ""} ${rejected ? "rejected" : ""}" data-id="${escapeHtml(item.id)}">
+        <img src="${escapeHtml(item.image)}" data-fallback="${escapeHtml(item.originalUrl || "")}" alt="${escapeHtml(item.answer)}" loading="lazy">
+        <div class="review-card-meta">
+          <strong>${escapeHtml(item.answer)}</strong>
+          <small>${escapeHtml(item.category)}</small>
+          <div class="review-card-actions">
+            <button type="button" class="review-approve" data-action="approve">اعتماد</button>
+            <button type="button" class="review-reject" data-action="reject">رفض</button>
+          </div>
+        </div>
+      </article>`
+    }).join("")
+    grid.querySelectorAll(".review-card img").forEach((image) => {
+      image.addEventListener("error", () => {
+        const fallback = image.dataset.fallback
+        if (fallback && image.src !== fallback) {
+          image.src = fallback
+          return
+        }
+        image.closest(".review-card")?.classList.add("rejected")
+      })
+    })
+    grid.querySelectorAll(".review-card").forEach((card) => {
+      card.querySelectorAll("button").forEach((button) => {
+        button.addEventListener("click", () => {
+          const id = card.dataset.id
+          if (button.dataset.action === "approve") {
+            approvedReviewIds.add(id)
+            rejectedReviewIds.delete(id)
+          } else {
+            rejectedReviewIds.add(id)
+            approvedReviewIds.delete(id)
+          }
+          saveReviewChoices()
+          card.classList.toggle("selected", approvedReviewIds.has(id))
+          card.classList.toggle("rejected", rejectedReviewIds.has(id))
+        })
+      })
+    })
+    const page = Math.floor(reviewOffset / reviewLimit) + 1
+    $("#review-page-label").textContent = `صفحة ${page}`
+    $("#review-prev").disabled = reviewOffset <= 0
+    $("#review-next").disabled = reviewOffset + reviewLimit >= Number(data.total || 0)
+  } catch (error) {
+    showToast(error instanceof Error ? error.message : "تعذّر تحميل الصور.")
+  }
 }
 
 function leaveRoom() {
@@ -281,6 +381,82 @@ async function initialize() {
   $("#category-options").innerHTML = categories.map((category, index) =>
     `<label class="category-option"><input type="checkbox" value="${escapeHtml(category)}" ${index < 2 ? "checked" : ""}><span>${escapeHtml(category)}</span></label>`,
   ).join("")
+  loadReviewChoices()
+  $("#review-count").textContent = `${approvedReviewIds.size} صورة مختارة`
+  $("#review-category").innerHTML = `<option value="">كل التصنيفات</option>${categories.map((category) =>
+    `<option value="${escapeHtml(category)}">${escapeHtml(category)}</option>`,
+  ).join("")}`
+  $("#open-photo-review").addEventListener("click", () => {
+    showView("review")
+    reviewOffset = 0
+    void loadReviewPage()
+  })
+  $("#close-photo-review").addEventListener("click", () => showView("setup"))
+  $("#review-category").addEventListener("change", () => {
+    reviewCategory = $("#review-category").value
+    reviewOffset = 0
+    void loadReviewPage()
+  })
+  let reviewSearchTimer = null
+  $("#review-search").addEventListener("input", () => {
+    clearTimeout(reviewSearchTimer)
+    reviewSearchTimer = setTimeout(() => {
+      reviewSearch = $("#review-search").value.trim()
+      reviewOffset = 0
+      void loadReviewPage()
+    }, 300)
+  })
+  $("#review-prev").addEventListener("click", () => {
+    reviewOffset = Math.max(0, reviewOffset - reviewLimit)
+    void loadReviewPage()
+  })
+  $("#review-next").addEventListener("click", () => {
+    reviewOffset += reviewLimit
+    void loadReviewPage()
+  })
+  $("#approve-page").addEventListener("click", () => {
+    reviewItems.forEach((item) => {
+      approvedReviewIds.add(item.id)
+      rejectedReviewIds.delete(item.id)
+    })
+    saveReviewChoices()
+    void loadReviewPage()
+  })
+  $("#reject-page").addEventListener("click", () => {
+    reviewItems.forEach((item) => {
+      rejectedReviewIds.add(item.id)
+      approvedReviewIds.delete(item.id)
+    })
+    saveReviewChoices()
+    void loadReviewPage()
+  })
+  $("#approve-all-review").addEventListener("click", () => {
+    void (async () => {
+      let offset = 0
+      let total = Infinity
+      while (offset < total) {
+        const response = await fetch(`/dominion/api/catalog?limit=1000&offset=${offset}`, { cache: "no-store" })
+        const data = await response.json()
+        total = Number(data.total || 0)
+        ;(data.items || []).forEach((item) => {
+          approvedReviewIds.add(item.id)
+          rejectedReviewIds.delete(item.id)
+        })
+        if (!data.items?.length) break
+        offset += data.items.length
+        if (offset % 1000 === 0) showToast(`تم جلب ${offset} صورة…`)
+      }
+      saveReviewChoices()
+      void loadReviewPage()
+    })()
+  })
+  $("#reject-all-review").addEventListener("click", () => {
+    approvedReviewIds.clear()
+    rejectedReviewIds.clear()
+    rejectedReviewIds.add("__all__")
+    saveReviewChoices()
+    void loadReviewPage()
+  })
 
   $("#create-form").addEventListener("submit", createRoom)
   $("#join-form").addEventListener("submit", joinRoom)

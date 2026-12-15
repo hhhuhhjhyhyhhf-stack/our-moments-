@@ -273,6 +273,42 @@ function resolveChallengeImage(item) {
   return countryFlag(item.answer) || PHOTO_BY_ANSWER[item.answer] || null
 }
 
+function listChallengeCatalogPage({ category = "", search = "", offset = 0, limit = 40 } = {}) {
+  const normalizedSearch = String(search).trim().toLowerCase()
+  const categories = category
+    ? CHALLENGE_CATEGORIES.includes(category) ? [category] : []
+    : CHALLENGE_CATEGORIES
+  const items = []
+  for (const currentCategory of categories) {
+    for (const item of ITEM_DECK[currentCategory] || []) {
+      const image = resolveChallengeImage(item)
+      if (!image || item.source !== "Openverse") continue
+      if (normalizedSearch && !String(item.answer || "").toLowerCase().includes(normalizedSearch)) continue
+      items.push({
+        id: String(item.id),
+        answer: item.answer,
+        category: currentCategory,
+        image,
+        originalUrl: item.originalUrl,
+        sourceUrl: item.sourceUrl,
+        creator: item.creator,
+        license: item.license,
+        licenseUrl: item.licenseUrl,
+        attribution: item.attribution,
+      })
+    }
+  }
+  const safeOffset = Math.max(0, Number(offset) || 0)
+  const safeLimit = Math.min(1000, Math.max(1, Number(limit) || 40))
+  return {
+    categories: CHALLENGE_CATEGORIES,
+    total: items.length,
+    offset: safeOffset,
+    limit: safeLimit,
+    items: items.slice(safeOffset, safeOffset + safeLimit),
+  }
+}
+
 function emojiImage(emoji) {
   return realPhoto(emoji)
 }
@@ -547,7 +583,13 @@ async function nextItem(room) {
   if (pool.length === 0) {
     throw new Error("لا توجد صور صالحة في التصنيفات المختارة.")
   }
-  const available = pool.filter((item) => !room.game.usedIds.has(item.image))
+  const available = pool.filter((item) => {
+    if (room.game.usedIds.has(item.image)) return false
+    if (room.approvedImageIds !== null) {
+      return room.approvedImageIds.has(String(item.id || `${item.category}:${item.answer}`))
+    }
+    return true
+  })
   if (!available.length) {
     throw new Error("نفدت الصور الفريدة في التصنيفات المختارة. اختر تصنيفات إضافية.")
   }
@@ -697,6 +739,9 @@ async function handleCreate(socket, message) {
     hostId,
     teamNames,
     selectedCategories,
+    approvedImageIds: message.reviewMode === "selected" && Array.isArray(message.approvedImageIds)
+      ? new Set(message.approvedImageIds.map((id) => String(id)).filter(Boolean))
+      : null,
     members: new Map([[hostId, host]]),
     sockets: new Set([socket]),
     game: null,
@@ -717,11 +762,15 @@ async function handlePreview(socket, message) {
   if (!selectedCategories.length) throw new Error("اختر تصنيفًا واحدًا على الأقل.")
   const code = "TEST" + roomCode().slice(0, 1)
   const hostId = `preview-${randomUUID()}`
+  const approvedImageIds = message.reviewMode === "selected" && Array.isArray(message.approvedImageIds)
+    ? new Set(message.approvedImageIds.map((id) => String(id)).filter(Boolean))
+    : null
   const room = {
     code,
     hostId,
     teamNames: { A: "الفريق الأول", B: "الفريق الثاني" },
     selectedCategories,
+    approvedImageIds,
     members: new Map([[hostId, { id: hostId, name, team: null, isHost: true }]]),
     sockets: new Set([socket]),
     game: null,
@@ -862,4 +911,4 @@ function attachDominionServer() {
   return webSocketServer
 }
 
-module.exports = { attachDominionServer, authenticateMember, assertRoomFriends, CHALLENGE_CATEGORIES, ITEM_DECK, PHOTO_BY_ANSWER, COUNTRY_FLAGS, resolveChallengeImage }
+module.exports = { attachDominionServer, authenticateMember, assertRoomFriends, CHALLENGE_CATEGORIES, ITEM_DECK, PHOTO_BY_ANSWER, COUNTRY_FLAGS, resolveChallengeImage, listChallengeCatalogPage }

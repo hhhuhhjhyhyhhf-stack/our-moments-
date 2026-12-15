@@ -12,7 +12,7 @@ if (fs.existsSync(localEnvFile)) {
   }
   process.loadEnvFile(localEnvFile);
 }
-const { attachDominionServer, CHALLENGE_CATEGORIES } = require("./server/dominion-server.cjs");
+const { attachDominionServer, CHALLENGE_CATEGORIES, listChallengeCatalogPage } = require("./server/dominion-server.cjs");
 const { attachActorServer } = require("./server/actor-server.cjs");
 const { MAX_PLAYERS: ACTOR_MAX_PLAYERS, MAX_ROUNDS: ACTOR_MAX_ROUNDS } = require("./server/actor-engine.cjs");
 const { createPushDelivery } = require("./server/push-delivery.cjs");
@@ -1258,6 +1258,21 @@ const server = http.createServer((request, response) => {
       onlineEnabled: Boolean(supabaseUrl && supabaseAnonKey),
     }));
     return;
+  }
+
+  if (request.method === "GET" && pathname === "/dominion/api/catalog") {
+    const page = listChallengeCatalogPage({
+      category: requestUrl.searchParams.get("category") || "",
+      search: requestUrl.searchParams.get("search") || "",
+      offset: Number(requestUrl.searchParams.get("offset") || 0),
+      limit: Number(requestUrl.searchParams.get("limit") || 40),
+    })
+    response.writeHead(200, {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+    })
+    response.end(JSON.stringify(page))
+    return
   }
 
   if (request.method === "GET" && pathname === "/actor/api/config") {

@@ -116,6 +116,28 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--peach); out
 .toast { position: fixed; z-index: 20; right: 20px; bottom: 20px; max-width: 360px; padding: 12px 15px; border: 1px solid var(--line); border-radius: 11px; background: var(--brown); box-shadow: 0 12px 32px rgba(42,14,0,.4); opacity: 0; pointer-events: none; transform: translateY(8px); transition: .2s; }
 .toast.visible { opacity: 1; transform: translateY(0); }
 
+.review-view { max-width: 1180px; margin: 0 auto; padding-top: 32px; }
+.review-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.review-header h1 { margin: 8px 0 18px; font-size: clamp(30px, 5vw, 52px); }
+.review-toolbar { display: grid; grid-template-columns: 220px 1fr auto auto; gap: 8px; align-items: center; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: rgba(90,31,0,.38); }
+.review-toolbar select, .review-toolbar input { min-height: 42px; border: 1px solid var(--line); border-radius: 10px; background: rgba(42,14,0,.58); color: var(--cream); padding: 0 10px; }
+.review-summary { display: flex; align-items: center; gap: 8px; margin: 12px 0; }
+.review-summary strong { margin-inline-end: auto; color: var(--peach); }
+.review-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; }
+.review-card { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: rgba(42,14,0,.44); transition: .18s; }
+.review-card.selected { border-color: #65C466; box-shadow: 0 0 18px rgba(101,196,102,.24); }
+.review-card.rejected { opacity: .48; filter: grayscale(.6); }
+.review-card img { width: 100%; aspect-ratio: 4/3; display: block; object-fit: cover; background: rgba(42,14,0,.7); }
+.review-card-meta { display: grid; gap: 6px; padding: 10px; }
+.review-card-meta strong { font-size: 12px; }
+.review-card-meta small { color: var(--peach); font-size: 9px; }
+.review-card-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.review-card-actions button { min-height: 38px; border: 1px solid var(--line); border-radius: 8px; color: var(--cream); font-size: 10px; font-weight: 800; }
+.review-approve { background: #3E5A3F; }
+.review-reject { background: #5A1F00; }
+.review-pagination { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 14px; }
+.review-pagination span { color: var(--peach); font-size: 11px; }
+
 @media (max-width: 850px) {
   .challenge-shell { width: min(100% - 24px, 720px); }
   .setup-view { grid-template-columns: 1fr; gap: 20px; padding-top: 20px; }
@@ -131,6 +153,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--peach); out
   .judge-panel { grid-template-columns: 1fr; gap: 7px; }
   .judge-actions { justify-content: stretch; }
   .judge-actions button { flex: 1; }
+  .review-toolbar { grid-template-columns: 1fr 1fr; }
+  .review-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
 }
 
 @media (max-width: 560px) {
