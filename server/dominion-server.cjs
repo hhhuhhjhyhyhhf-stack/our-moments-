@@ -264,9 +264,10 @@ function resolveChallengeImage(item) {
       if (original.hostname === "ids.si.edu" && item.image === item.originalUrl) return item.image
       if (original.hostname === "upload.wikimedia.org") {
         const filename = decodeURIComponent(original.pathname.split("/").pop())
-        const thumbnail = `https://commons.wikimedia.org/w/thumb.php?${new URLSearchParams({ f: filename, w: "640" })}`
-        if (item.image === thumbnail) return item.image
+        const thumbnail1280 = `https://commons.wikimedia.org/w/thumb.php?${new URLSearchParams({ f: filename, w: "1280" })}`
+        if (item.image === thumbnail1280) return item.image
       }
+      if (item.image === item.originalUrl) return item.image
     }
   }
   return countryFlag(item.answer) || PHOTO_BY_ANSWER[item.answer] || null

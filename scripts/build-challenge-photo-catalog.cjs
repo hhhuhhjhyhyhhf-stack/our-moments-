@@ -174,7 +174,7 @@ function thumbnailUrl(photo) {
   const original = new URL(photo.originalUrl || photo.url)
   if (original.hostname === "upload.wikimedia.org") {
     const filename = decodeURIComponent(original.pathname.split("/").pop())
-    return `https://commons.wikimedia.org/w/thumb.php?${new URLSearchParams({ f: filename, w: "640" })}`
+    return `https://commons.wikimedia.org/w/thumb.php?${new URLSearchParams({ f: filename, w: "1280" })}`
   }
   if (original.hostname === "ids.si.edu") return original.href
   return photo.image || photo.thumbnail
