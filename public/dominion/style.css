@@ -123,7 +123,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--peach); out
 .review-toolbar select, .review-toolbar input { min-height: 42px; border: 1px solid var(--line); border-radius: 10px; background: rgba(42,14,0,.58); color: var(--cream); padding: 0 10px; }
 .review-summary { display: flex; align-items: center; gap: 8px; margin: 12px 0; }
 .review-summary strong { margin-inline-end: auto; color: var(--peach); }
-.review-stats { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px; margin: 10px 0; }
+.review-stats { display: grid; grid-template-columns: repeat(6, minmax(0,1fr)); gap: 8px; margin: 10px 0; }
 .review-stats article { display: grid; gap: 3px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: rgba(42,14,0,.38); text-align: center; }
 .review-stats small { color: var(--peach); font-size: 9px; }
 .review-stats strong { color: var(--cream); font-size: 20px; }

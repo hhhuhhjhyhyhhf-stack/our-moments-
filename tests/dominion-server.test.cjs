@@ -2,7 +2,11 @@ const assert = require("node:assert/strict")
 const http = require("node:http")
 const { after, before, test } = require("node:test")
 const WebSocket = require("ws")
-const { attachDominionServer } = require("../server/dominion-server.cjs")
+const {
+  attachDominionServer,
+  CHALLENGE_CONCEPT_CATALOG,
+  listChallengeCatalogPage,
+} = require("../server/dominion-server.cjs")
 
 let server
 let supabaseServer
@@ -133,6 +137,31 @@ after(async () => {
   else process.env.VITE_SUPABASE_URL = previousSupabaseUrl
   if (previousSupabaseAnonKey === undefined) delete process.env.VITE_SUPABASE_ANON_KEY
   else process.env.VITE_SUPABASE_ANON_KEY = previousSupabaseAnonKey
+})
+
+test("challenge library counts unique concepts and one official image per concept", () => {
+  const page = listChallengeCatalogPage({ offset: 0, limit: 1000 })
+  assert.equal(page.targetConcepts, 5000)
+  assert.equal(page.verifiedApprovedConcepts, CHALLENGE_CONCEPT_CATALOG.verifiedApprovedConcepts)
+  assert.equal(page.uniqueOfficialImages, page.verifiedApprovedConcepts)
+  assert.equal(page.remainingConceptsTo5000, 5000 - page.verifiedApprovedConcepts)
+  assert.ok(page.verifiedApprovedConcepts < 5000)
+
+  const conceptIds = new Set()
+  const imageIds = new Set()
+  for (const category of Object.keys(CHALLENGE_CONCEPT_CATALOG.categories || {})) {
+    for (const concept of CHALLENGE_CONCEPT_CATALOG.categories[category]) {
+      assert.equal(concept.approvalStatus, "approved")
+      assert.equal(concept.verificationStatus, "approved")
+      assert.equal(typeof concept.officialImage?.imageUrl, "string")
+      assert.equal(concept.officialImage.archived, false)
+      assert.equal(conceptIds.has(concept.conceptId), false)
+      conceptIds.add(concept.conceptId)
+      assert.equal(imageIds.has(concept.officialImage.imageUrl), false)
+      imageIds.add(concept.officialImage.imageUrl)
+    }
+  }
+  assert.equal(conceptIds.size, page.verifiedApprovedConcepts)
 })
 
 test("private rooms require the invite code and start a server-owned match", async () => {

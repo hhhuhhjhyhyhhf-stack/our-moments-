@@ -254,6 +254,13 @@ function countryFlag(answer) {
 
 function resolveChallengeImage(item) {
   if (
+    item?.source === "Concept"
+    && typeof item.id === "string"
+    && item.id.startsWith("concept_")
+    && typeof item.image === "string"
+    && item.image.startsWith("https://")
+  ) return item.image
+  if (
     item?.source === "Openverse"
     && typeof item.id === "string"
     && /^[0-9a-f-]{36}$/i.test(item.id)
@@ -273,19 +280,38 @@ function resolveChallengeImage(item) {
   return countryFlag(item.answer) || PHOTO_BY_ANSWER[item.answer] || null
 }
 
+function normalizeConceptAnswer(value) {
+  return String(value || "")
+    .normalize("NFKC")
+    .replace(/[ـًٌٍَُِّْ]/g, "")
+    .replace(/[إأآا]/g, "ا")
+    .replace(/ى/g, "ي")
+    .replace(/ؤ/g, "و")
+    .replace(/ئ/g, "ي")
+    .replace(/ة/g, "ه")
+    .replace(/\s+/g, " ")
+    .trim()
+}
+
 function listChallengeCatalogPage({ category = "", search = "", offset = 0, limit = 40 } = {}) {
   const normalizedSearch = String(search).trim().toLowerCase()
   const categories = category
     ? CHALLENGE_CATEGORIES.includes(category) ? [category] : []
     : CHALLENGE_CATEGORIES
   const items = []
+  const seenConceptIds = new Set()
   for (const currentCategory of categories) {
     for (const item of ITEM_DECK[currentCategory] || []) {
       const image = resolveChallengeImage(item)
-      if (!image || item.source !== "Openverse") continue
+      if (!image || (item.source !== "Concept" && item.source !== "Openverse")) continue
+      const conceptId = item.id?.startsWith("concept_")
+        ? item.id
+        : `legacy_${currentCategory}_${normalizeConceptAnswer(item.answer)}`
+      if (seenConceptIds.has(conceptId)) continue
+      seenConceptIds.add(conceptId)
       if (normalizedSearch && !String(item.answer || "").toLowerCase().includes(normalizedSearch)) continue
       items.push({
-        id: String(item.id),
+        id: conceptId,
         answer: item.answer,
         category: currentCategory,
         image,
@@ -302,14 +328,29 @@ function listChallengeCatalogPage({ category = "", search = "", offset = 0, limi
   const safeLimit = Math.min(1000, Math.max(1, Number(limit) || 40))
   const categoryCounts = {}
   for (const currentCategory of CHALLENGE_CATEGORIES) {
-    categoryCounts[currentCategory] = (ITEM_DECK[currentCategory] || [])
-      .filter((item) => item.source === "Openverse" && resolveChallengeImage(item))
-      .length
+    const seen = new Set()
+    for (const item of ITEM_DECK[currentCategory] || []) {
+      if (item.source !== "Concept" || !resolveChallengeImage(item)) continue
+      seen.add(item.id)
+    }
+    categoryCounts[currentCategory] = seen.size
   }
+  const allConceptIds = new Set()
+  for (const countCategory of CHALLENGE_CATEGORIES) {
+    for (const item of ITEM_DECK[countCategory] || []) {
+      if (item.source === "Concept" && item.id) allConceptIds.add(item.id)
+    }
+  }
+  const verifiedApprovedConcepts = allConceptIds.size
+  const targetConcepts = CHALLENGE_CONCEPT_CATALOG.targetConcepts || 5000
   return {
     categories: CHALLENGE_CATEGORIES,
     categoryCounts,
-    totalCatalog: Object.values(categoryCounts).reduce((sum, count) => sum + count, 0),
+    targetConcepts,
+    verifiedApprovedConcepts,
+    remainingConceptsTo5000: Math.max(0, targetConcepts - verifiedApprovedConcepts),
+    uniqueOfficialImages: verifiedApprovedConcepts,
+    totalCatalog: verifiedApprovedConcepts,
     total: items.length,
     offset: safeOffset,
     limit: safeLimit,
@@ -465,15 +506,33 @@ for (const [category, answers] of Object.entries(EXTRA_DECK)) {
   }
 }
 
-const PHOTO_CATALOG_PATH = path.join(__dirname, "challenge-photo-catalog.json")
-if (fs.existsSync(PHOTO_CATALOG_PATH)) {
-  const photoCatalog = require(PHOTO_CATALOG_PATH)
+const CONCEPT_CATALOG_PATH = path.join(__dirname, "challenge-concept-catalog.json")
+let CHALLENGE_CONCEPT_CATALOG = { targetConcepts: 5000, verifiedApprovedConcepts: 0, remainingConceptsTo5000: 5000, categories: {}, categoryCounts: {} }
+if (fs.existsSync(CONCEPT_CATALOG_PATH)) {
+  CHALLENGE_CONCEPT_CATALOG = require(CONCEPT_CATALOG_PATH)
   for (const category of ALL_CHALLENGE_CATEGORIES) {
-    const deck = ITEM_DECK[category]
-    for (const photo of photoCatalog.categories?.[category] || []) {
-      if (!resolveChallengeImage(photo) || typeof photo.answer !== "string") continue
-      deck.push({ ...photo, extra: true })
+    const deck = []
+    const concepts = CHALLENGE_CONCEPT_CATALOG.categories?.[category] || []
+    for (const concept of concepts) {
+      const official = concept.officialImage?.imageUrl
+      if (concept.approvalStatus !== "approved" || concept.verificationStatus !== "approved" || !official) continue
+      deck.push({
+        id: concept.conceptId,
+        answer: concept.primaryAnswerAr,
+        alternatives: [...new Set([...(concept.alternativesAr || []), ...(concept.alternativeNamesEn || [])])],
+        category,
+        image: official,
+        originalUrl: concept.officialImage.originalUrl,
+        sourceUrl: concept.sourceUrl,
+        creator: concept.creator,
+        license: concept.license,
+        licenseUrl: concept.licenseUrl,
+        attribution: concept.attribution,
+        source: "Concept",
+        extra: true,
+      })
     }
+    ITEM_DECK[category] = deck
   }
 }
 
@@ -586,13 +645,17 @@ function lobbyState(room, viewerId) {
 async function nextItem(room) {
   const pool = room.selectedCategories.flatMap((category) => ITEM_DECK[category].map((item) => {
     const image = resolveChallengeImage(item)
-    return image ? { ...item, image, category } : null
+    const conceptId = item.id?.startsWith("concept_")
+      ? item.id
+      : `legacy_${category}_${String(item.answer || "").trim()}`
+    return image ? { ...item, id: conceptId, image, category } : null
   }).filter(Boolean))
   if (pool.length === 0) {
     throw new Error("لا توجد صور صالحة في التصنيفات المختارة.")
   }
   const available = pool.filter((item) => {
-    if (room.game.usedIds.has(item.image)) return false
+    if (room.game.usedConceptIds?.has(item.id)) return false
+    if (room.game.usedIds?.has(item.image)) return false
     if (room.approvedImageIds !== null) {
       return room.approvedImageIds.has(String(item.id || `${item.category}:${item.answer}`))
     }
@@ -602,7 +665,8 @@ async function nextItem(room) {
     throw new Error("نفدت الصور الفريدة في التصنيفات المختارة. اختر تصنيفات إضافية.")
   }
   const item = available[Math.floor(Math.random() * available.length)]
-  const itemId = `${item.category}:${item.id || item.answer}`
+  const itemId = item.id
+  room.game.usedConceptIds.add(itemId)
   room.game.usedIds.add(item.image)
   room.game.item = {
     id: itemId,
@@ -717,6 +781,7 @@ function startGame(room) {
     activeTeam: "A",
     roundWinner: null,
     matchWinner: null,
+    usedConceptIds: new Set(),
     usedIds: new Set(),
     item: null,
   }
@@ -873,7 +938,8 @@ function handleMessage(socket, raw) {
         if (room.game.phase !== "matchEnd") throw new Error("المباراة لم تنته بعد.")
         room.game = {
           phase: "playing", paused: false, round: 1, roundWins: { A: 0, B: 0 },
-          timers: { A: 45, B: 45 }, activeTeam: "A", roundWinner: null, matchWinner: null,
+          timers: { A: 45, B: 45 }, activeTeam: "A", roundWinner: null,           matchWinner: null,
+          usedConceptIds: new Set(),
           usedIds: new Set(), item: null,
         }
         startRound(room)
@@ -919,4 +985,4 @@ function attachDominionServer() {
   return webSocketServer
 }
 
-module.exports = { attachDominionServer, authenticateMember, assertRoomFriends, CHALLENGE_CATEGORIES, ITEM_DECK, PHOTO_BY_ANSWER, COUNTRY_FLAGS, resolveChallengeImage, listChallengeCatalogPage }
+module.exports = { attachDominionServer, authenticateMember, assertRoomFriends, CHALLENGE_CATEGORIES, ITEM_DECK, PHOTO_BY_ANSWER, COUNTRY_FLAGS, resolveChallengeImage, listChallengeCatalogPage, CHALLENGE_CONCEPT_CATALOG }

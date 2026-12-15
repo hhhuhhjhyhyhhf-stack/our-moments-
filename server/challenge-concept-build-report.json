@@ -1,0 +1,524 @@
+{
+  "targetConcepts": 5000,
+  "verifiedApprovedConcepts": 326,
+  "remainingConceptsTo5000": 4674,
+  "duplicateRecordsSkipped": 8871,
+  "categoryCounts": {
+    "أعلام الدول": 56,
+    "الحيوانات": 27,
+    "الفواكه والخضروات": 27,
+    "وسائل النقل": 25,
+    "الرياضات": 25,
+    "أشهر المباني": 20,
+    "الأطعمة": 15,
+    "الحرف والأدوات": 19,
+    "الطيور": 21,
+    "الكائنات البحرية": 19,
+    "الملابس": 20,
+    "الألعاب": 18,
+    "الأفلام والمسلسلات": 15,
+    "المهن": 19
+  },
+  "duplicateExamples": [
+    {
+      "category": "أعلام الدول",
+      "answer": "الجزائر",
+      "skippedImage": "https://commons.wikimedia.org/w/thumb.php?f=CGI_Algeria_Flag.png&w=1280"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "الجزائر",
+      "skippedImage": "https://commons.wikimedia.org/w/thumb.php?f=Bg-algeria-flag-4.jpg&w=1280"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "الجزائر",
+      "skippedImage": "https://commons.wikimedia.org/w/thumb.php?f=Algeria_Flag_Map_The_Islamic_Salvation_Front_%281991-2002%29.png&w=1280"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "فرنسا",
+      "skippedImage": "https://commons.wikimedia.org/w/thumb.php?f=Basilica_Palladiana_with_France_flag_colors.jpg&w=1280"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "فرنسا",
+      "skippedImage": "https://commons.wikimedia.org/w/thumb.php?f=Czechoslovak_Legion_in_France_Flag.png&w=1280"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "فرنسا",
+      "skippedImage": "https://live.staticflickr.com/8315/28890925095_5353520231_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "فرنسا",
+      "skippedImage": "https://live.staticflickr.com/6152/6199950532_bc3cb8c0b4_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "فرنسا",
+      "skippedImage": "https://live.staticflickr.com/6025/6199436533_748fbb9d27_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "فرنسا",
+      "skippedImage": "https://live.staticflickr.com/6022/6199952948_15afd96b07_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "فرنسا",
+      "skippedImage": "https://live.staticflickr.com/6172/6199438897_1ec1f7c691_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "فرنسا",
+      "skippedImage": "https://live.staticflickr.com/1277/760689654_687495a683_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "فرنسا",
+      "skippedImage": "https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDIyLTA5L21ldDQwNzIzOS1pbWFnZS5qcGc.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "فرنسا",
+      "skippedImage": "https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDIyLTA5L21ldDQwNzI0MC1pbWFnZS5qcGc.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "فرنسا",
+      "skippedImage": "https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDIzLTA1L2pvYjk2NS1lbGVtZW50LTE3LXhfNC5qcGc.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "فرنسا",
+      "skippedImage": "https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDIzLTA1L2pvYjk2NS1lbGVtZW50LTE3LXZfNC5qcGc.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "اليابان",
+      "skippedImage": "https://live.staticflickr.com/2869/9397173110_7c3bf4391b_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "اليابان",
+      "skippedImage": "https://live.staticflickr.com/5466/9155702399_ab0c00708c_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "اليابان",
+      "skippedImage": "https://live.staticflickr.com/16/91433839_9344a462e6_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "اليابان",
+      "skippedImage": "https://live.staticflickr.com/5187/5698011519_543d373276_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "اليابان",
+      "skippedImage": "https://live.staticflickr.com/3287/2706340490_5ca25348ab.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "اليابان",
+      "skippedImage": "https://live.staticflickr.com/2773/4448992729_ab87a43b4f_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "اليابان",
+      "skippedImage": "https://commons.wikimedia.org/w/thumb.php?f=Japan_Flag.png&w=1280"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "اليابان",
+      "skippedImage": "https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDIyLTA5L21ldDQwNzI3OC1pbWFnZS5qcGc.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "اليابان",
+      "skippedImage": "https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDIyLTA5L21ldDQwNzI4MS1pbWFnZS5qcGc.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "اليابان",
+      "skippedImage": "https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDIyLTA5L21ldDQwNzI4MC1pbWFnZS5qcGc.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "ألمانيا",
+      "skippedImage": "https://commons.wikimedia.org/w/thumb.php?f=West_Germany_%26_East_Germany_Flag_Map_%281948_-_1990%29.png&w=1280"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "ألمانيا",
+      "skippedImage": "https://live.staticflickr.com/8458/7945152714_494af0e054_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "ألمانيا",
+      "skippedImage": "https://commons.wikimedia.org/w/thumb.php?f=Bergheim-Germany-Flag-1945.jpg&w=1280"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "ألمانيا",
+      "skippedImage": "https://live.staticflickr.com/5555/14592456417_438af0a40b_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "ألمانيا",
+      "skippedImage": "https://live.staticflickr.com/4130/4978484577_c5b27038de_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "ألمانيا",
+      "skippedImage": "https://live.staticflickr.com/2904/13940988178_2639a168ee_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "ألمانيا",
+      "skippedImage": "https://commons.wikimedia.org/w/thumb.php?f=Azerbaijan_Germany_Flag.png&w=1280"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "ألمانيا",
+      "skippedImage": "https://commons.wikimedia.org/w/thumb.php?f=East_%26_West_Germany_Flag_Map.png&w=1280"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "المغرب",
+      "skippedImage": "https://live.staticflickr.com/69/154684749_60b32e5c1b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "المغرب",
+      "skippedImage": "https://live.staticflickr.com/1119/3171027714_e6f31f0c32_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "المغرب",
+      "skippedImage": "https://commons.wikimedia.org/w/thumb.php?f=Morocco_flag.webp&w=1280"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "المغرب",
+      "skippedImage": "https://commons.wikimedia.org/w/thumb.php?f=Morocco_Flag_Map_%28including_Western_Sahara%29.PNG&w=1280"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "المغرب",
+      "skippedImage": "https://commons.wikimedia.org/w/thumb.php?f=Residency_of_Morocco._Flag_-_Budapest_12th_district%2C_%C5%90zike_street_1%2C_from_E%C3%B6tv%C3%B6s_Way.JPG&w=1280"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "المغرب",
+      "skippedImage": "https://live.staticflickr.com/1045/987111132_3c4e29a410_m.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "المغرب",
+      "skippedImage": "https://commons.wikimedia.org/w/thumb.php?f=Morocco-flag.png&w=1280"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "المغرب",
+      "skippedImage": "https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDIyLTA5L21ldDQwNzI3MS1pbWFnZS5qcGc.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "المغرب",
+      "skippedImage": "https://commons.wikimedia.org/w/thumb.php?f=Morocco_Flag_Coloring_Page.png&w=1280"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "المغرب",
+      "skippedImage": "https://commons.wikimedia.org/w/thumb.php?f=Old_Morocco_flag.jpg&w=1280"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "المغرب",
+      "skippedImage": "https://commons.wikimedia.org/w/thumb.php?f=CGI_Morocco_Flag.png&w=1280"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "المغرب",
+      "skippedImage": "https://commons.wikimedia.org/w/thumb.php?f=The_Republic_of_Morocco_flag_%D8%B9%D9%84%D9%85_%D8%B1%D8%A7%D9%8A%D8%A9_%D8%A7%D9%84%D8%AC%D9%85%D9%87%D9%88%D8%B1%D9%8A%D8%A9_%D8%A7%D9%84%D9%85%D8%BA%D8%B1%D8%A8%D9%8A%D8%A9_Drapeau_Republique_du_Maroc_Tagduda_Tamerrukit.png&w=1280"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "المغرب",
+      "skippedImage": "https://commons.wikimedia.org/w/thumb.php?f=Morocco_Flag-Map.png&w=1280"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "المغرب",
+      "skippedImage": "https://commons.wikimedia.org/w/thumb.php?f=Morocco_Flag_Round.png&w=1280"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "المغرب",
+      "skippedImage": "https://commons.wikimedia.org/w/thumb.php?f=Morocco_flag_bar.png&w=1280"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "البرازيل",
+      "skippedImage": "https://live.staticflickr.com/5144/5688453651_c621b54767_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "البرازيل",
+      "skippedImage": "https://live.staticflickr.com/5327/9019285646_2f9b714362_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "البرازيل",
+      "skippedImage": "https://live.staticflickr.com/8392/8522797316_49492f1431_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "البرازيل",
+      "skippedImage": "https://live.staticflickr.com/7484/15055230373_83e33e8291_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "البرازيل",
+      "skippedImage": "https://live.staticflickr.com/5051/5518767074_c6592dc3da_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "البرازيل",
+      "skippedImage": "https://live.staticflickr.com/2703/4391560757_bee3c5c9da_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "البرازيل",
+      "skippedImage": "https://live.staticflickr.com/8019/28539860243_bf7067a0c7_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "البرازيل",
+      "skippedImage": "https://live.staticflickr.com/2710/4322430394_b087d2d35c_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "البرازيل",
+      "skippedImage": "https://live.staticflickr.com/65535/54569014073_954a9d63ab_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "البرازيل",
+      "skippedImage": "https://live.staticflickr.com/372/31061417384_09dc34a743_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "البرازيل",
+      "skippedImage": "https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9zdGF0aWMvaW1hZ2Uvd2Vic2l0ZS8yMDIyLTA0L2xyL2ZyYnJhemlsX2ZsYWdfZ3JlZW5feWVsbG93LWltYWdlLWt5YmMyYTV5LmpwZw.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "البرازيل",
+      "skippedImage": "https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvcHg2MTU4MDgtaW1hZ2Uta3d2dmM3dmIuanBn.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "الولايات المتحدة",
+      "skippedImage": "https://live.staticflickr.com/8308/7898023080_d6921a2fb6_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "الولايات المتحدة",
+      "skippedImage": "https://live.staticflickr.com/2908/14489398446_113a80c703_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "الولايات المتحدة",
+      "skippedImage": "https://live.staticflickr.com/5037/14325835860_2baac9d65e_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "الولايات المتحدة",
+      "skippedImage": "https://live.staticflickr.com/3512/3869000495_405a6decc1_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "الولايات المتحدة",
+      "skippedImage": "https://live.staticflickr.com/4049/4468612371_37695b9a51_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "الولايات المتحدة",
+      "skippedImage": "https://live.staticflickr.com/3887/14509100591_d451ea503b_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "الولايات المتحدة",
+      "skippedImage": "https://live.staticflickr.com/8048/8135181960_649b204103_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "الولايات المتحدة",
+      "skippedImage": "https://live.staticflickr.com/8037/7898023368_6b0fc262fe_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "الولايات المتحدة",
+      "skippedImage": "https://live.staticflickr.com/8426/7876576864_8a4fd099f3_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "الولايات المتحدة",
+      "skippedImage": "https://live.staticflickr.com/1762/42898367271_44dbfd5e94_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "الولايات المتحدة",
+      "skippedImage": "https://live.staticflickr.com/3751/9657817534_f5354e1aa8_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "الولايات المتحدة",
+      "skippedImage": "https://live.staticflickr.com/2350/2500291398_f05ed91099_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "الولايات المتحدة",
+      "skippedImage": "https://live.staticflickr.com/8182/7934860440_ac90b99f96_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "الولايات المتحدة",
+      "skippedImage": "https://live.staticflickr.com/5017/5543691415_fcbf3d68f2_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "الولايات المتحدة",
+      "skippedImage": "https://live.staticflickr.com/1761/41088074300_c425a791d2_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "الولايات المتحدة",
+      "skippedImage": "https://live.staticflickr.com/1784/41088073300_61c2770037_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "المملكة المتحدة",
+      "skippedImage": "https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDIzLTA0L2pvYjk2NC0wNzMtdi5qcGc.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "المملكة المتحدة",
+      "skippedImage": "https://commons.wikimedia.org/w/thumb.php?f=CGI_United_Kingdom_Flag.png&w=1280"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "المملكة المتحدة",
+      "skippedImage": "https://commons.wikimedia.org/w/thumb.php?f=United_Kingdom_flag_black_and_white.jpg&w=1280"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "المملكة المتحدة",
+      "skippedImage": "https://commons.wikimedia.org/w/thumb.php?f=United_Kingdom_flag_300.png&w=1280"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "المملكة المتحدة",
+      "skippedImage": "https://commons.wikimedia.org/w/thumb.php?f=United_Kingdom_Flag_Map_%28Metalic%29.png&w=1280"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "المملكة المتحدة",
+      "skippedImage": "https://commons.wikimedia.org/w/thumb.php?f=United_Kingdom_Flag.JPG&w=1280"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "كندا",
+      "skippedImage": "https://commons.wikimedia.org/w/thumb.php?f=Canada_flag_halifax_9_-04.JPG&w=1280"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "كندا",
+      "skippedImage": "https://live.staticflickr.com/5036/14014732589_6bf5dbfe12_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "كندا",
+      "skippedImage": "https://live.staticflickr.com/2630/4148959039_edd4d7ec77_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "كندا",
+      "skippedImage": "https://live.staticflickr.com/3574/3306484207_c45ba30266_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "كندا",
+      "skippedImage": "https://live.staticflickr.com/6030/6013909464_ff5c166df5_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "كندا",
+      "skippedImage": "https://live.staticflickr.com/3699/9686368561_401bf58d77_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "كندا",
+      "skippedImage": "https://live.staticflickr.com/2013/2011257884_91f79af748.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "كندا",
+      "skippedImage": "https://live.staticflickr.com/6162/6238711657_28d8a8716a_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "كندا",
+      "skippedImage": "https://live.staticflickr.com/7131/7004086324_a578348a01_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "كندا",
+      "skippedImage": "https://live.staticflickr.com/4039/4257595689_b3c0b3d71e_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "كندا",
+      "skippedImage": "https://live.staticflickr.com/121/310259119_a69c96a363_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "كندا",
+      "skippedImage": "https://live.staticflickr.com/2311/2138897131_7b0deccf62_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "كندا",
+      "skippedImage": "https://live.staticflickr.com/7354/27038998195_0f67911612_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "كندا",
+      "skippedImage": "https://live.staticflickr.com/73/181661886_efb0954236_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "كندا",
+      "skippedImage": "https://live.staticflickr.com/8336/8362611490_a38ea23312_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "كندا",
+      "skippedImage": "https://live.staticflickr.com/2018/2496101928_7c0d418f29_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "تركيا",
+      "skippedImage": "https://live.staticflickr.com/7070/13914815368_31efe3f8b5_b.jpg"
+    },
+    {
+      "category": "أعلام الدول",
+      "answer": "تركيا",
+      "skippedImage": "https://live.staticflickr.com/4043/4688684525_74ef076941_b.jpg"
+    }
+  ]
+}

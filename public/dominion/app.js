@@ -325,7 +325,11 @@ async function loadReviewPage() {
     const response = await fetch(`/dominion/api/catalog?${params}`, { cache: "no-store" })
     if (!response.ok) throw new Error("تعذّر تحميل مراجعة الصور.")
     const data = await response.json()
-    $("#catalog-total").textContent = String(data.totalCatalog || data.total || "—")
+    $("#catalog-total").textContent = String(data.verifiedApprovedConcepts ?? data.totalCatalog ?? data.total ?? "—")
+    const targetLabel = $("#catalog-target")
+    if (targetLabel) targetLabel.textContent = String(data.targetConcepts || 5000)
+    const remainingLabel = $("#catalog-remaining")
+    if (remainingLabel) remainingLabel.textContent = String(data.remainingConceptsTo5000 ?? 0)
     const categoryGrid = $("#category-stats")
     if (categoryGrid) {
       categoryGrid.innerHTML = CHALLENGE_CATEGORIES_FOR_STATS.map((category) => {
