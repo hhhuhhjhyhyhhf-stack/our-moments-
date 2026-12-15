@@ -53,11 +53,22 @@ export default defineConfig(({ mode }) => {
     server: {
       host: true,
       proxy: {
+        '/api': {
+          target: 'http://127.0.0.1:3000',
+        },
         '/game': {
           target: 'http://127.0.0.1:3000',
           ws: true,
         },
         '/dominion': {
+          target: 'http://127.0.0.1:3000',
+          ws: true,
+        },
+        '/actor': {
+          target: 'http://127.0.0.1:3000',
+          ws: true,
+        },
+        '/image-game': {
           target: 'http://127.0.0.1:3000',
           ws: true,
         },

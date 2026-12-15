@@ -145,7 +145,7 @@ create table public.messages (
   body text not null default '' check (length(body) <= 4000),
   media_path text check (
     media_path is null
-    or media_path ~ ('^' || sender_id::text || '/messages/[0-9a-f-]+[.](jpeg|png|webp|gif|mp4|quicktime)$')
+    or media_path ~ ('^' || sender_id::text || '/messages/[0-9a-f-]+[.](jpeg|png|webp|gif|mp4|quicktime|m4a|webm|ogg)$')
   ),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -579,7 +579,7 @@ end
 $$;
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('moments', 'moments', false, 52428800, array['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/quicktime'])
+values ('moments', 'moments', false, 52428800, array['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/quicktime','audio/webm','audio/mp4','audio/ogg'])
 on conflict (id) do update set public = false, file_size_limit = 52428800, allowed_mime_types = excluded.allowed_mime_types;
 
 create policy "Signed-in members can read shared media" on storage.objects for select to authenticated

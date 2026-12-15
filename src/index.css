@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 :root {
-  font-family: "DM Sans", "Avenir Next", Avenir, sans-serif;
-  color: #2a0e00;
+  font-family: "Manrope", "Noto Sans Arabic", "Avenir Next", Avenir, sans-serif;
+  color: #2A0E00;
   background: #FFE2C2;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -11,12 +11,12 @@
   font-optical-sizing: auto;
   font-weight: 400;
   font-feature-settings: "ss01" on;
-  --ink: #2a0e00;
-  --brown: #5a1f00;
-  --burnt: #a63a00;
-  --orange: #ff6a00;
-  --peach: #ffb36b;
-  --cream: #ffe2c2;
+  --ink: #2A0E00;
+  --brown: #5A1F00;
+  --burnt: #A63A00;
+  --orange: #FF6A00;
+  --peach: #FFB36B;
+  --cream: #FFE2C2;
   --canvas: #FFE2C2;
   --surface: #FFE2C2;
   --surface-soft: color-mix(in srgb, #FFE2C2 82%, #FFB36B);
@@ -28,16 +28,19 @@
   --shadow-card: 0 5px 22px rgba(90, 31, 0, .055);
   --neon-soft: rgba(255, 106, 0, .16);
   --neon-strong: rgba(255, 106, 0, .3);
+  --action-start: #A63A00;
+  --action-end: #FF6A00;
+  --action-ink: #FFE2C2;
   color-scheme: light;
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
   --ink: #FFE2C2;
-  --brown: #ffb36b;
+  --brown: #FFB36B;
   --burnt: #FFB36B;
   --orange: #FF6A00;
-  --peach: #A63A00;
+  --peach: #FFB36B;
   --cream: #5A1F00;
   --canvas: #2A0E00;
   --surface: #5A1F00;
@@ -46,10 +49,13 @@
   --line: color-mix(in srgb, #FFE2C2 17%, #5A1F00);
   --muted: #FFB36B;
   --subtle: color-mix(in srgb, #FFE2C2 68%, #5A1F00);
-  --shadow: 0 12px 38px rgba(0, 0, 0, .18);
-  --shadow-card: 0 5px 22px rgba(0, 0, 0, .14);
+  --shadow: 0 12px 38px rgba(42, 14, 0, .18);
+  --shadow-card: 0 5px 22px rgba(42, 14, 0, .14);
   --neon-soft: rgba(255, 106, 0, .25);
   --neon-strong: rgba(255, 106, 0, .46);
+  --action-start: #A63A00;
+  --action-end: #FF6A00;
+  --action-ink: #FFE2C2;
 }
 
 * { box-sizing: border-box; }

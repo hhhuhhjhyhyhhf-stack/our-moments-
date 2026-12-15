@@ -90,7 +90,7 @@ function createGame({ id, code, mode = "online", participants, categories, setti
       name,
       avatar: typeof participant.avatar === "string" ? participant.avatar.slice(0, 8) : "",
       category: participant.category,
-      kind: participant.kind === "ai" ? "ai" : "human",
+      kind: "human",
       difficulty: ["easy", "medium", "hard", "expert"].includes(participant.difficulty)
         ? participant.difficulty
         : "medium",

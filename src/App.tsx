@@ -1,13 +1,13 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import {
-  ArrowDown, ArrowLeft, ArrowRight, Bell, Bookmark, CalendarDays, Check,
+  ArrowDown, ArrowLeft, ArrowRight, Bell, BellRing, Bookmark, CalendarDays, Check,
   ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Compass, FileText, FolderPlus,
-  Gamepad2, Heart, Image, Images, LogOut, MapPin, Menu, MessageCircle, Pencil, Plus, Search, Shuffle,
-  Send, Settings, Shield, Sparkles, Sun, Moon, Trash2, Upload, UserRound, Users,
-  X, ZoomIn,
+  Gamepad2, Heart, Image, Images, LogOut, MapPin, Menu, MessageCircle, Mic, Pencil, Plus, Search, Shuffle,
+  Send, Settings, Shield, Sparkles, Square, Sun, Moon, Trash2, Upload, UserRound, Users,
+  Volume2, VolumeX, X, ZoomIn,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { FormEvent, ReactNode } from 'react'
+import type { ChangeEvent, FormEvent, ReactNode } from 'react'
 import type { FaceBox } from './lib/faceDetection'
 import { isHeicFile, toBrowserCompatibleImage } from './lib/imageFormat'
 import { supabase } from './lib/supabase'
@@ -21,6 +21,7 @@ type Post = {
   date: string
   author: string
   avatar: string
+  authorAvatarUrl?: string
   album: string
   location?: string
   createdAt?: string
@@ -52,9 +53,10 @@ const views: { name: View; icon: typeof Image }[] = [
   { name: 'Messages', icon: MessageCircle },
 ]
 const gameLibrary: { id: string; name: string; category: string; description: string; icon: typeof Gamepad2 }[] = [
+  { id: 'actor', name: 'الممثل', category: 'لعبة جماعية · أدوار سرية', description: 'نفّذوا مهمات سرية، اكتشفوا الممثل بينكم، وصوّتوا من هواتفكم قبل أن ينجو.', icon: Gamepad2 },
   { id: 'dominion', name: 'تحدي الصور', category: 'لعبة فرق · صور وتصنيفات', description: 'قسّم اللاعبين إلى فريقين، راقب العدّاد، وشاهد الصور ثم حسم المضيف الإجابة الصحيحة والتخطي والعقوبات.', icon: Compass },
-  { id: 'image-game', name: 'لمحة — تحدّي الصور', category: 'لعبة فرق مباشرة', description: 'خمنوا الصور مع فريقين؛ المضيف يحكم، واللاعبون يشاهدون من هواتفهم.', icon: Images },
   { id: 'laabati', name: 'لعبتي', category: 'MULTIPLAYER TEAM QUIZ', description: 'Challenge your friends to guess the most popular answers. Create a room and let every player join from their phone.', icon: Gamepad2 },
+  { id: 'image-game', name: 'لمحة — تحدّي الصور', category: 'لعبة فرق مباشرة', description: 'خمّنوا الصور مع فريقين؛ المضيف يحكم، واللاعبون يشاهدون من هواتفهم.', icon: Images },
 ]
 const settingItems: { title: string; detail: string; icon: typeof Shield }[] = [
   { title: 'Your privacy', detail: 'Only invited people can see your shared space.', icon: Shield },
@@ -77,6 +79,32 @@ const loadProfileNames = async (ids: string[]) => {
     if (name) names.set(profile.id, name)
   })
   return { names, error: null }
+}
+const loadProfileAvatars = async (ids: string[], onError: (message: string) => void) => {
+  const avatars = new Map<string, string>()
+  const client = supabase
+  if (!client) { onError('Supabase is not connected.'); return avatars }
+  const uniqueIds = [...new Set(ids)]
+  if (uniqueIds.length === 0) return avatars
+  const { data, error } = await client.from('profiles').select('id,avatar_path').in('id', uniqueIds)
+  if (error || !data) {
+    onError(`Couldn't load profile photos: ${error?.message ?? 'The server returned incomplete data.'}`)
+    return avatars
+  }
+  const signedAvatars = await Promise.all(data.map(async (profile) => {
+    if (!profile.avatar_path) return null
+    const { data: signed, error: photoError } = await client.storage.from('moments').createSignedUrl(profile.avatar_path, 86400)
+    if (photoError) {
+      onError(`Couldn't load ${profile.id}'s profile photo: ${photoError.message}`)
+      return null
+    }
+    return { id: profile.id, url: signed.signedUrl }
+  }))
+  signedAvatars.forEach((avatar) => { if (avatar) avatars.set(avatar.id, avatar.url) })
+  return avatars
+}
+function ProfileAvatar({ url, fallback, className }: { url?: string | null; fallback: string; className?: string }) {
+  return <span className={`avatar${className ? ` ${className}` : ''}`}>{url ? <img src={url} alt="" /> : fallback}</span>
 }
 const localDateValue = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 const readLocalNotes = (): Record<string, string> => {
@@ -105,6 +133,15 @@ const readLocalCollections = (): MemoryCollection[] => {
 const formatMemoryDate = (value?: string) => value
   ? new Date(value).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })
   : 'Date not recorded'
+const formatPublishedAt = (value?: string) => {
+  if (!value) return null
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? null : date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+}
+const decodeVapidPublicKey = (value: string) => {
+  const padded = value.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - value.length % 4) % 4)
+  return Uint8Array.from(atob(padded), (character) => character.charCodeAt(0))
+}
 const legacySamplePostIds = new Set(['m1', 'm2', 'm3', 'm4'])
 
 const readStored = (): Post[] => {
@@ -136,7 +173,7 @@ function App() {
   const [gameOpen, setGameOpen] = useState(false)
   const [selectedGameId, setSelectedGameId] = useState('laabati')
   const [dominionInviteCode, setDominionInviteCode] = useState('')
-  const [imageGameInviteCode, setImageGameInviteCode] = useState('')
+  const [actorInviteCode, setActorInviteCode] = useState('')
   const openGame = (id: string) => {
     setSelectedGameId(id)
     setGameOpen(true)
@@ -152,11 +189,16 @@ function App() {
   const [viewerPosts, setViewerPosts] = useState<Post[]>([])
   const [notice, setNotice] = useState('')
   const [sessionEmail, setSessionEmail] = useState<string | null>(null)
+  const [profileAvatar, setProfileAvatar] = useState<{ email: string; url: string | null; path: string | null } | null>(null)
   const [hasSession, setHasSession] = useState(false)
   const [onlineMembers, setOnlineMembers] = useState<OnlineMember[]>([])
   const [notifications, setNotifications] = useState<NotificationItem[]>([])
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [notificationsLoading, setNotificationsLoading] = useState(false)
+  const [soundAlertsEnabled, setSoundAlertsEnabled] = useState(() => localStorage.getItem('our-moments-sound-alerts') === 'true')
+  const [phoneAlertsEnabled, setPhoneAlertsEnabled] = useState(false)
+  const [phoneAlertsBusy, setPhoneAlertsBusy] = useState(false)
+  const [phonePushConfig, setPhonePushConfig] = useState<{ enabled: boolean; publicKey: string | null } | null>(null)
   const [authLoading, setAuthLoading] = useState(Boolean(supabase))
   const [passwordRecovery, setPasswordRecovery] = useState(false)
   const [commentsFor, setCommentsFor] = useState<Post | null>(null)
@@ -168,18 +210,121 @@ function App() {
   const [newCollectionTitle, setNewCollectionTitle] = useState('')
   const [collectionSaving, setCollectionSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
-  const dominionIframeRef = useRef<HTMLIFrameElement>(null)
-  const imageGameIframeRef = useRef<HTMLIFrameElement>(null)
+  const gameIframeRef = useRef<HTMLIFrameElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
+  const notificationAudioRef = useRef<AudioContext | null>(null)
+  const soundAlertsRef = useRef(soundAlertsEnabled)
   const uploadPreparationId = useRef(0)
   const mediaToRestore = useRef(posts.filter((post) => post.image?.startsWith('indexeddb:') || post.image?.startsWith('video:indexeddb:')))
   const [todayDate] = useState(() => new Date())
+  const todayLabel = todayDate.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }).toUpperCase()
+
   const cloudReady = Boolean(supabase)
+  const phonePushSupported = 'Notification' in window && 'PushManager' in window && 'serviceWorker' in navigator
   const unreadNotificationCount = notifications.filter((item) => !item.readAt).length
+  const profileAvatarUrl = profileAvatar?.email === sessionEmail ? profileAvatar.url : null
+  const profileAvatarPath = profileAvatar?.email === sessionEmail ? profileAvatar.path : null
+  const playNotificationChime = useCallback(() => {
+    try {
+      const context = notificationAudioRef.current ?? new AudioContext()
+      notificationAudioRef.current = context
+      if (context.state === 'suspended') {
+        void context.resume().catch((error: unknown) => console.error('Could not resume the notification sound.', error))
+      }
+      const start = context.currentTime
+      ;[740, 988].forEach((frequency, index) => {
+        const oscillator = context.createOscillator()
+        const volume = context.createGain()
+        const noteStart = start + index * 0.13
+        oscillator.type = 'sine'
+        oscillator.frequency.setValueAtTime(frequency, noteStart)
+        volume.gain.setValueAtTime(0.0001, noteStart)
+        volume.gain.exponentialRampToValueAtTime(0.07, noteStart + 0.025)
+        volume.gain.exponentialRampToValueAtTime(0.0001, noteStart + 0.12)
+        oscillator.connect(volume)
+        volume.connect(context.destination)
+        oscillator.start(noteStart)
+        oscillator.stop(noteStart + 0.13)
+      })
+    } catch (error) {
+      console.error('Could not play the notification sound.', error)
+    }
+  }, [])
+  const unlockNotificationAudio = useCallback(() => {
+    if (!soundAlertsRef.current) return
+    try {
+      const context = notificationAudioRef.current ?? new AudioContext()
+      notificationAudioRef.current = context
+      if (context.state === 'suspended') {
+        void context.resume().catch((error: unknown) => console.error('Could not resume the notification sound.', error))
+      }
+    } catch (error) {
+      console.error('Could not initialize the notification sound.', error)
+    }
+  }, [])
+  const toggleSoundAlerts = () => {
+    const enabled = !soundAlertsEnabled
+    soundAlertsRef.current = enabled
+    localStorage.setItem('our-moments-sound-alerts', String(enabled))
+    setSoundAlertsEnabled(enabled)
+    if (enabled) playNotificationChime()
+  }
+  useEffect(() => {
+    const unlock = () => {
+      unlockNotificationAudio()
+      window.removeEventListener('pointerdown', unlock)
+      window.removeEventListener('keydown', unlock)
+    }
+    window.addEventListener('pointerdown', unlock)
+    window.addEventListener('keydown', unlock)
+    return () => {
+      window.removeEventListener('pointerdown', unlock)
+      window.removeEventListener('keydown', unlock)
+    }
+  }, [unlockNotificationAudio])
   useEffect(() => {
     document.documentElement.dataset.theme = isDark ? 'dark' : 'light'
     localStorage.setItem('our-moments-theme', isDark ? 'dark' : 'light')
   }, [isDark])
+
+  useEffect(() => {
+    let active = true
+    void fetch('/api/push/config', { cache: 'no-store' }).then(async (response) => {
+      if (!response.ok) throw new Error(`Push configuration request failed (${response.status}).`)
+      const config: unknown = await response.json()
+      if (!config || typeof config !== 'object' || !('enabled' in config) || typeof config.enabled !== 'boolean'
+        || !('publicKey' in config) || (config.publicKey !== null && typeof config.publicKey !== 'string')) {
+        throw new Error('The server returned an invalid push configuration.')
+      }
+      if (active) setPhonePushConfig({ enabled: config.enabled, publicKey: config.publicKey })
+    }).catch((error: unknown) => {
+      console.error('Phone notifications are unavailable:', error)
+      if (active) setPhonePushConfig({ enabled: false, publicKey: null })
+    })
+    return () => { active = false }
+  }, [])
+
+  useEffect(() => {
+    let active = true
+    if (!supabase || !sessionEmail) return () => { active = false }
+    const email = sessionEmail
+    void (async () => {
+      const { data: user, error: userError } = await supabase.auth.getUser()
+      if (userError || !user.user) throw new Error(userError?.message ?? 'Please sign in again.')
+      const { data: profile, error: profileError } = await supabase.from('profiles').select('avatar_path').eq('id', user.user.id).single()
+      if (profileError) throw profileError
+      if (!profile.avatar_path) {
+        if (active) setProfileAvatar({ email, path: null, url: null })
+        return
+      }
+      const { data: signed, error: photoError } = await supabase.storage.from('moments').createSignedUrl(profile.avatar_path, 86400)
+      if (photoError) throw photoError
+      if (active) setProfileAvatar({ email, path: profile.avatar_path, url: signed.signedUrl })
+    })().catch((error: unknown) => {
+      if (active) setNotice(`Couldn't load your profile photo: ${error instanceof Error ? error.message : 'Please try again.'}`)
+    })
+    return () => { active = false }
+  }, [sessionEmail])
 
   useEffect(() => {
     if (!supabase) return
@@ -223,22 +368,46 @@ function App() {
   }, [])
 
   useEffect(() => {
+    if (!hasSession || !supabase || !phonePushSupported || !phonePushConfig?.enabled) return
+    let active = true
+    void (async () => {
+      if (Notification.permission !== 'granted') {
+        setPhoneAlertsEnabled(false)
+        return
+      }
+      const registration = await navigator.serviceWorker.getRegistration()
+      const subscription = await registration?.pushManager.getSubscription()
+      if (!subscription) {
+        setPhoneAlertsEnabled(false)
+        return
+      }
+      const { data: userData, error: userError } = await supabase.auth.getUser()
+      if (userError || !userData.user) throw new Error(userError?.message ?? 'Please sign in again.')
+      const { data, error } = await supabase.from('push_subscriptions')
+        .select('endpoint')
+        .eq('user_id', userData.user.id)
+        .eq('endpoint', subscription.endpoint)
+        .maybeSingle()
+      if (error) throw error
+      if (active) setPhoneAlertsEnabled(Boolean(data))
+    })().catch((error: unknown) => {
+      if (active) setNotice(`Couldn't check phone alerts: ${error instanceof Error ? error.message : 'Please try again.'}`)
+    })
+    return () => { active = false }
+  }, [hasSession, phonePushConfig?.enabled, phonePushSupported])
+
+  useEffect(() => {
     const handleGameAuthRequest = async (event: MessageEvent<unknown>) => {
-      if (event.origin !== window.location.origin || !event.data || typeof event.data !== 'object') return
+      const frameWindow = gameIframeRef.current?.contentWindow
+      if (event.origin !== window.location.origin || !frameWindow || event.source !== frameWindow) return
+      if (!event.data || typeof event.data !== 'object') return
       const request = event.data as { type?: unknown; requestId?: unknown }
-      if (typeof request.requestId !== 'string') return
-      const frame = request.type === 'dominion:auth-request'
-        ? dominionIframeRef.current
-        : request.type === 'image-game:auth-request'
-          ? imageGameIframeRef.current
-          : null
-      if (!frame?.contentWindow || event.source !== frame.contentWindow) return
-      const responseType = request.type === 'dominion:auth-request'
-        ? 'dominion:auth-response'
-        : 'image-game:auth-response'
+      const game = request.type === 'dominion:auth-request' ? 'dominion' : request.type === 'actor:auth-request' ? 'actor' : request.type === 'image-game:auth-request' ? 'image-game' : null
+      if (!game || typeof request.requestId !== 'string') return
+      const responseType = `${game}:auth-response`
 
       if (!supabase) {
-        frame.contentWindow.postMessage({ type: responseType, requestId: request.requestId, error: 'Sign in to HazerwFazer to play online.' }, event.origin)
+        frameWindow.postMessage({ type: responseType, requestId: request.requestId, error: 'Sign in to Our Moments to play online.' }, event.origin)
         return
       }
       try {
@@ -246,12 +415,12 @@ function App() {
         if (error) throw error
         const accessToken = data.session?.access_token
         if (!accessToken) {
-          frame.contentWindow.postMessage({ type: responseType, requestId: request.requestId, error: 'Sign in to HazerwFazer to play online.' }, event.origin)
+          frameWindow.postMessage({ type: responseType, requestId: request.requestId, error: 'Sign in to Our Moments to play online.' }, event.origin)
           return
         }
-        frame.contentWindow.postMessage({ type: responseType, requestId: request.requestId, accessToken }, event.origin)
+        frameWindow.postMessage({ type: responseType, requestId: request.requestId, accessToken }, event.origin)
       } catch {
-        frame.contentWindow.postMessage({ type: responseType, requestId: request.requestId, error: 'Your HazerwFazer session could not be checked. Please sign in again.' }, event.origin)
+        frameWindow.postMessage({ type: responseType, requestId: request.requestId, error: 'Your Our Moments session could not be checked. Please sign in again.' }, event.origin)
       }
     }
     window.addEventListener('message', handleGameAuthRequest)
@@ -266,13 +435,31 @@ function App() {
     params.delete('dominionRoom')
     const remainingQuery = params.toString()
     window.history.replaceState(null, '', `${window.location.pathname}${remainingQuery ? `?${remainingQuery}` : ''}${window.location.hash}`)
-    if (!/^[a-f0-9]{16}$/i.test(inviteCode)) {
+    if (!/^[A-HJKLMNPQRSTUVWXYZ23456789]{5}$/i.test(inviteCode)) {
       // oxlint-disable-next-line react/set-state-in-effect
-      setNotice('That DOMINION invite link is invalid.')
+      setNotice('رابط دعوة دومينيون غير صالح.')
       return
     }
     setDominionInviteCode(inviteCode.toUpperCase())
     setSelectedGameId('dominion')
+    setGameOpen(true)
+  }, [hasSession])
+
+  useEffect(() => {
+    if (!hasSession) return
+    const params = new URLSearchParams(window.location.search)
+    const inviteCode = params.get('actorRoom')
+    if (!inviteCode) return
+    params.delete('actorRoom')
+    const remainingQuery = params.toString()
+    window.history.replaceState(null, '', `${window.location.pathname}${remainingQuery ? `?${remainingQuery}` : ''}${window.location.hash}`)
+    if (!/^[a-z0-9]{5}$/i.test(inviteCode)) {
+      // oxlint-disable-next-line react/set-state-in-effect
+      setNotice('رمز دعوة «الممثل» غير صالح.')
+      return
+    }
+    setActorInviteCode(inviteCode.toUpperCase())
+    setSelectedGameId('actor')
     setGameOpen(true)
   }, [hasSession])
 
@@ -356,7 +543,8 @@ function App() {
 
     const client = supabase
     let active = true
-    let channel: ReturnType<typeof client.channel> | undefined
+    let notificationChannel: ReturnType<typeof client.channel> | undefined
+    let activityChannel: ReturnType<typeof client.channel> | undefined
 
     const loadNotifications = async (recipientId: string) => {
       const { data, error } = await client.from('notifications')
@@ -409,7 +597,7 @@ function App() {
         return
       }
       const recipientId = userData.user.id
-      channel = client.channel(`notifications-${recipientId}`)
+      notificationChannel = client.channel(`notifications-${recipientId}`)
         .on('postgres_changes', {
           event: '*',
           schema: 'public',
@@ -417,8 +605,23 @@ function App() {
           filter: `recipient_id=eq.${recipientId}`,
         }, () => { void loadNotifications(recipientId) })
         .subscribe((status) => {
+          if (active && (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT')) setNotice('Live notifications are unavailable. Apply the notifications migration and refresh.')
+        })
+      activityChannel = client.channel(`push-events-${recipientId}`)
+        .on('postgres_changes', {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'push_events',
+          filter: `recipient_id=eq.${recipientId}`,
+        }, (payload) => {
+          const event = payload.new as { recipient_id?: unknown; kind?: unknown }
+          if (active && event.recipient_id === recipientId && soundAlertsRef.current && document.visibilityState === 'visible') {
+            playNotificationChime()
+          }
+        })
+        .subscribe((status) => {
           if (active && (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT')) {
-            setNotice('Live notifications are unavailable. Apply the notifications migration and refresh.')
+            setNotice('Live sound alerts are unavailable. Apply the phone notifications migration and refresh.')
           }
         })
       await loadNotifications(recipientId)
@@ -432,9 +635,10 @@ function App() {
     })
     return () => {
       active = false
-      if (channel) void client.removeChannel(channel)
+      if (notificationChannel) void client.removeChannel(notificationChannel)
+      if (activityChannel) void client.removeChannel(activityChannel)
     }
-  }, [hasSession])
+  }, [hasSession, playNotificationChime])
 
   const loadCloudPosts = useCallback(async () => {
     if (!supabase || !sessionEmail) return
@@ -454,6 +658,7 @@ function App() {
       setNotice(`Couldn't load member names: ${namesError.message}`)
       return
     }
+    const authorAvatars = await loadProfileAvatars(data.map((row) => row.user_id), setNotice)
     const [likedResult, savedResult] = await Promise.all([
       supabase.from('likes').select('post_id').eq('user_id', userData.user.id),
       supabase.from('saved_posts').select('post_id').eq('user_id', userData.user.id),
@@ -489,14 +694,14 @@ function App() {
         id: row.id, title: row.caption || 'A moment worth keeping',
         date: new Date(row.taken_at || row.created_at).toLocaleDateString(undefined, { month: 'long', day: 'numeric' }),
         createdAt: row.created_at, memoryDate: row.taken_at || row.created_at,
-        author: authorName, avatar: authorName.slice(0, 1).toUpperCase(), album: row.album || 'All moments',
+        author: authorName, avatar: authorName.slice(0, 1).toUpperCase(), authorAvatarUrl: authorAvatars.get(row.user_id), album: row.album || 'All moments',
         location: row.location || undefined, image: row.media_type === 'video' && photo?.signedUrl ? `video:${photo.signedUrl}` : photo?.signedUrl,
         people: normalizePeople(row.face_tags),
         likes: row.likes?.[0]?.count ?? 0, liked: likedIds.has(row.id), saved: savedIds.has(row.id), comments: row.comments?.[0]?.count ?? 0,
       }
     }))
     setPosts(mapped)
-  }, [sessionEmail])
+  }, [sessionEmail, setNotice])
 
   // Hydrate the private feed after the auth session is available.
   // oxlint-disable-next-line react/set-state-in-effect
@@ -556,6 +761,14 @@ function App() {
     const matchesSaved = activeView !== 'Memories' || !savedMemoriesOnly || post.saved
     return matchesText && matchesAlbum && matchesView && matchesExplore && matchesYear && matchesMonth && matchesCollection && matchesSaved
   }), [activeView, memoryCollections, memoryNotes, posts, query, savedMemoriesOnly, selectedAlbum, selectedMemoryCollection, selectedMemoryMonth, selectedMemoryYear])
+
+  const storyFriends = useMemo(() => {
+    const friendsByName = new Map<string, Post>()
+    for (const post of posts) {
+      if (post.author !== 'You' && !friendsByName.has(post.author)) friendsByName.set(post.author, post)
+    }
+    return [...friendsByName.values()].slice(0, 5)
+  }, [posts])
 
   const albumNames = useMemo(() => [...new Set(posts.map((post) => post.album).filter(Boolean))].sort(), [posts])
 
@@ -786,8 +999,91 @@ function App() {
     }
   }
 
+  const enablePhoneAlerts = async () => {
+    if (!supabase || !hasSession) {
+      setNotice('Sign in before enabling phone alerts.')
+      return
+    }
+    if (!phonePushSupported) {
+      setNotice('This browser does not support phone notifications. On iPhone, install the app to your Home Screen first.')
+      return
+    }
+    if (!phonePushConfig?.enabled || !phonePushConfig.publicKey) {
+      setNotice('Phone alerts are not configured on the server yet.')
+      return
+    }
+
+    setPhoneAlertsBusy(true)
+    try {
+      const permission = Notification.permission === 'granted'
+        ? 'granted'
+        : await Notification.requestPermission()
+      if (permission !== 'granted') {
+        setNotice('Allow notifications in your browser settings to receive phone alerts.')
+        return
+      }
+
+      const registration = await navigator.serviceWorker.register('/sw.js')
+      let subscription = await registration.pushManager.getSubscription()
+      if (!subscription) {
+        subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: decodeVapidPublicKey(phonePushConfig.publicKey),
+        })
+      }
+      const { data: userData, error: userError } = await supabase.auth.getUser()
+      if (userError || !userData.user) throw new Error(userError?.message ?? 'Please sign in again.')
+      const { error } = await supabase.from('push_subscriptions').upsert({
+        endpoint: subscription.endpoint,
+        user_id: userData.user.id,
+        subscription: subscription.toJSON(),
+        updated_at: new Date().toISOString(),
+      }, { onConflict: 'endpoint' })
+      if (error) throw error
+      setPhoneAlertsEnabled(true)
+      setNotice('Phone alerts are enabled on this device.')
+    } catch (error) {
+      setNotice(`Couldn't enable phone alerts: ${error instanceof Error ? error.message : 'Please try again.'}`)
+    } finally {
+      setPhoneAlertsBusy(false)
+    }
+  }
+
+  const disablePhoneAlerts = async (showNotice = true) => {
+    if (!supabase || !phonePushSupported) return true
+    setPhoneAlertsBusy(true)
+    try {
+      const registration = await navigator.serviceWorker.getRegistration()
+      const subscription = await registration?.pushManager.getSubscription()
+      if (!subscription) {
+        setPhoneAlertsEnabled(false)
+        return true
+      }
+      const { data: userData, error: userError } = await supabase.auth.getUser()
+      if (userError || !userData.user) throw new Error(userError?.message ?? 'Please sign in again.')
+      const { error } = await supabase.from('push_subscriptions')
+        .delete()
+        .eq('user_id', userData.user.id)
+        .eq('endpoint', subscription.endpoint)
+      if (error) throw error
+      await subscription.unsubscribe()
+      setPhoneAlertsEnabled(false)
+      if (showNotice) setNotice('Phone alerts are disabled on this device.')
+      return true
+    } catch (error) {
+      if (showNotice) setNotice(`Couldn't disable phone alerts: ${error instanceof Error ? error.message : 'Please try again.'}`)
+      return false
+    } finally {
+      setPhoneAlertsBusy(false)
+    }
+  }
+
   const signOut = async () => {
     if (!supabase) return
+    if (phoneAlertsEnabled && !await disablePhoneAlerts(false)) {
+      setNotice('Could not remove phone alerts before signing out. Please try again.')
+      return
+    }
     const { error } = await supabase.auth.signOut()
     if (error) setNotice(`Couldn't sign out: ${error.message}`)
     else setNotice('You are signed out.')
@@ -862,19 +1158,19 @@ function App() {
   }
   const closeAuthGate = () => { setAuthOpen(false); setPasswordRecovery(false) }
 
-  if (typeof window !== 'undefined' && window.location.pathname === '/play/') return <PlayCatalog />
   if (authLoading) return <AuthAccessScreen loading />
-  if (passwordRecovery) return <>
-    <AuthModal key="password-update" initialMode="update" onClose={closeAuthGate} onNotice={setNotice} required />
+  if (!cloudReady) return <AuthAccessScreen loading={false} />
+  if (!hasSession || passwordRecovery) return <>
+    <AuthModal key={passwordRecovery ? 'password-update' : 'sign-in'} initialMode={passwordRecovery ? 'update' : 'signin'} onClose={closeAuthGate} onNotice={setNotice} required />
     <AnimatePresence>{notice && <motion.div className="toast auth-gate-toast" role="status" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }}><Check size={16} />{notice}<button onClick={() => setNotice('')} aria-label="Dismiss"><X size={15} /></button></motion.div>}</AnimatePresence>
   </>
 
   return (
     <div className="app-shell">
       <aside className={`sidebar ${menuOpen ? 'sidebar-open' : ''}`}>
-        <button className="brand" onClick={() => selectView('Home')} aria-label="HazerwFazer home">
+        <button className="brand" onClick={() => selectView('Home')} aria-label="Our Moments home">
           <span className="brand-mark"><span /><span /><span /></span>
-          <span className="brand-copy"><b>hazerwfazer</b><small>play together</small></span>
+          <span className="brand-copy"><b>our moments</b><small>together, remembered</small></span>
         </button>
         <div className="side-label">YOUR SPACE</div>
         <nav className="side-nav" aria-label="Main navigation">
@@ -900,7 +1196,7 @@ function App() {
           <button className="nav-item" onClick={() => selectView('Profile')}><UserRound size={18} /><span>My profile</span></button>
           <button className="nav-item" onClick={() => selectView('Settings')}><Settings size={18} /><span>Settings</span></button>
           <div className="sidebar-user">
-            <div className="avatar avatar-user">Y</div>
+            <div className="avatar avatar-user">{profileAvatarUrl ? <img src={profileAvatarUrl} alt="" /> : sessionEmail?.slice(0, 1).toUpperCase() || 'Y'}</div>
             <div className="user-copy"><b>{sessionEmail ? sessionEmail.split('@')[0] : 'Your little corner'}</b><small>{cloudReady ? (sessionEmail ? 'Private member' : 'Sign in to sync') : 'Private preview'}</small></div>
             {cloudReady && sessionEmail
               ? <button className="sidebar-signout" type="button" onClick={() => void signOut()} aria-label="Sign out"><LogOut size={15} /><span>Sign out</span></button>
@@ -923,6 +1219,19 @@ function App() {
               </button>
               {notificationsOpen && <section className="notification-panel" aria-label="Notifications">
                 <header><div><b>Notifications</b><small>Your latest activity</small></div><button className="icon-btn tiny" onClick={() => setNotificationsOpen(false)} aria-label="Close notifications"><X size={15} /></button></header>
+                <div className="notification-preferences">
+                  <button type="button" className={soundAlertsEnabled ? 'enabled' : ''} onClick={toggleSoundAlerts} aria-pressed={soundAlertsEnabled}>
+                    {soundAlertsEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
+                    {soundAlertsEnabled ? 'Sound on' : 'Sound off'}
+                  </button>
+                  <button type="button" className={phoneAlertsEnabled ? 'enabled' : ''} onClick={() => void (phoneAlertsEnabled ? disablePhoneAlerts() : enablePhoneAlerts())} disabled={phoneAlertsBusy || (!phoneAlertsEnabled && (!phonePushSupported || !phonePushConfig?.enabled))} aria-pressed={phoneAlertsEnabled}>
+                    <BellRing size={14} />
+                    {phoneAlertsBusy ? 'Updating…' : phoneAlertsEnabled ? 'Phone alerts on' : 'Enable phone alerts'}
+                  </button>
+                </div>
+                {phonePushConfig && !phonePushConfig.enabled && <p className="notification-help">Background phone alerts need server push keys and the Supabase migration.</p>}
+                {phonePushSupported && Notification.permission === 'denied' && <p className="notification-help">Notifications are blocked by your browser. Allow them in browser settings to enable phone alerts.</p>}
+                {!phonePushSupported && <p className="notification-help">Background alerts require a supported browser. On iPhone, install Our Moments to your Home Screen.</p>}
                 <div className="notification-list">
                   {notificationsLoading ? <p className="notification-empty">Loading your notifications…</p> : notifications.length === 0 ? <p className="notification-empty">You’re all caught up. Good things are happening quietly.</p> : notifications.map((item) => <button key={item.id} className={`notification-item ${item.readAt ? '' : 'unread'}`} onClick={() => void openNotification(item)}>
                     <span className="notification-avatar">{item.actorName.slice(0, 1).toUpperCase()}</span>
@@ -937,7 +1246,7 @@ function App() {
                 </div>
               </section>}
             </div>
-            <button className="top-avatar" onClick={() => selectView('Profile')} aria-label="Open profile">Y</button>
+            <button className="top-avatar" onClick={() => selectView('Profile')} aria-label="Open profile">{profileAvatarUrl ? <img src={profileAvatarUrl} alt="" /> : sessionEmail?.slice(0, 1).toUpperCase() || 'Y'}</button>
           </div>
         </header>
 
@@ -952,60 +1261,50 @@ function App() {
             {onlineMembers.map((member) => <span className="online-member" key={member.id}><span className="online-dot" aria-hidden="true" />{member.name}</span>)}
           </div>}
 
-          {activeView === 'Home' && <div className="hazer-home">
-            <section className="hazer-hero">
-              <div className="hazer-hero-copy">
-                <p className="hazer-kicker"><span /> PARTY GAMES · TRIVIA · DAILY CHALLENGES</p>
-                <h1>Make game night<br /><em>unforgettable.</em></h1>
-                <p className="hazer-intro">Pick a mode, gather your people, and play together from one screen or every phone in the room.</p>
-                <div className="hazer-actions">
-                  <button className="hazer-primary" onClick={() => { window.location.href = '/play/' }}><Gamepad2 size={17} /> Start playing</button>
-                  <button className="hazer-secondary" onClick={() => { window.location.href = '/play/' }}>Explore games <ArrowRight size={16} /></button>
-                </div>
-              </div>
-              <div className="hazer-board" aria-label="Preview of a team quiz board">
-                <div className="hazer-board-top"><b>TEAM NIGHT</b><span>Round 3</span></div>
-                <div className="hazer-teams"><span><i>RED</i><b>1200</b></span><span><i>BLUE</i><b>980</b></span></div>
-                <div className="hazer-grid">
-                  {['Movies','Music','Science','Sports','History','World'].map((category, index) => <div key={category}><b>{category}</b><span>{(index + 2) * 100}</span><span>{(index + 3) * 100}</span><span>{(index + 4) * 100}</span></div>)}
-                </div>
-              </div>
-            </section>
+          {activeView === 'Home' && <section className="welcome-row">
+            <div><p className="eyebrow"><span className="eyebrow-dot" />{todayLabel}</p><h1>A little more <em>together.</em></h1><p className="welcome-sub">Good memories look even better when they’re shared.</p></div>
+            <div className="welcome-actions"><motion.button className="secondary-btn surprise-btn" whileTap={{ scale: .97 }} onClick={surpriseMe}><Shuffle size={15} /> Surprise me</motion.button><motion.button className="primary-btn create-btn" whileTap={{ scale: .97 }} onClick={openUpload}><Plus size={17} /> Add a moment</motion.button></div>
+          </section>}
 
-            <section className="hazer-modes">
-              <div className="hazer-section-head"><div><p>CHOOSE YOUR GAME</p><h2>Every kind of party.</h2></div><button className="text-link" onClick={() => selectView('Games')}>View all <ArrowRight size={14} /></button></div>
-              <div className="hazer-mode-grid">
-                <article className="hazer-mode-card">
-                  <span className="hazer-mode-icon coral"><Users size={22} /></span>
-                  <p>TEAM VS TEAM</p><h3>One screen, two rivals</h3>
-                  <span>Build your board, name the teams, and race to the highest score.</span>
-                  <button onClick={() => openGame('dominion')}>Play Dominion <ArrowRight size={15} /></button>
-                </article>
-                <article className="hazer-mode-card">
-                  <span className="hazer-mode-icon gold"><Gamepad2 size={22} /></span>
-                  <p>MULTIPLAYER</p><h3>Everyone has a turn</h3>
-                  <span>Join from your phone and see who knows the answer fastest.</span>
-                  <button onClick={() => openGame('laabati')}>Open a room <ArrowRight size={15} /></button>
-                </article>
-                <article className="hazer-mode-card">
-                  <span className="hazer-mode-icon blue"><Sparkles size={22} /></span>
-                  <p>PARTY CLASSICS</p><h3>Secrets, clues & laughs</h3>
-                  <span>Pass a phone or play together with roles, words, drawings and dares.</span>
-                  <button onClick={() => selectView('Games')}>Pick a party game <ArrowRight size={15} /></button>
-                </article>
+          {activeView === 'Home' && <section className="hero-card">
+            <div className="hero-text">
+              <div className="hero-kicker"><Sparkles size={13} /> A SPACE FOR YOUR PEOPLE</div>
+              <h2>All the little things<br />you’ll want to <i>remember.</i></h2>
+              <p>One private place for the people and moments that feel like home.</p>
+              <button className="hero-link" onClick={() => selectView('Memories')}>Take a look around <ArrowRight size={15} /></button>
+            </div>
+            <div className="hero-art">
+              <div className="hero-orbit orbit-one" /><div className="hero-orbit orbit-two" />
+              <div className="hero-empty-card">
+                <span className="hero-empty-icon"><Images size={22} /></span>
+                <div><b>Your moments belong here</b><span>Photos you share will appear in your gallery.</span></div>
+                <button className="hero-empty-add" onClick={openUpload} aria-label="Add your first moment"><Plus size={17} /></button>
               </div>
-            </section>
+            </div>
+            <span className="hero-asterisk">✳</span>
+          </section>}
 
-            <section className="hazer-daily">
-              <div><p>TODAY'S MINI CHALLENGE</p><h2>One quick round.<br /><em>Fresh every day.</em></h2></div>
-              <div className="hazer-daily-list"><span><b>01</b> Spot the difference</span><span><b>02</b> Guess the place</span><span><b>03</b> Find the odd clue</span></div>
-              <button className="hazer-primary" onClick={() => selectView('Games')}>Try the daily mix <ArrowRight size={16} /></button>
-            </section>
+          {activeView === 'Home' && <section className="game-promo">
+            <span className="game-promo-icon"><Gamepad2 size={21} /></span>
+            <div className="game-promo-copy"><p className="eyebrow">A LITTLE FRIENDLY COMPETITION</p><h2>Game night, together.</h2><p>Bring your friends into a lively team quiz, with a room for everyone to join.</p></div>
+            <button className="primary-btn game-promo-button" onClick={() => openGame('laabati')}>Play with friends <ArrowRight size={15} /></button>
+          </section>}
 
-            <section className="hazer-categories">
-              <div className="hazer-section-head"><div><p>250+ TOPICS</p><h2>A mood for every night.</h2></div></div>
-              <div className="hazer-category-list">{['General knowledge','Movies','Music','Sports','Science','History','Countries','Jordan','Video games','Anime','Brands','Music & sound'].map((category) => <span key={category}>{category}</span>)}</div>
-            </section>
+          {activeView === 'Home' && <section className="memory-strip">
+            <div className="section-heading compact-heading"><div><p className="eyebrow">YOUR PEOPLE, LATELY</p><h2>A few good things</h2></div><button className="text-link" onClick={() => selectView('Memories')}>See all moments <ArrowRight size={14} /></button></div>
+            <div className="story-row">
+              <button className="story-add" onClick={openUpload}><span className="story-add-icon"><Plus size={20} /></span><span>Your moment</span></button>
+              {storyFriends.map((post) => <button key={post.author} className="story-person" onClick={() => openViewer(post, posts.filter((item) => item.author === post.author))}>
+                <span className="story-ring"><ProfileAvatar url={post.authorAvatarUrl} fallback={post.avatar} className="avatar-user" /></span><span>{post.author}</span>
+              </button>)}
+              {storyFriends.length === 0 && <span className="story-empty">Your friends’ moments will appear here.</span>}
+              <button className="story-next" onClick={() => selectView('Friends')} aria-label="See all friends"><ArrowRight size={17} /></button>
+            </div>
+          </section>}
+
+          {activeView === 'Home' && <div className="feed-header">
+            <div className="section-heading"><div><p className="eyebrow">A GROWING LITTLE ARCHIVE</p><h2>Recently shared <span className="heading-count">· {posts.length} moments</span></h2></div><label className="filter-btn"><span className="filter-dot" /><select aria-label="Filter by album" value={selectedAlbum} onChange={(event) => setSelectedAlbum(event.target.value)}>{['All moments', ...new Set(posts.map((post) => post.album))].map((album) => <option key={album}>{album}</option>)}</select><ChevronDown size={15} /></label></div>
+            <div className="feed-tabs"><button className="feed-tab active" onClick={() => setActiveView('Home')}>For you</button><button className="feed-tab" onClick={() => setActiveView('Explore')}>From your friends</button><span className="feed-rule" /></div>
           </div>}
 
           {activeView !== 'Home' && <div className="subpage-head">
@@ -1019,8 +1318,8 @@ function App() {
             <div className="games-library-heading"><div><p className="eyebrow">YOUR GAME LIBRARY</p><h2>Pick a game to play.</h2></div><span>{gameLibrary.length} {gameLibrary.length === 1 ? 'GAME' : 'GAMES'}</span></div>
             <div className="games-library">
               {gameLibrary.map(({ id, name, category, description, icon: Icon }) => <button key={id} className="game-library-card" onClick={() => openGame(id)}>
-                <span className="game-card-art"><span className="game-card-icon"><Icon size={34} strokeWidth={1.7} /></span><span className="game-card-spark game-card-spark-one">✦</span><span className="game-card-spark game-card-spark-two">✧</span><span className={`game-card-play-label${id === 'dominion' ? ' game-card-new-label' : ''}`}>{id === 'dominion' ? 'NEW GAME' : 'READY TO PLAY'}</span></span>
-                <span className="game-card-details"><span className="game-card-category">{category}</span><b>{name}</b><span className="game-card-description">{description}</span><span className="game-card-action">Play with friends <ArrowRight size={15} /></span></span>
+                <span className="game-card-art"><span className="game-card-icon"><Icon size={34} strokeWidth={1.7} /></span><span className="game-card-spark game-card-spark-one">✦</span><span className="game-card-spark game-card-spark-two">✧</span><span className={`game-card-play-label${id === 'actor' ? ' game-card-new-label' : ''}`}>{id === 'actor' ? 'لعبة جديدة' : 'READY TO PLAY'}</span></span>
+                <span className="game-card-details"><span className="game-card-category">{category}</span><b>{name}</b><span className="game-card-description">{description}</span><span className="game-card-action">{id === 'actor' ? 'العبوا مع الأصدقاء' : 'Play with friends'} <ArrowRight size={15} /></span></span>
               </button>)}
             </div>
           </section>}
@@ -1063,7 +1362,7 @@ function App() {
             {memoryCollections.length > 0 && <div className="memory-collection-chips">{memoryCollections.map((collection) => <button className={selectedMemoryCollection === collection.id ? 'active' : ''} key={collection.id} onClick={() => setSelectedMemoryCollection((current) => current === collection.id ? 'all' : collection.id)}>{collection.title}<span>{collection.postIds.length}</span></button>)}</div>}
           </section>}
 
-          {['Friends', 'Messages', 'Profile', 'Settings'].includes(activeView) && <UtilityPanel view={activeView} email={sessionEmail} onlineMembers={onlineMembers} onSignIn={() => setAuthOpen(true)} onNotice={setNotice} onInvite={() => void inviteFriend()} onFriends={() => selectView('Friends')} />}
+          {['Friends', 'Messages', 'Profile', 'Settings'].includes(activeView) && <UtilityPanel view={activeView} email={sessionEmail} onlineMembers={onlineMembers} avatarUrl={profileAvatarUrl} avatarPath={profileAvatarPath} onAvatarChange={(url, path) => { if (sessionEmail) setProfileAvatar({ email: sessionEmail, url, path }) }} onSignIn={() => setAuthOpen(true)} onNotice={setNotice} onInvite={() => void inviteFriend()} onFriends={() => selectView('Friends')} />}
 
           {activeView !== 'Friends' && activeView !== 'Messages' && activeView !== 'Profile' && activeView !== 'Settings' && activeView !== 'Games' && <>
             <div className={`gallery-grid ${activeView === 'Home' ? '' : 'gallery-page'}`}>
@@ -1077,7 +1376,7 @@ function App() {
                     {!!post.people?.length && <div className="face-tag-list"><UserRound size={12} /><span>{post.people.join(', ')}</span></div>}
                     {activeView === 'Memories' && <div className="memory-card-actions"><button onClick={() => openMemoryNote(post)}><FileText size={13} />{memoryNotes[post.id] ? 'Edit private note' : 'Private note'}</button><button onClick={() => { setCollectionFor(post); setCollectionManagerOpen(true) }}><FolderPlus size={13} />Collections</button></div>}
                     {activeView === 'Memories' && memoryNotes[post.id] && <p className="memory-note-preview">{memoryNotes[post.id]}</p>}
-                    <div className="card-footer"><div className="card-author"><span className={`avatar avatar-${post.avatar.toLowerCase()}`}>{post.avatar}</span><span>{post.author}</span></div><div className="card-reactions"><button className={post.liked ? 'liked' : ''} onClick={() => void toggleLike(post)} aria-label={post.liked ? 'Unlike' : 'Like'}><Heart size={15} fill={post.liked ? 'currentColor' : 'none'} />{post.likes}</button><button onClick={() => setCommentsFor(post)} aria-label="Open comments"><MessageCircle size={14} />{post.comments}</button></div></div>
+                    <div className="card-footer"><div className="card-author"><ProfileAvatar url={post.authorAvatarUrl ?? (post.author === 'You' ? profileAvatarUrl : null)} fallback={post.avatar} className={`avatar-${post.avatar.toLowerCase()}`} /><span>{post.author}</span></div><div className="card-reactions"><button className={post.liked ? 'liked' : ''} onClick={() => void toggleLike(post)} aria-label={post.liked ? 'Unlike' : 'Like'}><Heart size={15} fill={post.liked ? 'currentColor' : 'none'} />{post.likes}</button><button onClick={() => setCommentsFor(post)} aria-label="Open comments"><MessageCircle size={14} />{post.comments}</button></div></div>
                   </div>
                 </motion.article>)}
               </AnimatePresence>
@@ -1108,7 +1407,7 @@ function App() {
           <p className="privacy-note"><Shield size={14} /> Shared only with your private space.</p>
           <button className="primary-btn modal-submit" disabled={uploading || preparingUpload || !preparedUploadFile}>{uploading ? 'Saving your moment…' : preparingUpload ? 'Preparing your photo…' : <><Plus size={16} /> Share this moment</>}</button>
         </form></Modal>}
-        {gameOpen && <Modal onClose={() => { setGameOpen(false); setDominionInviteCode(''); setImageGameInviteCode('') }} title={selectedGameId === 'dominion' ? 'تحدي الصور — لعبة الفرق' : selectedGameId === 'image-game' ? 'لمحة — تحدّي الصور' : 'لعبتي — تحدي الإجابات'} wide fullScreen><iframe ref={selectedGameId === 'dominion' ? dominionIframeRef : selectedGameId === 'image-game' ? imageGameIframeRef : undefined} className="game-iframe" src={selectedGameId === 'dominion' ? `/dominion/${dominionInviteCode ? `?room=${encodeURIComponent(dominionInviteCode)}` : ''}` : selectedGameId === 'image-game' ? `/image-game/${imageGameInviteCode ? `?room=${encodeURIComponent(imageGameInviteCode)}` : ''}` : '/game/'} title={selectedGameId === 'dominion' ? 'تحدي الصور — لعبة الفرق' : selectedGameId === 'image-game' ? 'لمحة، تحدّي الصور' : 'لعبتي، لعبة استطلاع جماعية'} allow="clipboard-write" /></Modal>}
+        {gameOpen && <Modal onClose={() => { setGameOpen(false); setDominionInviteCode(''); setActorInviteCode('') }} title={selectedGameId === 'dominion' ? 'تحدي الصور — لعبة الفرق' : selectedGameId === 'actor' ? 'الممثل — لعبة الأدوار السرية' : selectedGameId === 'image-game' ? 'لمحة — تحدّي الصور' : 'لعبتي — تحدي الإجابات'} wide fullScreen><iframe ref={selectedGameId === 'dominion' || selectedGameId === 'actor' || selectedGameId === 'image-game' ? gameIframeRef : undefined} className="game-iframe" src={selectedGameId === 'dominion' ? `/dominion/${dominionInviteCode ? `?room=${encodeURIComponent(dominionInviteCode)}` : ''}` : selectedGameId === 'actor' ? `/actor/${actorInviteCode ? `?room=${encodeURIComponent(actorInviteCode)}` : ''}` : selectedGameId === 'image-game' ? '/image-game/' : '/game/'} title={selectedGameId === 'image-game' ? 'لمحة، تحدّي الصور' : selectedGameId === 'dominion' ? 'تحدي الصور — لعبة الفرق' : selectedGameId === 'actor' ? 'الممثل، لعبة الأدوار السرية' : 'لعبتي، لعبة استطلاع جماعية'} allow="clipboard-write" /></Modal>}
         {authOpen && <AuthModal initialMode={passwordRecovery ? 'update' : 'signin'} onClose={() => { setAuthOpen(false); setPasswordRecovery(false) }} onNotice={setNotice} />}
         {viewer && <PhotoViewer post={viewer} posts={viewerPosts} onClose={() => setViewer(null)} onNext={(post) => setViewer(post)} onLike={() => void toggleLike(viewer)} onComment={() => setCommentsFor(viewer)} />}
         {commentsFor && <CommentsModal post={commentsFor} onClose={() => setCommentsFor(null)} onNotice={setNotice} />}
@@ -1199,56 +1498,12 @@ function AuthModal({ initialMode, onClose, onNotice, required = false }: { initi
   </Modal>
 }
 
-function PlayCatalog() {
-  useEffect(() => {
-    document.title = 'HazerwFazer — Party & Trivia Games'
-  }, [])
-
-  return <>
-    <link rel="stylesheet" href="/play/style.css" />
-    <header className="topbar">
-      <a className="brand" href="/play/" aria-label="HazerwFazer home">
-        <span className="brand-symbol" aria-hidden="true"><i /><i /><i /><i /></span>
-        <span><b>HazerwFazer</b><small>BETA</small></span>
-      </a>
-      <nav aria-label="Top navigation"><button type="button" aria-label="Language">🌐</button><button type="button" aria-label="Account">●</button></nav>
-    </header>
-    <main className="play-catalog-main">
-      <section className="game-grid" aria-label="Choose a game">
-        <a className="game-card team" href="/dominion/">
-          <div className="card-art" aria-hidden="true">
-            <div className="emoji-row"><span>💰</span><span>⚽</span><span>🍿</span><span>🎯</span><span>🧀</span><span>🎮</span></div>
-            <div className="team-pieces">{Array.from({ length: 12 }, (_, index) => <i key={index} />)}</div>
-          </div>
-          <div className="card-body"><h2>Team vs Team <button type="button" aria-label="About team mode">?</button></h2><p>1 free game</p><span className="card-action">Start a game <b>→</b></span></div>
-        </a>
-        <a className="game-card free" href="/game/">
-          <div className="card-art" aria-hidden="true">
-            <div className="answer-board">
-              {['✓','?','×','2','?','×','?','1','?','✓','?','3','✓','?','✓'].map((value, index) => <i className={['ok','bad','gold','blue','purple','orange'][index % 6]} key={index}>{value}</i>)}
-            </div>
-          </div>
-          <div className="card-body"><h2>Free for All <button type="button" aria-label="About free for all mode">?</button></h2><p>1 free room</p><span className="card-action">Open a room <b>→</b></span><small>Room code</small></div>
-        </a>
-        <a className="game-card party" href="/game/">
-          <div className="card-art" aria-hidden="true"><div className="card-fan"><i className="card-yellow">★</i><i className="card-blue">?</i><i className="card-pink">!</i><i className="card-cyan">+</i><i className="card-orange">★</i></div></div>
-          <div className="card-body"><h2>Party games <button type="button" aria-label="About party games">?</button></h2><p>4+ players</p><span className="card-action">Pick a game <b>→</b></span><small>Room code</small></div>
-        </a>
-        <a className="daily-card" href="/game/">
-          <span className="calendar"><b>8</b></span><div><h2>Today's challenges</h2><p>One player, two minutes</p></div>
-          <div className="daily-icons" aria-hidden="true"><span>F</span><span>↯</span><span>▷</span><span>⌑</span><span>•••</span><span>⌂</span><span>♟</span><span>↗</span></div><b className="daily-arrow">→</b>
-        </a>
-      </section>
-    </main>
-  </>
-}
-
 function AuthAccessScreen({ loading }: { loading: boolean }) {
   return <main className="auth-access-screen">
     <section className="auth-access-card" role={loading ? 'status' : 'alert'} aria-live="polite">
       <div className="auth-access-brand">
         <span className="brand-mark"><span /><span /><span /></span>
-        <span className="brand-copy"><b>hazerwfazer</b><small>play together</small></span>
+        <span className="brand-copy"><b>our moments</b><small>together, remembered</small></span>
       </div>
       <p className="eyebrow">PRIVATE BY INVITATION</p>
       <h1>{loading ? 'Checking your private space' : 'Secure sign-in is unavailable'}</h1>
@@ -1264,6 +1519,7 @@ function PhotoViewer({ post, posts, onClose, onNext, onLike, onComment }: { post
   const [zoomed, setZoomed] = useState(false)
   const touchStart = useRef<number | null>(null)
   const index = posts.findIndex((item) => item.id === post.id)
+  const publishedAt = formatPublishedAt(post.createdAt)
   const move = useCallback((offset: number) => { const next = posts[(index + offset + posts.length) % posts.length]; if (next) onNext(next) }, [index, onNext, posts])
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); if (event.key === 'ArrowRight') move(1); if (event.key === 'ArrowLeft') move(-1) }
@@ -1279,7 +1535,7 @@ function PhotoViewer({ post, posts, onClose, onNext, onLike, onComment }: { post
       touchStart.current = null
     }}>{post.image && !isLocalMediaPending(post.image) ? (post.image.startsWith('video:') ? <video src={post.image.slice(6)} controls playsInline /> : <img src={post.image} alt={post.title} />) : <MediaPlaceholder />}</div>
     <button className="viewer-next" onClick={(event) => { event.stopPropagation(); move(1) }} aria-label="Next photo"><ChevronRight size={25} /></button>
-    <div className="viewer-caption"><div><span>{post.date}{post.location ? ` · ${post.location}` : ''}</span><h3>{post.title}</h3><small>Shared by {post.author}</small>{!!post.people?.length && <small className="viewer-people"><UserRound size={12} /> {post.people.join(', ')}</small>}</div><button className={`viewer-like ${post.liked ? 'liked' : ''}`} onClick={(event) => { event.stopPropagation(); onLike() }} aria-label={post.liked ? 'Unlike this memory' : 'Like this memory'}><Heart size={18} fill={post.liked ? 'currentColor' : 'none'} /> {post.likes}</button><button className="viewer-comment" onClick={(event) => { event.stopPropagation(); onComment() }} aria-label="Comment on this memory"><MessageCircle size={17} />{post.comments}</button><button className="viewer-zoom" onClick={(event) => { event.stopPropagation(); setZoomed(!zoomed) }} aria-label="Zoom photo"><ZoomIn size={18} /></button></div>
+    <div className="viewer-caption"><div><span>{publishedAt ? `Posted ${publishedAt}` : post.date}{post.location ? ` · ${post.location}` : ''}</span><h3>{post.title}</h3><small>Shared by {post.author}</small>{!!post.people?.length && <small className="viewer-people"><UserRound size={12} /> {post.people.join(', ')}</small>}</div><button className={`viewer-like ${post.liked ? 'liked' : ''}`} onClick={(event) => { event.stopPropagation(); onLike() }} aria-label={post.liked ? 'Unlike this memory' : 'Like this memory'}><Heart size={18} fill={post.liked ? 'currentColor' : 'none'} /> {post.likes}</button><button className="viewer-comment" onClick={(event) => { event.stopPropagation(); onComment() }} aria-label="Comment on this memory"><MessageCircle size={17} />{post.comments}</button><button className="viewer-zoom" onClick={(event) => { event.stopPropagation(); setZoomed(!zoomed) }} aria-label="Zoom photo"><ZoomIn size={18} /></button></div>
   </motion.div>
 }
 
@@ -1341,16 +1597,18 @@ function FaceTaggingControls({ file, onPeopleChange }: { file: File | null; onPe
 
 function CommentsModal({ post, onClose, onNotice }: { post: Post; onClose: () => void; onNotice: (message: string) => void }) {
   const [comment, setComment] = useState('')
-  const [comments, setComments] = useState<{ id: string; author: string; body: string; date: string }[]>([])
+  const [comments, setComments] = useState<{ id: string; author: string; body: string; date: string; avatarUrl?: string }[]>([])
   const loadComments = useCallback(async () => {
     if (!supabase) return
     const { data, error } = await supabase.from('comments').select('id,body,created_at,user_id').eq('post_id', post.id).order('created_at', { ascending: true })
     if (error) { onNotice(`Couldn't load comments: ${error.message}`); return }
     const { names, error: namesError } = await loadProfileNames(data.map((item) => item.user_id))
     if (namesError) { onNotice(`Couldn't load comment author names: ${namesError.message}`); return }
+    const avatars = await loadProfileAvatars(data.map((item) => item.user_id), onNotice)
     setComments(data.map((item) => ({
       id: item.id,
       author: names.get(item.user_id) || 'A friend',
+      avatarUrl: avatars.get(item.user_id),
       body: item.body,
       date: new Date(item.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
     })))
@@ -1375,7 +1633,7 @@ function CommentsModal({ post, onClose, onNotice }: { post: Post; onClose: () =>
   }
   return <Modal title="Leave a little note" onClose={onClose} aboveViewer>
     <div className="comment-memory"><div className="comment-thumb">{post.image && !isLocalMediaPending(post.image) ? (post.image.startsWith('video:') ? <video src={post.image.slice(6)} muted /> : <img src={post.image} alt="" />) : <MediaPlaceholder />}</div><div><b>{post.title}</b><span>Shared by {post.author}</span></div></div>
-    <div className="comment-list">{comments.length === 0 ? <div className="comment-placeholder"><MessageCircle size={17} /><span>Be the first to say something lovely.</span></div> : comments.map((item) => <article className="comment-item" key={item.id}><span className="avatar">{item.author.slice(0, 1).toUpperCase()}</span><div><b>{item.author} <small>{item.date}</small></b><p>{item.body}</p></div></article>)}</div>
+    <div className="comment-list">{comments.length === 0 ? <div className="comment-placeholder"><MessageCircle size={17} /><span>Be the first to say something lovely.</span></div> : comments.map((item) => <article className="comment-item" key={item.id}><ProfileAvatar url={item.avatarUrl} fallback={item.author.slice(0, 1).toUpperCase()} /><div><b>{item.author} <small>{item.date}</small></b><p>{item.body}</p></div></article>)}</div>
     <form className="comment-form" onSubmit={(event) => void sendComment(event)}><input value={comment} onChange={(event) => setComment(event.target.value)} maxLength={500} placeholder="Write a little something…" aria-label="Your comment" /><button className="primary-btn" aria-label="Send comment"><Send size={16} /></button></form>
   </Modal>
 }
@@ -1398,7 +1656,7 @@ function MemoryNoteModal({ post, value, saving, onChange, onSave, onDelete, onCl
   </Modal>
 }
 
-type FriendProfile = { id: string; name: string }
+type FriendProfile = { id: string; name: string; avatarUrl?: string }
 type PendingRequest = { id: string; senderId: string; name: string }
 
 function FriendsPanel({ email, onlineMembers, onSignIn, onNotice, onInvite }: { email: string | null; onlineMembers: OnlineMember[]; onSignIn: () => void; onNotice: (message: string) => void; onInvite: () => void }) {
@@ -1412,14 +1670,15 @@ function FriendsPanel({ email, onlineMembers, onSignIn, onNotice, onInvite }: { 
   const onlineMemberIds = new Set(onlineMembers.map((member) => member.id))
 
   const loadFriends = useCallback(async () => {
-    if (!supabase || !email) return
-    const { data: user, error: userError } = await supabase.auth.getUser()
+    const client = supabase
+    if (!client || !email) return
+    const { data: user, error: userError } = await client.auth.getUser()
     if (userError || !user.user) { onNotice(`Couldn't load your friends: ${userError?.message ?? 'Please sign in again.'}`); setLoading(false); return }
     const [membersResult, friendsResult, requestsResult, outgoingResult] = await Promise.all([
-      supabase.from('profiles').select('id,display_name').neq('id', user.user.id),
-      supabase.from('friendships').select('friend_id').eq('user_id', user.user.id),
-      supabase.from('friend_requests').select('id,sender_id').eq('receiver_id', user.user.id).eq('status', 'pending'),
-      supabase.from('friend_requests').select('receiver_id').eq('sender_id', user.user.id).eq('status', 'pending'),
+      client.from('profiles').select('id,display_name,avatar_path').neq('id', user.user.id),
+      client.from('friendships').select('friend_id').eq('user_id', user.user.id),
+      client.from('friend_requests').select('id,sender_id').eq('receiver_id', user.user.id).eq('status', 'pending'),
+      client.from('friend_requests').select('receiver_id').eq('sender_id', user.user.id).eq('status', 'pending'),
     ])
     const failed = membersResult.error || friendsResult.error || requestsResult.error || outgoingResult.error
     if (failed || !membersResult.data || !friendsResult.data || !requestsResult.data || !outgoingResult.data) {
@@ -1429,8 +1688,20 @@ function FriendsPanel({ email, onlineMembers, onSignIn, onNotice, onInvite }: { 
     }
     setCurrentUserId(user.user.id)
     setMembers(membersResult.data.map((person) => ({ id: person.id, name: person.display_name || 'A friend' })))
+    const memberProfiles = new Map(membersResult.data.map((person) => [person.id, person]))
     const memberNames = new Map(membersResult.data.map((person) => [person.id, person.display_name.trim()]))
-    setFriends(friendsResult.data.map((row) => ({ id: row.friend_id, name: memberNames.get(row.friend_id) || 'A friend' })))
+    const friendsWithPhotos = await Promise.all(friendsResult.data.map(async (row): Promise<FriendProfile> => {
+      const profile = memberProfiles.get(row.friend_id)
+      const friend = { id: row.friend_id, name: memberNames.get(row.friend_id) || 'A friend' }
+      if (!profile?.avatar_path) return friend
+      const { data: signed, error: photoError } = await client.storage.from('moments').createSignedUrl(profile.avatar_path, 86400)
+      if (photoError) {
+        onNotice(`Couldn't load ${friend.name}'s profile photo: ${photoError.message}`)
+        return friend
+      }
+      return { ...friend, avatarUrl: signed.signedUrl }
+    }))
+    setFriends(friendsWithPhotos)
     setRequests(requestsResult.data.map((row) => ({ id: row.id, senderId: row.sender_id, name: memberNames.get(row.sender_id) || 'A friend' })))
     setOutgoing(outgoingResult.data.map((row) => row.receiver_id))
     setLoading(false)
@@ -1471,11 +1742,13 @@ function FriendsPanel({ email, onlineMembers, onSignIn, onNotice, onInvite }: { 
     })}</div>
   </section><section className="utility-card friends-list"><p className="eyebrow">YOUR PEOPLE · {friends.length}</p>
     {requests.length > 0 && <div className="requests-block"><b>Friend requests</b>{requests.map((request) => <div className="member-row" key={request.id}><span className="avatar">{request.name.slice(0, 1).toUpperCase()}</span><div><b className="name-with-presence">{request.name}{onlineMemberIds.has(request.senderId) && <span className="online-dot" role="img" aria-label="Online" />}</b><small>Wants to connect</small></div><button className="secondary-btn" onClick={() => void respond(request.id, 'accepted')}><Check size={14} /> Accept</button><button className="icon-btn tiny" onClick={() => void respond(request.id, 'declined')} aria-label={`Decline ${request.name}'s request`}><X size={15} /></button></div>)}</div>}
-    {friends.length === 0 ? <div className="empty-friends"><Users size={20} /><span>Your friends will show up here.</span></div> : friends.map((friend) => <div className="friend-row" key={friend.id}><span className="avatar">{friend.name.slice(0, 1).toUpperCase()}</span><div><b className="name-with-presence">{friend.name}{onlineMemberIds.has(friend.id) && <span className="online-dot" role="img" aria-label="Online" />}</b><small>{onlineMemberIds.has(friend.id) ? 'Online now' : 'Part of your little corner'}</small></div><button className="icon-btn tiny" onClick={() => void removeFriend(friend)} aria-label={`Remove ${friend.name}`}><X size={15} /></button></div>)}
+    {friends.length === 0 ? <div className="empty-friends"><Users size={20} /><span>Your friends will show up here.</span></div> : friends.map((friend) => <div className="friend-row" key={friend.id}><span className="avatar">{friend.avatarUrl ? <img src={friend.avatarUrl} alt="" /> : friend.name.slice(0, 1).toUpperCase()}</span><div><b className="name-with-presence">{friend.name}{onlineMemberIds.has(friend.id) && <span className="online-dot" role="img" aria-label="Online" />}</b><small>{onlineMemberIds.has(friend.id) ? 'Online now' : 'Part of your little corner'}</small></div><button className="icon-btn tiny" onClick={() => void removeFriend(friend)} aria-label={`Remove ${friend.name}`}><X size={15} /></button></div>)}
   </section></div>
 }
 
-type ChatMessage = { id: string; sender_id: string; receiver_id: string; body: string; media_path: string | null; created_at: string; updated_at: string; read_at: string | null; mediaUrl?: string }
+type ChatGroup = { id: string; title: string; created_by: string; memberIds: string[]; memberCount: number }
+type ChatMessage = { id: string; sender_id: string; receiver_id?: string | null; group_id?: string; body: string; media_path: string | null; created_at: string; updated_at: string; read_at?: string | null; mediaUrl?: string }
+type VoiceNote = { file: File; previewUrl: string }
 const isChatMessage = (value: unknown): value is ChatMessage => {
   if (!value || typeof value !== 'object') return false
   const row = value as Record<string, unknown>
@@ -1488,20 +1761,98 @@ const isChatMessage = (value: unknown): value is ChatMessage => {
     && typeof row.updated_at === 'string'
     && (typeof row.read_at === 'string' || row.read_at === null)
 }
+const isGroupChatMessage = (value: unknown): value is ChatMessage => {
+  if (!value || typeof value !== 'object') return false
+  const row = value as Record<string, unknown>
+  return typeof row.id === 'string'
+    && typeof row.group_id === 'string'
+    && typeof row.sender_id === 'string'
+    && typeof row.body === 'string'
+    && (typeof row.media_path === 'string' || row.media_path === null)
+    && typeof row.created_at === 'string'
+    && typeof row.updated_at === 'string'
+}
 
-function MessagesPanel({ email, onlineMembers, onSignIn, onNotice, onFriends }: { email: string | null; onlineMembers: OnlineMember[]; onSignIn: () => void; onNotice: (message: string) => void; onFriends: () => void }) {
+function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, onFriends }: { email: string | null; avatarUrl: string | null; onlineMembers: OnlineMember[]; onSignIn: () => void; onNotice: (message: string) => void; onFriends: () => void }) {
   const [currentUserId, setCurrentUserId] = useState('')
   const [friends, setFriends] = useState<FriendProfile[]>([])
+  const [groups, setGroups] = useState<ChatGroup[]>([])
   const [selectedFriend, setSelectedFriend] = useState<FriendProfile | null>(null)
+  const [selectedGroup, setSelectedGroup] = useState<ChatGroup | null>(null)
+  const [groupMemberNames, setGroupMemberNames] = useState<Record<string, string>>({})
+  const [groupMemberAvatarUrls, setGroupMemberAvatarUrls] = useState<Record<string, string>>({})
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [draft, setDraft] = useState('')
+  const [groupDialogMode, setGroupDialogMode] = useState<'create' | 'add' | null>(null)
+  const [groupTitle, setGroupTitle] = useState('')
+  const [selectedGroupMemberIds, setSelectedGroupMemberIds] = useState<string[]>([])
+  const [savingGroup, setSavingGroup] = useState(false)
   const [sending, setSending] = useState(false)
   const [editingMessageId, setEditingMessageId] = useState<string | null>(null)
   const [deletingMessageId, setDeletingMessageId] = useState<string | null>(null)
   const [attachmentSelected, setAttachmentSelected] = useState(false)
+  const [voiceRecording, setVoiceRecording] = useState(false)
+  const [voiceStarting, setVoiceStarting] = useState(false)
+  const [voiceNote, setVoiceNote] = useState<VoiceNote | null>(null)
+  const [voiceConsent, setVoiceConsent] = useState(() => {
+    try { return localStorage.getItem('our-moments-voice-consent') === 'granted' } catch { return false }
+  })
+  const [voiceConsentOpen, setVoiceConsentOpen] = useState(false)
   const attachmentInputRef = useRef<HTMLInputElement>(null)
+  const voiceRecorderRef = useRef<MediaRecorder | null>(null)
+  const voiceStreamRef = useRef<MediaStream | null>(null)
+  const cancelledRecorderRef = useRef<MediaRecorder | null>(null)
+  const voiceStartRequestRef = useRef(0)
   const bottomRef = useRef<HTMLDivElement>(null)
   const onlineMemberIds = new Set(onlineMembers.map((member) => member.id))
+
+  useEffect(() => {
+    const previewUrl = voiceNote?.previewUrl
+    return () => { if (previewUrl) URL.revokeObjectURL(previewUrl) }
+  }, [voiceNote])
+  useEffect(() => () => {
+    voiceStartRequestRef.current += 1
+    const recorder = voiceRecorderRef.current
+    if (recorder && recorder.state !== 'inactive') {
+      cancelledRecorderRef.current = recorder
+      recorder.stop()
+    }
+    voiceStreamRef.current?.getTracks().forEach((track) => track.stop())
+  }, [])
+
+  const loadGroups = useCallback(async (userId: string): Promise<ChatGroup[]> => {
+    const client = supabase
+    if (!client) return []
+    const { data: membershipRows, error: membershipError } = await client.from('chat_group_members').select('group_id').eq('user_id', userId)
+    if (membershipError) {
+      onNotice(`Couldn't load your group chats: ${membershipError.message}`)
+      return []
+    }
+    const groupIds = [...new Set(membershipRows.map((row) => row.group_id))]
+    if (!groupIds.length) { setGroups([]); return [] }
+    const [groupsResult, membersResult] = await Promise.all([
+      client.from('chat_groups').select('id,title,created_by').in('id', groupIds),
+      client.from('chat_group_members').select('group_id,user_id').in('group_id', groupIds),
+    ])
+    const error = groupsResult.error || membersResult.error
+    if (error || !groupsResult.data || !membersResult.data) {
+      onNotice(`Couldn't load your group chats: ${error?.message ?? 'The server returned incomplete data.'}`)
+      return []
+    }
+    const memberIdsByGroup = new Map<string, string[]>()
+    membersResult.data.forEach((member) => {
+      const current = memberIdsByGroup.get(member.group_id) ?? []
+      current.push(member.user_id)
+      memberIdsByGroup.set(member.group_id, current)
+    })
+    const loadedGroups = groupsResult.data.map((group) => {
+      const memberIds = memberIdsByGroup.get(group.id) ?? []
+      return { ...group, memberIds, memberCount: memberIds.length }
+    })
+    setGroups(loadedGroups)
+    setSelectedGroup((current) => current ? loadedGroups.find((group) => group.id === current.id) ?? null : null)
+    return loadedGroups
+  }, [onNotice])
 
   useEffect(() => {
     if (!supabase || !email) return
@@ -1514,61 +1865,300 @@ function MessagesPanel({ email, onlineMembers, onSignIn, onNotice, onFriends }: 
       if (!active) return
       const { names, error: namesError } = await loadProfileNames(data.map((row) => row.friend_id))
       if (namesError) { onNotice(`Couldn't load friend names: ${namesError.message}`); return }
+      const avatarUrls = await loadProfileAvatars(data.map((row) => row.friend_id), onNotice)
       if (!active) return
-      const profiles = data.map((row) => ({ id: row.friend_id, name: names.get(row.friend_id) || 'A friend' }))
+      const profiles = data.map((row) => ({ id: row.friend_id, name: names.get(row.friend_id) || 'A friend', avatarUrl: avatarUrls.get(row.friend_id) }))
+      const loadedGroups = await loadGroups(user.user.id)
+      if (!active) return
       setCurrentUserId(user.user.id)
       setFriends(profiles)
       setSelectedFriend((current) => current && profiles.some((friend) => friend.id === current.id) ? current : profiles[0] ?? null)
+      setSelectedGroup((current) => current ? loadedGroups.find((group) => group.id === current.id) ?? null : null)
     }
     void loadMembers()
     return () => { active = false }
-  }, [email, onNotice])
+  }, [email, loadGroups, onNotice])
+
+  useEffect(() => {
+    const client = supabase
+    if (!client || !currentUserId) return
+    const channel = client.channel(`chat-group-members-${currentUserId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_group_members' }, () => { void loadGroups(currentUserId) })
+      .subscribe((status) => {
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') onNotice('Live group updates are unavailable. Reopen Messages to refresh your groups.')
+      })
+    return () => { void client.removeChannel(channel) }
+  }, [currentUserId, loadGroups, onNotice])
+
+  const selectedGroupId = selectedGroup?.id
+  useEffect(() => {
+    const client = supabase
+    if (!client || !selectedGroupId) return
+    let active = true
+    const loadGroupMemberNames = async () => {
+      const { data, error } = await client.from('chat_group_members').select('user_id').eq('group_id', selectedGroupId)
+      if (error) { onNotice(`Couldn't load group members: ${error.message}`); return }
+      const { names, error: namesError } = await loadProfileNames(data.map((member) => member.user_id))
+      if (namesError) { onNotice(`Couldn't load group member names: ${namesError.message}`); return }
+      const avatars = await loadProfileAvatars(data.map((member) => member.user_id), onNotice)
+      if (active) {
+        setGroupMemberNames(Object.fromEntries(names))
+        setGroupMemberAvatarUrls(Object.fromEntries(avatars))
+      }
+    }
+    void loadGroupMemberNames()
+    return () => { active = false }
+  }, [onNotice, selectedGroupId])
 
   const loadMessages = useCallback(async () => {
-    if (!supabase || !currentUserId || !selectedFriend) return
-    const { data, error } = await supabase.rpc('read_conversation', { other_user: selectedFriend.id, page_size: 200 })
-    if (error) { onNotice(`Couldn't load this conversation: ${error.message}`); return }
-    if (!Array.isArray(data)) { onNotice('The server returned an invalid conversation.'); return }
-    const rows = data.filter(isChatMessage)
-    if (rows.length !== data.length) { onNotice('The server returned an invalid message.'); return }
+    const client = supabase
+    if (!client || !currentUserId || (!selectedFriend && !selectedGroup)) return
+    let rows: ChatMessage[]
+    if (selectedGroup) {
+      const { data, error } = await client.from('chat_group_messages')
+        .select('id,group_id,sender_id,body,media_path,created_at,updated_at')
+        .eq('group_id', selectedGroup.id).order('created_at', { ascending: true }).limit(200)
+      if (error) { onNotice(`Couldn't load this group chat: ${error.message}`); return }
+      if (!Array.isArray(data)) { onNotice('The server returned an invalid group chat.'); return }
+      rows = data.filter(isGroupChatMessage)
+      if (rows.length !== data.length) { onNotice('The server returned an invalid group message.'); return }
+    } else {
+      const { data, error } = await client.rpc('read_conversation', { other_user: selectedFriend!.id, page_size: 200 })
+      if (error) { onNotice(`Couldn't load this conversation: ${error.message}`); return }
+      if (!Array.isArray(data)) { onNotice('The server returned an invalid conversation.'); return }
+      rows = data.filter(isChatMessage)
+      if (rows.length !== data.length) { onNotice('The server returned an invalid message.'); return }
+    }
     const withMedia = await Promise.all(rows.map(async (message) => {
       if (!message.media_path) return message
-      const { data: signed, error: mediaError } = await supabase!.storage.from('moments').createSignedUrl(message.media_path, 3600)
+      const { data: signed, error: mediaError } = await client.storage.from('moments').createSignedUrl(message.media_path, 3600)
       if (mediaError) onNotice(`Couldn't open a message attachment: ${mediaError.message}`)
-      return { ...message, mediaUrl: signed?.signedUrl ? (message.media_path.match(/\.(mp4|quicktime)$/i) ? `video:${signed.signedUrl}` : signed.signedUrl) : undefined }
+      const isVideo = /\.(mp4|quicktime)$/i.test(message.media_path)
+      const isAudio = /\.(m4a|webm|ogg)$/i.test(message.media_path)
+      const mediaUrl = signed?.signedUrl
+        ? isVideo ? `video:${signed.signedUrl}` : isAudio ? `audio:${signed.signedUrl}` : signed.signedUrl
+        : undefined
+      return { ...message, mediaUrl }
     }))
     setMessages(withMedia)
-    const unread = rows.filter((message) => message.receiver_id === currentUserId && !message.read_at).map((message) => message.id)
-    if (unread.length) {
-      const { error: readError } = await supabase.from('messages').update({ read_at: new Date().toISOString() }).in('id', unread)
-      if (readError) onNotice(`Couldn't mark messages as read: ${readError.message}`)
+    if (selectedFriend) {
+      const unread = rows.filter((message) => message.receiver_id === currentUserId && !message.read_at).map((message) => message.id)
+      if (unread.length) {
+        const { error: readError } = await client.from('messages').update({ read_at: new Date().toISOString() }).in('id', unread)
+        if (readError) onNotice(`Couldn't mark messages as read: ${readError.message}`)
+      }
     }
-  }, [currentUserId, onNotice, selectedFriend])
+  }, [currentUserId, onNotice, selectedFriend, selectedGroup])
 
   const selectedFriendId = selectedFriend?.id
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect
     void loadMessages()
-    if (!currentUserId || !selectedFriendId) return
-    const channel = supabase?.channel(`messages-${currentUserId}-${selectedFriendId}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, () => { void loadMessages() })
+    const client = supabase
+    if (!client || !currentUserId || (!selectedFriendId && !selectedGroupId)) return
+    const channel = client.channel(`messages-${currentUserId}-${selectedGroupId || selectedFriendId}`)
+    if (selectedGroupId) {
+      channel.on('postgres_changes', { event: '*', schema: 'public', table: 'chat_group_messages', filter: `group_id=eq.${selectedGroupId}` }, () => { void loadMessages() })
+    } else {
+      channel.on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, () => { void loadMessages() })
+    }
+    channel
       .subscribe((status) => {
         if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') onNotice('Live chat updates are unavailable. Messages can still be refreshed by reopening this chat.')
       })
-    return () => { if (channel) void supabase?.removeChannel(channel) }
-  }, [currentUserId, loadMessages, onNotice, selectedFriendId])
+    return () => { void client.removeChannel(channel) }
+  }, [currentUserId, loadMessages, onNotice, selectedFriendId, selectedGroupId])
+  useEffect(() => {
+    if (!currentUserId || (!selectedFriendId && !selectedGroupId)) return
+    const refresh = window.setInterval(() => { void loadMessages() }, 5000)
+    return () => window.clearInterval(refresh)
+  }, [currentUserId, loadMessages, selectedFriendId, selectedGroupId])
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }) }, [messages])
+
+  const discardVoiceRecording = () => {
+    voiceStartRequestRef.current += 1
+    const recorder = voiceRecorderRef.current
+    if (recorder && recorder.state !== 'inactive') {
+      cancelledRecorderRef.current = recorder
+      recorder.stop()
+    }
+    voiceStreamRef.current?.getTracks().forEach((track) => track.stop())
+    setVoiceRecording(false)
+    setVoiceStarting(false)
+    setVoiceNote(null)
+    setAttachmentSelected(false)
+  }
+  const startVoiceRecording = async () => {
+    if (voiceRecording) {
+      voiceRecorderRef.current?.stop()
+      return
+    }
+    if (voiceStarting || sending || editingMessageId) return
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      onNotice('Voice recording is not supported in this browser.')
+      return
+    }
+    const requestId = ++voiceStartRequestRef.current
+    setVoiceStarting(true)
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      if (requestId !== voiceStartRequestRef.current) {
+        stream.getTracks().forEach((track) => track.stop())
+        return
+      }
+      voiceStreamRef.current = stream
+      const mimeType = [
+        'audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/webm',
+      ].find((type) => MediaRecorder.isTypeSupported(type))
+      const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined)
+      const chunks: Blob[] = []
+      recorder.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data) }
+      recorder.onerror = () => {
+        cancelledRecorderRef.current = recorder
+        if (recorder.state !== 'inactive') recorder.stop()
+        onNotice('The voice recording failed. Please try again.')
+      }
+      recorder.onstop = () => {
+        stream.getTracks().forEach((track) => track.stop())
+        if (voiceStreamRef.current === stream) voiceStreamRef.current = null
+        if (voiceRecorderRef.current === recorder) {
+          voiceRecorderRef.current = null
+          setVoiceRecording(false)
+        }
+        if (cancelledRecorderRef.current === recorder) {
+          cancelledRecorderRef.current = null
+          return
+        }
+        const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' })
+        if (!blob.size) { onNotice('No audio was recorded. Please try again.'); return }
+        const contentType = blob.type.split(';')[0]?.toLowerCase() || 'audio/webm'
+        const extension = contentType === 'audio/mp4' ? 'm4a'
+          : contentType === 'audio/webm' ? 'webm'
+            : contentType === 'audio/ogg' ? 'ogg' : null
+        if (!extension) { onNotice('This browser recorded an unsupported audio format.'); return }
+        const file = new File([blob], `voice-${crypto.randomUUID()}.${extension}`, { type: contentType })
+        if (file.size > 50 * 1024 * 1024) { onNotice('Voice recordings must be smaller than 50 MB.'); return }
+        setVoiceNote({ file, previewUrl: URL.createObjectURL(file) })
+        setAttachmentSelected(true)
+      }
+      if (attachmentInputRef.current) attachmentInputRef.current.value = ''
+      setAttachmentSelected(false)
+      setVoiceNote(null)
+      voiceRecorderRef.current = recorder
+      recorder.start()
+      setVoiceRecording(true)
+    } catch (error) {
+      if (requestId === voiceStartRequestRef.current) {
+        voiceStreamRef.current?.getTracks().forEach((track) => track.stop())
+        voiceStreamRef.current = null
+        setVoiceRecording(false)
+        onNotice(`Couldn't start voice recording: ${error instanceof Error ? error.message : 'Please check microphone access.'}`)
+      }
+    } finally {
+      if (requestId === voiceStartRequestRef.current) setVoiceStarting(false)
+    }
+  }
+  const toggleVoiceRecording = async () => {
+    if (voiceRecording) {
+      voiceRecorderRef.current?.stop()
+      return
+    }
+    if (!voiceConsent) {
+      setVoiceConsentOpen(true)
+      return
+    }
+    await startVoiceRecording()
+  }
+
+  const openNewGroup = () => {
+    discardVoiceRecording()
+    setGroupTitle('')
+    setSelectedGroupMemberIds([])
+    setGroupDialogMode('create')
+  }
+  const openAddGroupMembers = () => {
+    discardVoiceRecording()
+    setSelectedGroupMemberIds([])
+    setGroupDialogMode('add')
+  }
+  const availableGroupFriends = groupDialogMode === 'add' && selectedGroup
+    ? friends.filter((friend) => !selectedGroup.memberIds.includes(friend.id))
+    : friends
+  const groupMemberLimit = groupDialogMode === 'add' && selectedGroup ? 30 - selectedGroup.memberCount : 29
+  const saveGroupMembers = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const client = supabase
+    if (!client || !currentUserId) { onSignIn(); return }
+    if (selectedGroupMemberIds.length === 0) { onNotice('Choose at least one friend.'); return }
+    if (selectedGroupMemberIds.length > groupMemberLimit) { onNotice('Groups can have up to 30 members.'); return }
+    if (groupDialogMode === 'create' && !groupTitle.trim()) { onNotice('Give your group a name.'); return }
+    if (groupDialogMode === 'add' && !selectedGroup) return
+    setSavingGroup(true)
+    try {
+      let groupId = selectedGroup?.id
+      if (groupDialogMode === 'create') {
+        const { data, error } = await client.rpc('create_chat_group', {
+          group_title: groupTitle.trim(), member_ids: selectedGroupMemberIds,
+        })
+        if (error) throw error
+        if (typeof data !== 'string') throw new Error('The server returned an invalid group.')
+        groupId = data
+      } else {
+        const { error } = await client.rpc('add_chat_group_members', {
+          target_group: selectedGroup!.id, member_ids: selectedGroupMemberIds,
+        })
+        if (error) throw error
+      }
+      const loadedGroups = await loadGroups(currentUserId)
+      const loadedGroup = loadedGroups.find((group) => group.id === groupId)
+      const fallbackGroup: ChatGroup = groupDialogMode === 'create'
+        ? { id: groupId!, title: groupTitle.trim(), created_by: currentUserId, memberIds: [currentUserId, ...selectedGroupMemberIds], memberCount: selectedGroupMemberIds.length + 1 }
+        : { ...selectedGroup!, memberIds: [...selectedGroup!.memberIds, ...selectedGroupMemberIds], memberCount: selectedGroup!.memberCount + selectedGroupMemberIds.length }
+      setSelectedFriend(null)
+      setSelectedGroup(loadedGroup ?? fallbackGroup)
+      setMessages([])
+      setEditingMessageId(null)
+      setDraft('')
+      setGroupDialogMode(null)
+      setSelectedGroupMemberIds([])
+      onNotice(groupDialogMode === 'create' ? 'Your group chat is ready.' : 'Friends added to the group.')
+    } catch (error) {
+      onNotice(`Couldn't update the group: ${error instanceof Error ? error.message : 'Please try again.'}`)
+    } finally { setSavingGroup(false) }
+  }
+  const selectFriend = (friend: FriendProfile) => {
+    discardVoiceRecording()
+    setSelectedFriend(friend)
+    setSelectedGroup(null)
+    setMessages([])
+    setEditingMessageId(null)
+    setDraft('')
+    setAttachmentSelected(false)
+    if (attachmentInputRef.current) attachmentInputRef.current.value = ''
+  }
+  const selectGroup = (group: ChatGroup) => {
+    discardVoiceRecording()
+    setSelectedFriend(null)
+    setSelectedGroup(group)
+    setMessages([])
+    setEditingMessageId(null)
+    setDraft('')
+    setAttachmentSelected(false)
+    if (attachmentInputRef.current) attachmentInputRef.current.value = ''
+  }
 
   const sendMessage = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (!supabase || !currentUserId || !selectedFriend) { onSignIn(); return }
+    if (voiceRecording || voiceStarting) { onNotice('Stop the voice recording before sending.'); return }
+    if (!supabase || !currentUserId || (!selectedFriend && !selectedGroup)) { onSignIn(); return }
     const form = event.currentTarget
     if (editingMessageId) {
       const body = draft.trim()
       if (!body) return
       setSending(true)
       try {
-        const { data, error } = await supabase.from('messages').update({ body })
+        const messageTable = selectedGroup ? 'chat_group_messages' : 'messages'
+        const { data, error } = await supabase.from(messageTable).update({ body })
           .eq('id', editingMessageId).eq('sender_id', currentUserId).select('id').maybeSingle()
         if (error) throw error
         if (!data) throw new Error('This message is no longer available to edit.')
@@ -1582,30 +2172,44 @@ function MessagesPanel({ email, onlineMembers, onSignIn, onNotice, onFriends }: 
       } finally { setSending(false) }
       return
     }
-    const sourceFile = (new FormData(form)).get('attachment')
-    if (!draft.trim() && (!(sourceFile instanceof File) || sourceFile.size === 0)) return
+    const inputFile = (new FormData(form)).get('attachment')
+    const sourceFile = voiceNote?.file ?? (inputFile instanceof File && inputFile.size > 0 ? inputFile : null)
+    if (!draft.trim() && !sourceFile) return
     setSending(true)
     let mediaPath: string | null = null
     try {
-      if (sourceFile instanceof File && sourceFile.size > 0) {
+      if (sourceFile) {
         if (sourceFile.size > 50 * 1024 * 1024) throw new Error('Choose an attachment smaller than 50 MB.')
-        const file = await toBrowserCompatibleImage(sourceFile)
-        if (file.size > 50 * 1024 * 1024) throw new Error('Choose a photo or video that is smaller than 50 MB after conversion.')
-        if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/quicktime'].includes(file.type)) throw new Error('Choose a supported photo or video.')
-        const extension = file.type.split('/')[1] || 'bin'
-        mediaPath = `${currentUserId}/messages/${crypto.randomUUID()}.${extension}`
-        const { error: uploadError } = await supabase.storage.from('moments').upload(mediaPath, file, { contentType: file.type })
+        const isAudio = sourceFile.type.toLowerCase().startsWith('audio/')
+        const file = isAudio ? sourceFile : await toBrowserCompatibleImage(sourceFile)
+        if (file.size > 50 * 1024 * 1024) throw new Error('Choose a photo, video or voice recording smaller than 50 MB.')
+        const contentType = file.type.toLowerCase()
+        const supportedAudioTypes = ['audio/webm', 'audio/mp4', 'audio/ogg']
+        const supportedPhotoVideoTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/quicktime']
+        if (isAudio ? !supportedAudioTypes.includes(contentType) : !supportedPhotoVideoTypes.includes(contentType)) {
+          throw new Error('Choose a supported photo, video or voice recording.')
+        }
+        const extension = contentType === 'audio/mp4' ? 'm4a' : contentType.split('/')[1] || 'bin'
+        mediaPath = selectedGroup
+          ? `${currentUserId}/group-messages/${selectedGroup.id}/${crypto.randomUUID()}.${extension}`
+          : `${currentUserId}/messages/${crypto.randomUUID()}.${extension}`
+        const { error: uploadError } = await supabase.storage.from('moments').upload(mediaPath, file, { contentType })
         if (uploadError) throw uploadError
       }
-      const { error } = await supabase.from('messages').insert({
-        sender_id: currentUserId, receiver_id: selectedFriend.id, body: draft.trim(), media_path: mediaPath,
-      })
+      const { error } = selectedGroup
+        ? await supabase.from('chat_group_messages').insert({
+          group_id: selectedGroup.id, sender_id: currentUserId, body: draft.trim(), media_path: mediaPath,
+        })
+        : await supabase.from('messages').insert({
+          sender_id: currentUserId, receiver_id: selectedFriend!.id, body: draft.trim(), media_path: mediaPath,
+        })
       if (error) {
         if (mediaPath) await supabase.storage.from('moments').remove([mediaPath])
         throw error
       }
       setDraft('')
       setAttachmentSelected(false)
+      setVoiceNote(null)
       form.reset()
       await loadMessages()
     } catch (error) {
@@ -1617,7 +2221,8 @@ function MessagesPanel({ email, onlineMembers, onSignIn, onNotice, onFriends }: 
     if (!supabase || message.sender_id !== currentUserId || !window.confirm('Delete this message for everyone in the conversation?')) return
     setDeletingMessageId(message.id)
     try {
-      const { data, error } = await supabase.from('messages').delete()
+      const messageTable = selectedGroup ? 'chat_group_messages' : 'messages'
+      const { data, error } = await supabase.from(messageTable).delete()
         .eq('id', message.id).eq('sender_id', currentUserId).select('id').maybeSingle()
       if (error) throw error
       if (!data) throw new Error('This message is no longer available to delete.')
@@ -1636,6 +2241,7 @@ function MessagesPanel({ email, onlineMembers, onSignIn, onNotice, onFriends }: 
   }
 
   const editMessage = (message: ChatMessage) => {
+    discardVoiceRecording()
     setEditingMessageId(message.id)
     setDraft(message.body)
     setAttachmentSelected(false)
@@ -1643,31 +2249,99 @@ function MessagesPanel({ email, onlineMembers, onSignIn, onNotice, onFriends }: 
   }
 
   if (!supabase || !email) return <div className="utility-card message-empty"><span className="utility-icon"><MessageCircle size={21} /></span><p className="eyebrow">A QUIET LITTLE INBOX</p><h2>Good conversations start somewhere.</h2><p>Sign in to send private messages and photos to friends in your shared space.</p><button className="primary-btn" onClick={onSignIn}>Sign in to your private space</button></div>
-  if (!friends.length) return <div className="utility-card message-empty"><span className="utility-icon"><MessageCircle size={21} /></span><p className="eyebrow">A QUIET LITTLE INBOX</p><h2>Your conversations start with a friend.</h2><p>Add a friend to start a private chat with messages, photos, and videos.</p><button className="primary-btn" onClick={onFriends}><Users size={16} /> Find your people</button></div>
+  if (!friends.length && !groups.length) return <div className="utility-card message-empty"><span className="utility-icon"><MessageCircle size={21} /></span><p className="eyebrow">A QUIET LITTLE INBOX</p><h2>Your conversations start with a friend.</h2><p>Add a friend to start a private chat with messages, photos, and videos.</p><button className="primary-btn" onClick={onFriends}><Users size={16} /> Find your people</button></div>
 
-  return <section className="chat-panel utility-card"><aside className="chat-people"><p className="eyebrow">YOUR PEOPLE</p>{friends.map((friend) => <button key={friend.id} className={`chat-person ${selectedFriend?.id === friend.id ? 'active' : ''}`} onClick={() => { setSelectedFriend(friend); setEditingMessageId(null); setDraft(''); setAttachmentSelected(false); if (attachmentInputRef.current) attachmentInputRef.current.value = '' }}><span className="avatar">{friend.name.slice(0, 1).toUpperCase()}</span><span className="name-with-presence">{friend.name}{onlineMemberIds.has(friend.id) && <span className="online-dot" role="img" aria-label="Online" />}</span></button>)}</aside>
-    <div className="chat-room">{selectedFriend && <><header className="chat-header"><span className="avatar">{selectedFriend.name.slice(0, 1).toUpperCase()}</span><div><b>{selectedFriend.name}</b><small>Your private conversation</small></div></header>
-      <div className="chat-messages">{messages.length === 0 ? <div className="chat-placeholder"><MessageCircle size={19} /><span>A little hello can go a long way.</span></div> : messages.map((message) => <div className={`chat-bubble ${message.sender_id === currentUserId ? 'mine' : ''}`} key={message.id}>{message.mediaUrl && (message.mediaUrl.startsWith('video:') ? <video src={message.mediaUrl.slice(6)} controls playsInline /> : <img src={message.mediaUrl} alt="Shared in chat" />)}{message.body && <p>{message.body}</p>}<small>{new Date(message.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}{message.updated_at !== message.created_at && ' · edited'}</small>{message.sender_id === currentUserId && <div className="chat-message-actions">{message.body.trim() && <button className="icon-btn tiny" onClick={() => editMessage(message)} aria-label="Edit message" title="Edit message" disabled={Boolean(deletingMessageId)}><Pencil size={13} /></button>}<button className="icon-btn tiny" onClick={() => void deleteMessage(message)} aria-label="Delete message" title="Delete message" disabled={deletingMessageId === message.id}><Trash2 size={13} /></button></div>}</div>)}<div ref={bottomRef} /></div>
-      <form className="chat-compose" onSubmit={(event) => void sendMessage(event)}>{editingMessageId ? <button type="button" className="icon-btn tiny" onClick={() => { setEditingMessageId(null); setDraft(''); setAttachmentSelected(false); if (attachmentInputRef.current) attachmentInputRef.current.value = '' }} aria-label="Cancel editing"><X size={15} /></button> : <label className="chat-attach" aria-label="Attach a photo or video"><Plus size={18} /><input ref={attachmentInputRef} type="file" name="attachment" accept=".heic,.heif,image/heic,image/heif,image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime" onChange={(event) => setAttachmentSelected(Boolean(event.target.files?.length))} /></label>}<input value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={4000} placeholder={editingMessageId ? 'Edit your message…' : `Write to ${selectedFriend.name}…`} aria-label={editingMessageId ? 'Edit message' : 'Message'} /><button className="primary-btn" disabled={sending || (!draft.trim() && !attachmentSelected)} aria-label={editingMessageId ? 'Save message' : 'Send message'}>{editingMessageId ? <Check size={16} /> : <Send size={16} />}</button></form>
-    </>}</div>
-  </section>
+  return <>
+    <section className="chat-panel utility-card">
+      <aside className="chat-people">
+        <div className="chat-people-heading"><p className="eyebrow">YOUR PEOPLE</p><button className="icon-btn tiny" onClick={openNewGroup} disabled={!friends.length} aria-label="Create a group chat" title="Create a group chat"><Plus size={16} /></button></div>
+        {friends.map((friend) => <button key={friend.id} className={`chat-person ${selectedFriend?.id === friend.id ? 'active' : ''}`} onClick={() => selectFriend(friend)}><ProfileAvatar url={friend.avatarUrl} fallback={friend.name.slice(0, 1).toUpperCase()} /><span className="name-with-presence">{friend.name}{onlineMemberIds.has(friend.id) && <span className="online-dot" role="img" aria-label="Online" />}</span></button>)}
+        {groups.length > 0 && <p className="eyebrow chat-group-label">GROUP CHATS</p>}
+        {groups.map((group) => <button key={group.id} className={`chat-person ${selectedGroup?.id === group.id ? 'active' : ''}`} onClick={() => selectGroup(group)}><span className="avatar chat-group-avatar"><Users size={14} /></span><span className="chat-group-copy"><b>{group.title}</b><small>{group.memberCount} members</small></span></button>)}
+      </aside>
+      <div className="chat-room">
+        {(selectedFriend || selectedGroup) ? <>
+          <header className="chat-header">
+            {selectedGroup ? <span className="avatar chat-group-avatar"><Users size={16} /></span> : <ProfileAvatar url={selectedFriend?.avatarUrl} fallback={selectedFriend?.name.slice(0, 1).toUpperCase() || 'A'} />}
+            <div><b>{selectedGroup?.title || selectedFriend?.name}</b><small>{selectedGroup ? `${selectedGroup.memberCount} members · group chat` : 'Your private conversation'}</small></div>
+            {selectedGroup?.created_by === currentUserId && selectedGroup.memberCount < 30 && <button className="secondary-btn chat-add-members" onClick={openAddGroupMembers}><Plus size={14} /> Add people</button>}
+          </header>
+          <div className="chat-messages">
+            {messages.length === 0 ? <div className="chat-placeholder"><MessageCircle size={19} /><span>A little hello can go a long way.</span></div> : messages.map((message) => {
+              const isMine = message.sender_id === currentUserId
+              const senderName = isMine ? 'You' : selectedGroup ? groupMemberNames[message.sender_id] || 'A friend' : selectedFriend?.name || 'A friend'
+              const senderAvatarUrl = isMine ? avatarUrl : selectedGroup ? groupMemberAvatarUrls[message.sender_id] : selectedFriend?.avatarUrl
+              return <div className={`chat-message-row ${isMine ? 'mine' : ''}`} key={message.id}>
+                <ProfileAvatar url={senderAvatarUrl} fallback={senderName.slice(0, 1).toUpperCase()} className="chat-message-avatar" />
+                <div className={`chat-bubble ${isMine ? 'mine' : ''}`}>{selectedGroup && !isMine && <b className="chat-sender">{senderName}</b>}{message.mediaUrl && (message.mediaUrl.startsWith('video:') ? <video src={message.mediaUrl.slice(6)} controls playsInline /> : message.mediaUrl.startsWith('audio:') ? <audio className="chat-audio" src={message.mediaUrl.slice(6)} controls preload="metadata" aria-label="Voice message" /> : <img src={message.mediaUrl} alt="Shared in chat" />)}{message.body && <p>{message.body}</p>}<small>{new Date(message.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}{message.updated_at !== message.created_at && ' · edited'}</small>{isMine && <div className="chat-message-actions">{message.body.trim() && <button className="icon-btn tiny" onClick={() => editMessage(message)} aria-label="Edit message" title="Edit message" disabled={Boolean(deletingMessageId)}><Pencil size={13} /></button>}<button className="icon-btn tiny" onClick={() => void deleteMessage(message)} aria-label="Delete message" title="Delete message" disabled={deletingMessageId === message.id}><Trash2 size={13} /></button></div>}</div>
+              </div>
+            })}<div ref={bottomRef} />
+          </div>
+          {(voiceRecording || voiceStarting) && <div className="chat-voice-recording" role="status"><span />{voiceStarting ? 'Waiting for microphone access…' : 'Recording voice message…'}</div>}
+          {voiceNote && <div className="chat-voice-preview"><audio src={voiceNote.previewUrl} controls preload="metadata" aria-label="Preview voice message" /><button type="button" className="icon-btn tiny" onClick={() => { setVoiceNote(null); setAttachmentSelected(false) }} aria-label="Remove voice recording" title="Remove voice recording"><X size={15} /></button></div>}
+          <form className="chat-compose" onSubmit={(event) => void sendMessage(event)}>
+            {editingMessageId
+              ? <button type="button" className="icon-btn tiny" onClick={() => { setEditingMessageId(null); setDraft(''); setAttachmentSelected(false); if (attachmentInputRef.current) attachmentInputRef.current.value = '' }} aria-label="Cancel editing"><X size={15} /></button>
+              : <>
+                <label className="chat-attach" aria-label="Attach a photo or video"><Plus size={18} /><input ref={attachmentInputRef} type="file" name="attachment" disabled={voiceRecording || voiceStarting} accept=".heic,.heif,image/heic,image/heif,image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime" onChange={(event) => { const hasFile = Boolean(event.currentTarget.files?.length); setAttachmentSelected(hasFile); if (hasFile) setVoiceNote(null) }} /></label>
+                <button type="button" className={`chat-voice-button${voiceRecording ? ' recording' : ''}`} onClick={() => void toggleVoiceRecording()} disabled={sending || voiceStarting} aria-label={voiceRecording ? 'Stop voice recording' : 'Record voice message'} title={voiceRecording ? 'Stop recording' : 'Record a voice message'}>{voiceRecording ? <Square size={15} fill="currentColor" /> : <Mic size={17} />}</button>
+              </>}
+            <input value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={4000} placeholder={editingMessageId ? 'Edit your message…' : `Write to ${selectedGroup?.title || selectedFriend?.name}…`} aria-label={editingMessageId ? 'Edit message' : 'Message'} />
+            <button className="primary-btn" disabled={sending || voiceRecording || voiceStarting || (!draft.trim() && !attachmentSelected)} aria-label={editingMessageId ? 'Save message' : 'Send message'}>{editingMessageId ? <Check size={16} /> : <Send size={16} />}</button>
+          </form>
+        </> : <div className="chat-placeholder"><MessageCircle size={19} /><span>Choose a conversation or create a group chat.</span></div>}
+      </div>
+    </section>
+    {voiceConsentOpen && <Modal title="Allow voice messages" onClose={() => setVoiceConsentOpen(false)}>
+      <div className="voice-consent-copy">
+        <span className="voice-consent-icon"><Mic size={21} /></span>
+        <p>This conversation can use your microphone to record and send private voice messages.</p>
+        <small>Your browser will ask for microphone permission. You can stop recording at any time.</small>
+      </div>
+      <div className="voice-consent-actions">
+        <button type="button" className="secondary-btn" onClick={() => setVoiceConsentOpen(false)}>Not now</button>
+        <button type="button" className="primary-btn" onClick={() => {
+          try { localStorage.setItem('our-moments-voice-consent', 'granted') } catch { /* Browser storage is optional. */ }
+          setVoiceConsent(true)
+          setVoiceConsentOpen(false)
+          void startVoiceRecording()
+        }}><Mic size={15} /> Allow and record</button>
+      </div>
+    </Modal>}
+    {groupDialogMode && <Modal title={groupDialogMode === 'create' ? 'Create a group chat' : 'Add friends to your group'} onClose={() => setGroupDialogMode(null)}>
+      <form className="auth-form group-create-form" onSubmit={(event) => void saveGroupMembers(event)}>
+        {groupDialogMode === 'create' && <label className="form-label">Group name<input value={groupTitle} onChange={(event) => setGroupTitle(event.currentTarget.value)} maxLength={60} placeholder="Weekend plans" required /></label>}
+        <fieldset className="group-member-picker">
+          <legend>{groupDialogMode === 'create' ? 'Choose friends to add' : 'Choose friends to invite'}</legend>
+          {availableGroupFriends.length === 0 ? <p className="group-member-empty">{groupDialogMode === 'add' ? 'All your friends are already in this group.' : 'Add friends before creating a group chat.'}</p> : availableGroupFriends.map((friend) => {
+            const checked = selectedGroupMemberIds.includes(friend.id)
+            return <label className="group-member-option" key={friend.id}><input type="checkbox" checked={checked} disabled={!checked && selectedGroupMemberIds.length >= groupMemberLimit} onChange={(event) => { const selected = event.currentTarget.checked; setSelectedGroupMemberIds((current) => selected ? [...current, friend.id] : current.filter((id) => id !== friend.id)) }} /><span className="avatar">{friend.avatarUrl ? <img src={friend.avatarUrl} alt="" /> : friend.name.slice(0, 1).toUpperCase()}</span><span>{friend.name}</span></label>
+          })}
+        </fieldset>
+        <p className="group-member-hint">Only you can add members. Group chats are private to the people you choose, with a limit of 30.</p>
+        <button className="primary-btn modal-submit" disabled={savingGroup || !selectedGroupMemberIds.length}>{savingGroup ? 'Saving…' : groupDialogMode === 'create' ? 'Create group' : 'Add to group'}</button>
+      </form>
+    </Modal>}
+  </>
 }
 
-function UtilityPanel({ view, email, onlineMembers, onSignIn, onNotice, onInvite, onFriends }: { view: View; email: string | null; onlineMembers: OnlineMember[]; onSignIn: () => void; onNotice: (message: string) => void; onInvite: () => void; onFriends: () => void }) {
+function UtilityPanel({ view, email, onlineMembers, avatarUrl, avatarPath, onAvatarChange, onSignIn, onNotice, onInvite, onFriends }: { view: View; email: string | null; onlineMembers: OnlineMember[]; avatarUrl: string | null; avatarPath: string | null; onAvatarChange: (url: string | null, path: string | null) => void; onSignIn: () => void; onNotice: (message: string) => void; onInvite: () => void; onFriends: () => void }) {
   if (view === 'Friends') return <FriendsPanel email={email} onlineMembers={onlineMembers} onSignIn={onSignIn} onNotice={onNotice} onInvite={onInvite} />
-  if (view === 'Messages') return <MessagesPanel email={email} onlineMembers={onlineMembers} onSignIn={onSignIn} onNotice={onNotice} onFriends={onFriends} />
-  if (view === 'Profile') return <ProfilePanel email={email} onSignIn={onSignIn} onNotice={onNotice} />
+  if (view === 'Messages') return <MessagesPanel email={email} avatarUrl={avatarUrl} onlineMembers={onlineMembers} onSignIn={onSignIn} onNotice={onNotice} onFriends={onFriends} />
+  if (view === 'Profile') return <ProfilePanel email={email} avatarUrl={avatarUrl} avatarPath={avatarPath} onAvatarChange={onAvatarChange} onSignIn={onSignIn} onNotice={onNotice} />
   return <div className="settings-list">{settingItems.map(({ title, detail, icon: Icon }) => {
     return <button className="settings-row" key={title} onClick={() => title === 'Appearance' ? document.querySelector<HTMLButtonElement>('.theme-toggle')?.click() : onNotice(title === 'Your privacy' ? email ? 'Shared moments are visible to your accepted friends only.' : 'Your device-only preview is not published to anyone.' : 'Thanks for reaching out. Your private space is still being set up.')}><span className="utility-icon"><Icon size={18} /></span><span><b>{title}</b><small>{detail}</small></span><ChevronRight size={17} /></button>
   })}</div>
 }
 
-function ProfilePanel({ email, onSignIn, onNotice }: { email: string | null; onSignIn: () => void; onNotice: (message: string) => void }) {
+function ProfilePanel({ email, avatarUrl, avatarPath, onAvatarChange, onSignIn, onNotice }: { email: string | null; avatarUrl: string | null; avatarPath: string | null; onAvatarChange: (url: string | null, path: string | null) => void; onSignIn: () => void; onNotice: (message: string) => void }) {
+  const avatarInputRef = useRef<HTMLInputElement>(null)
   const [name, setName] = useState(email?.split('@')[0] ?? 'Your name here')
   const [bio, setBio] = useState('')
   const [stats, setStats] = useState({ photos: 0, albums: 0, friends: 0 })
   const [editing, setEditing] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [avatarUploading, setAvatarUploading] = useState(false)
 
   useEffect(() => {
     if (!supabase || !email) return
@@ -1711,8 +2385,83 @@ function ProfilePanel({ email, onSignIn, onNotice }: { email: string | null; onS
     onNotice('Your profile is up to date.')
   }
 
+  const uploadAvatar = async (event: ChangeEvent<HTMLInputElement>) => {
+    const sourceFile = event.currentTarget.files?.[0]
+    event.currentTarget.value = ''
+    if (!sourceFile) return
+    if (!isHeicFile(sourceFile) && !['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(sourceFile.type)) {
+      onNotice('Choose a JPEG, PNG, WebP, GIF, or HEIC photo.')
+      return
+    }
+    if (sourceFile.size > 10 * 1024 * 1024) {
+      onNotice('Choose a profile photo smaller than 10 MB.')
+      return
+    }
+    if (!supabase || !email) { onSignIn(); return }
+    setAvatarUploading(true)
+    let uploadedPath: string | null = null
+    try {
+      const file = await toBrowserCompatibleImage(sourceFile)
+      const extensions: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' }
+      const extension = extensions[file.type]
+      if (!extension) throw new Error('This image format is not supported. Choose a JPEG, PNG, WebP, GIF, or HEIC photo.')
+      if (file.size > 10 * 1024 * 1024) throw new Error('Choose a profile photo smaller than 10 MB.')
+      const { data: user, error: userError } = await supabase.auth.getUser()
+      if (userError || !user.user) throw new Error(userError?.message ?? 'Please sign in again.')
+      const path = `${user.user.id}/avatars/${crypto.randomUUID()}.${extension}`
+      const { error: uploadError } = await supabase.storage.from('moments').upload(path, file, { contentType: file.type, upsert: false })
+      if (uploadError) throw uploadError
+      uploadedPath = path
+      const { data: signed, error: signedError } = await supabase.storage.from('moments').createSignedUrl(path, 86400)
+      if (signedError) throw signedError
+      const { data: updated, error: updateError } = await supabase.from('profiles').update({ avatar_path: path }).eq('id', user.user.id).select('avatar_path').single()
+      if (updateError) throw updateError
+      uploadedPath = null
+      onAvatarChange(signed.signedUrl, updated.avatar_path)
+      if (avatarPath) {
+        const { error: removeError } = await supabase.storage.from('moments').remove([avatarPath])
+        if (removeError) {
+          onNotice(`Your profile photo was updated, but the previous photo couldn't be removed: ${removeError.message}`)
+          return
+        }
+      }
+      onNotice('Your profile photo was updated.')
+    } catch (error) {
+      let cleanupMessage = ''
+      if (uploadedPath) {
+        const { error: cleanupError } = await supabase.storage.from('moments').remove([uploadedPath])
+        if (cleanupError) cleanupMessage = ` The uploaded file couldn't be cleaned up: ${cleanupError.message}`
+      }
+      onNotice(`Couldn't update your profile photo: ${error instanceof Error ? error.message : 'Please try again.'}${cleanupMessage}`)
+    } finally {
+      setAvatarUploading(false)
+    }
+  }
+
+  const removeAvatar = async () => {
+    if (!supabase || !email || !avatarPath) return
+    setAvatarUploading(true)
+    try {
+      const { data: user, error: userError } = await supabase.auth.getUser()
+      if (userError || !user.user) throw new Error(userError?.message ?? 'Please sign in again.')
+      const { error: updateError } = await supabase.from('profiles').update({ avatar_path: null }).eq('id', user.user.id).select('id').single()
+      if (updateError) throw updateError
+      onAvatarChange(null, null)
+      const { error: removeError } = await supabase.storage.from('moments').remove([avatarPath])
+      if (removeError) {
+        onNotice(`Your profile photo was removed, but its stored file couldn't be deleted: ${removeError.message}`)
+        return
+      }
+      onNotice('Your profile photo was removed.')
+    } catch (error) {
+      onNotice(`Couldn't remove your profile photo: ${error instanceof Error ? error.message : 'Please try again.'}`)
+    } finally {
+      setAvatarUploading(false)
+    }
+  }
+
   return <>
-    <div className="profile-card utility-card"><div className="profile-cover"><span>✳</span></div><div className="profile-info"><span className="avatar avatar-user profile-avatar">{name.slice(0, 1).toUpperCase()}</span><h2>{name}</h2><p>{bio || email || 'A little about you, if you like.'}</p><button className="secondary-btn" onClick={email ? () => setEditing(true) : onSignIn}><UserRound size={15} /> {email ? 'Edit profile' : 'Sign in to edit'}</button><div className="profile-stats"><span><b>{stats.photos}</b> moments</span><span><b>{stats.albums}</b> albums</span><span><b>{stats.friends}</b> friends</span></div></div></div>
+    <div className="profile-card utility-card"><div className="profile-cover"><span>✳</span></div><div className="profile-info"><span className="avatar avatar-user profile-avatar">{avatarUrl ? <img src={avatarUrl} alt={`${name}'s profile`} /> : name.slice(0, 1).toUpperCase()}</span><h2>{name}</h2><p>{bio || email || 'A little about you, if you like.'}</p><div className="profile-actions"><button className="secondary-btn" onClick={email ? () => setEditing(true) : onSignIn}><UserRound size={15} /> {email ? 'Edit profile' : 'Sign in to edit'}</button>{email && <><button type="button" className="secondary-btn profile-photo-button" onClick={() => avatarInputRef.current?.click()} disabled={avatarUploading} aria-label={avatarUploading ? 'Updating profile photo' : avatarUrl ? 'Change profile photo' : 'Add profile photo'}><Upload size={15} /> {avatarUploading ? 'Updating…' : avatarUrl ? 'Change photo' : 'Add photo'}</button><input ref={avatarInputRef} className="profile-photo-input" type="file" accept=".heic,.heif,image/heic,image/heif,image/jpeg,image/png,image/webp,image/gif" onChange={(event) => void uploadAvatar(event)} disabled={avatarUploading} aria-label="Select a profile photo" />{avatarPath && <button className="secondary-btn" onClick={() => void removeAvatar()} disabled={avatarUploading}><Trash2 size={14} /> Remove photo</button>}</>}</div><div className="profile-stats"><span><b>{stats.photos}</b> moments</span><span><b>{stats.albums}</b> albums</span><span><b>{stats.friends}</b> friends</span></div></div></div>
     {editing && <Modal title="A little about you" onClose={() => setEditing(false)}><form className="auth-form" onSubmit={(event) => void saveProfile(event)}><label className="form-label">Display name<input name="display_name" maxLength={60} defaultValue={name} required /></label><label className="form-label">A little bio<textarea className="profile-bio-input" name="bio" maxLength={240} defaultValue={bio} placeholder="What should your friends know about you?" /></label><button className="primary-btn modal-submit" disabled={saving}>{saving ? 'Saving…' : 'Save profile'}</button></form></Modal>}
   </>
 }

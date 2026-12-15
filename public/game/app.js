@@ -44,7 +44,7 @@
     );
     themeToggleIcon.textContent = isLight ? "🌙" : "☀️";
     themeToggleLabel.textContent = isLight ? "الوضع الليلي" : "الوضع النهاري";
-    if (themeColorMeta) themeColorMeta.content = isLight ? "#f4f6fb" : "#10182d";
+    if (themeColorMeta) themeColorMeta.content = isLight ? "#FFE2C2" : "#2A0E00";
   }
 
   let savedTheme = "dark";
@@ -488,7 +488,7 @@
   }
 
   function teamColor(team) {
-    return gameState?.teams?.[team]?.color || (team === "red" ? "#ff6b73" : "#70a5ff");
+    return gameState?.teams?.[team]?.color || (team === "red" ? "#A63A00" : "#FF6A00");
   }
 
   function renderRoster(players) {

@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#2A0E00">
+    <meta name="description" content="لمحة — لعبة صور مباشرة للأصدقاء والفرق">
+    <title>لمحة — تحدّي الصور</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/image-game/style.css">
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <a class="brand" href="/image-game/" aria-label="لمحة">
+          <span class="brand-mark" aria-hidden="true">ل</span>
+          <span><b>لَمْحَة</b><small>تحدّي الصور</small></span>
+        </a>
+        <div class="topbar-actions">
+          <span id="connection-status" class="connection"><i></i><span>جار التحضير</span></span>
+          <button id="history-open" class="quiet-button" type="button">سجل المباريات</button>
+          <button id="theme-toggle" class="quiet-button" type="button" aria-pressed="false">الوضع: داكن</button>
+          <button id="sound-toggle" class="quiet-button" type="button" aria-pressed="true">الصوت: يعمل</button>
+        </div>
+      </header>
+
+      <section id="setup-view" class="setup-grid">
+        <div class="intro">
+          <p class="eyebrow"><span aria-hidden="true">✦</span> صورة واحدة، فريقان، لحظة حماس</p>
+          <h1>هل تعرفون<br><em>ما في الصورة؟</em></h1>
+          <p class="intro-copy">أنشئ غرفة، افتح شاشة العرض، ودع أصدقاءك ينضمون من هواتفهم. المضيف يحكم ولا يلعب.</p>
+          <div class="rule-pills">
+            <span>٤٥ ثانية لكل فريق</span>
+            <span>تغيير الصورة −٣ ثوانٍ</span>
+            <span>صور لا تتكرر في المباراة</span>
+          </div>
+          <div class="photo-art" aria-hidden="true">
+            <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+            <div class="photo-card photo-back"><span>؟</span><small>ما هذا؟</small></div>
+            <div class="photo-card photo-front"><span class="photo-sun"></span><b>اكتشفوا</b><small>الصورة التالية</small></div>
+            <span class="art-spark spark-one">✦</span><span class="art-spark spark-two">✧</span>
+          </div>
+        </div>
+
+        <div class="entry-card">
+          <p class="eyebrow">ابدأوا اللعب</p>
+          <h2>غرفة جديدة أم انضمام؟</h2>
+          <form id="host-form" class="form-stack">
+            <label>اسم المضيف
+              <input id="host-name" maxlength="40" autocomplete="nickname" placeholder="اسمك" required>
+            </label>
+            <div class="team-name-fields">
+              <label>الفريق الأول<input id="new-team-a" maxlength="40" value="الفريق الأول" required></label>
+              <label>الفريق الثاني<input id="new-team-b" maxlength="40" value="الفريق الثاني" required></label>
+            </div>
+            <fieldset class="category-picker">
+              <legend>اختَروا تصنيفًا واحدًا أو أكثر</legend>
+              <div id="category-options" class="category-options"><span class="muted">جار تحميل التصنيفات…</span></div>
+            </fieldset>
+            <button class="primary-button" type="submit">إنشاء غرفة خاصة <span aria-hidden="true">←</span></button>
+          </form>
+
+          <div class="divider"><span>أو انضم إلى أصدقائك</span></div>
+          <form id="join-form" class="form-stack">
+            <label>اسمك
+              <input id="player-name" maxlength="40" autocomplete="nickname" placeholder="اسم اللاعب" required>
+            </label>
+            <label>رمز الغرفة
+              <input id="room-code-input" maxlength="5" autocomplete="off" inputmode="text" placeholder="٥ أحرف وأرقام" required>
+            </label>
+            <fieldset class="team-choice">
+              <legend>اختر فريقك</legend>
+              <label><input type="radio" name="join-team" value="A" checked><span>الفريق الأول</span></label>
+              <label><input type="radio" name="join-team" value="B"><span>الفريق الثاني</span></label>
+            </fieldset>
+            <button class="secondary-button" type="submit">انضم إلى الغرفة</button>
+          </form>
+          <p id="setup-error" class="error-message" role="alert"></p>
+          <p id="setup-notice" class="notice-message" role="status"></p>
+        </div>
+      </section>
+
+      <section id="room-view" class="room-view hidden">
+        <div class="room-heading">
+          <div><p id="room-eyebrow" class="eyebrow">غرفة خاصة</p><h1 id="room-title">الغرفة</h1></div>
+          <div class="room-tools">
+            <div class="room-code"><span>رمز الدعوة</span><strong id="room-code"></strong><button id="copy-code" class="quiet-button" type="button">نسخ</button></div>
+            <button id="open-display" class="secondary-button" type="button">فتح شاشة العرض ↗</button>
+            <button id="leave-room" class="quiet-button" type="button">مغادرة</button>
+          </div>
+        </div>
+
+        <div id="lobby-panel" class="lobby-panel">
+          <div class="team-columns">
+            <section class="team-card team-a-card">
+              <label class="team-title">الفريق الأول<input id="lobby-team-a" maxlength="40" value="الفريق الأول"></label>
+              <div id="lobby-team-a-members" class="member-list"></div>
+              <button class="team-join-button" data-team="A" type="button">انضم إلى الفريق الأول</button>
+            </section>
+            <section class="team-card team-b-card">
+              <label class="team-title">الفريق الثاني<input id="lobby-team-b" maxlength="40" value="الفريق الثاني"></label>
+              <div id="lobby-team-b-members" class="member-list"></div>
+              <button class="team-join-button" data-team="B" type="button">انضم إلى الفريق الثاني</button>
+            </section>
+          </div>
+          <aside id="host-lobby-controls" class="host-controls hidden">
+            <div>
+              <p class="eyebrow">إعدادات المضيف</p>
+              <h2>حكَم المباراة</h2>
+              <p>اسحب القرعة لاختيار الفريق الأول، ثم ابدأ عندما تكونون جاهزين. لا يشترط وجود لاعبين في كل فريق.</p>
+              <div id="lobby-categories" class="category-options compact"></div>
+            </div>
+            <div class="host-buttons">
+              <button id="draw-button" class="secondary-button" type="button">سحب القرعة</button>
+              <strong id="draw-result" class="draw-result"></strong>
+              <button id="start-button" class="primary-button" type="button" disabled>ابدأ المباراة</button>
+              <button id="admin-open" class="quiet-button" type="button">إدارة مكتبة الصور</button>
+            </div>
+          </aside>
+          <p id="lobby-error" class="error-message" role="alert"></p>
+        </div>
+
+        <section id="match-panel" class="match-panel hidden">
+          <div class="scoreboard">
+            <article id="team-a-score" class="score-card team-a-card">
+              <span id="match-team-a-name">الفريق الأول</span><strong id="team-a-timer">٤٥</strong>
+              <small>الإجابات الصحيحة <b id="team-a-correct">٠</b></small>
+            </article>
+            <div class="match-status">
+              <span class="live-badge"><i></i><span id="match-status-label">مباراة مباشرة</span></span>
+              <strong id="active-team-label">الفريق الأول يجيب</strong>
+              <small>الصور المعروضة <b id="image-count">٠</b></small>
+            </div>
+            <article id="team-b-score" class="score-card team-b-card">
+              <span id="match-team-b-name">الفريق الثاني</span><strong id="team-b-timer">٤٥</strong>
+              <small>الإجابات الصحيحة <b id="team-b-correct">٠</b></small>
+            </article>
+          </div>
+
+          <div id="image-stage" class="image-stage">
+            <div id="image-empty" class="image-empty hidden">سيظهر السؤال بعد بدء المباراة</div>
+            <img id="question-image" alt="الصورة الحالية في التحدي" hidden>
+            <div class="image-overlay"><span id="image-category"></span><a id="image-credit" target="_blank" rel="noopener noreferrer"></a></div>
+          </div>
+
+          <aside id="host-game-controls" class="host-game-controls hidden">
+            <div class="answer-card"><span>الإجابة للمضيف فقط</span><strong id="host-answer"></strong><small id="host-answer-details"></small></div>
+            <div class="judge-buttons">
+              <button id="correct-button" class="correct-button" type="button">إجابة صحيحة ✓</button>
+              <button id="change-image-button" class="secondary-button" type="button">تغيير الصورة −٣ ثوانٍ</button>
+              <button id="pause-button" class="quiet-button" type="button">إيقاف مؤقت</button>
+            </div>
+          </aside>
+          <div id="players-summary" class="players-summary"></div>
+        </section>
+
+        <section id="result-panel" class="result-panel hidden">
+          <p class="eyebrow">انتهت المباراة تلقائيًا</p>
+          <h2 id="winner-title"></h2>
+          <div id="result-summary" class="result-summary"></div>
+          <div id="host-result-controls" class="host-result-controls hidden">
+            <div class="result-category-picker">
+              <p class="eyebrow">تصنيفات المباراة التالية</p>
+              <div id="rematch-categories" class="category-options"></div>
+            </div>
+            <button id="rematch-button" class="primary-button" type="button">إعادة المباراة في الغرفة نفسها</button>
+            <button id="result-admin-open" class="quiet-button" type="button">إدارة مكتبة الصور</button>
+          </div>
+        </section>
+
+        <section id="admin-panel" class="admin-panel hidden">
+          <div class="admin-heading"><div><p class="eyebrow">مكتبة الصور</p><h2>إدارة الصور والتراخيص</h2></div><button id="admin-close" class="quiet-button" type="button">إغلاق</button></div>
+          <p class="admin-note">الإضافات الجديدة تبقى قيد المراجعة ولا تظهر في المباريات حتى اعتمادها.</p>
+          <form id="image-form" class="image-form">
+            <label>التصنيف<select id="admin-category" required></select></label>
+            <label>الإجابة الرئيسية<input id="admin-answer" maxlength="160" required></label>
+            <label>إجابات بديلة، افصل بينها بعلامة |<input id="admin-alternatives" maxlength="1000"></label>
+            <label>صورة من الجهاز (اختياري)<input id="admin-file" type="file" accept="image/jpeg,image/png,image/webp,image/avif"></label>
+            <label class="wide-field">رابط الصورة HTTPS (اختياري عند رفع صورة)<input id="admin-image-url" type="url"></label>
+            <label>المصدر<input id="admin-source-name" maxlength="120" required></label>
+            <label>رابط المصدر<input id="admin-source-url" type="url" required></label>
+            <label>المؤلف<input id="admin-creator" maxlength="200"></label>
+            <label>الترخيص<input id="admin-license" maxlength="80" placeholder="CC BY 4.0" required></label>
+            <label>رابط الترخيص<input id="admin-license-url" type="url"></label>
+            <label class="wide-field">وصف إضافي<input id="admin-description" maxlength="1000"></label>
+            <button class="primary-button" type="submit">إضافة للمراجعة</button>
+          </form>
+          <div class="import-row"><label>استيراد CSV<input id="csv-import" type="file" accept=".csv,text/csv"></label><button id="import-button" class="secondary-button" type="button" disabled>استيراد الملف</button><small>الأعمدة المطلوبة: category_id, main_answer_ar, image_url, source_name, source_url, license</small></div>
+          <div class="permissions-row">
+            <label>معرّف حساب Supabase لإدارة مكتبة الصور<input id="manager-user-id" maxlength="36" placeholder="UUID"></label>
+            <button id="grant-manager" class="secondary-button" type="button">منح صلاحية</button>
+            <button id="revoke-manager" class="quiet-button" type="button">إلغاء الصلاحية</button>
+          </div>
+          <section id="import-report" class="import-report hidden" aria-live="polite">
+            <div class="admin-heading"><h3 id="import-report-title"></h3><button id="download-import-report" class="secondary-button" type="button">تنزيل تقرير CSV</button></div>
+            <div id="import-report-rows" class="import-report-rows"></div>
+          </section>
+          <div class="admin-filters"><select id="admin-status-filter"><option value="">كل الحالات</option><option value="pending">قيد المراجعة</option><option value="approved">معتمد</option><option value="rejected">مرفوض</option></select><button id="admin-refresh" class="secondary-button" type="button">تحديث القائمة</button></div>
+          <div id="admin-results" class="admin-results" aria-live="polite"></div>
+          <p id="admin-error" class="error-message" role="alert"></p>
+        </section>
+      </section>
+
+      <section id="history-panel" class="history-panel hidden">
+        <div class="admin-heading"><div><p class="eyebrow">أرشيف خاص بالمضيف</p><h2>سجل المباريات</h2></div><button id="history-close" class="quiet-button" type="button">إغلاق</button></div>
+        <p id="history-message" class="muted" role="status">جار تحميل السجل…</p>
+        <div id="history-results" class="history-results"></div>
+      </section>
+
+      <section id="display-view" class="display-view hidden">
+        <header class="display-header"><span class="brand-mark">ل</span><b>لَمْحَة</b><strong>غرفة <span id="display-code"></span></strong></header>
+        <div class="display-scoreboard">
+          <article id="display-team-a" class="score-card team-a-card"><span id="display-team-a-name">الفريق الأول</span><strong id="display-team-a-timer">٤٥</strong><small>صحيح <b id="display-team-a-correct">٠</b></small></article>
+          <div class="match-status"><span id="display-status-label">بانتظار المضيف</span><strong id="display-active-team">استعدوا</strong></div>
+          <article id="display-team-b" class="score-card team-b-card"><span id="display-team-b-name">الفريق الثاني</span><strong id="display-team-b-timer">٤٥</strong><small>صحيح <b id="display-team-b-correct">٠</b></small></article>
+        </div>
+        <div class="display-image-stage"><img id="display-image" alt="الصورة الحالية" hidden><div id="display-empty" class="image-empty">بانتظار بدء المباراة</div><span id="display-category"></span></div>
+        <section id="display-result" class="display-result hidden"><p>الفائز</p><h1 id="display-winner"></h1><div id="display-result-details"></div></section>
+        <p id="display-error" class="error-message" role="alert"></p>
+      </section>
+    </main>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="/image-game/app.js" defer></script>
+  </body>
+</html>

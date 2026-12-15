@@ -13,11 +13,17 @@ if (fs.existsSync(localEnvFile)) {
   process.loadEnvFile(localEnvFile);
 }
 const { attachDominionServer, CHALLENGE_CATEGORIES } = require("./server/dominion-server.cjs");
+const { attachActorServer } = require("./server/actor-server.cjs");
+const { MAX_PLAYERS: ACTOR_MAX_PLAYERS, MAX_ROUNDS: ACTOR_MAX_ROUNDS } = require("./server/actor-engine.cjs");
+const { createPushDelivery } = require("./server/push-delivery.cjs");
+const pushDelivery = createPushDelivery({ webPush: require("web-push") });
 const { createImageGameServer } = require("./server/image-game-server.cjs");
 
 const PORT = Number(process.env.PORT) || 3000;
 const GAME_PUBLIC_DIR = path.join(__dirname, "public", "game");
 const DOMINION_PUBLIC_DIR = path.join(__dirname, "public", "dominion");
+const ACTOR_PUBLIC_DIR = path.join(__dirname, "public", "actor");
+const IMAGE_GAME_PUBLIC_DIR = path.join(__dirname, "public", "image-game");
 const APP_DIST_DIR = path.join(__dirname, "dist");
 const MIME_TYPES = {
   ".css": "text/css; charset=utf-8",
@@ -30,6 +36,31 @@ const MIME_TYPES = {
   ".ico": "image/x-icon",
   ".wasm": "application/wasm",
 };
+const IMAGE_UPLOAD_LIMIT = 20 * 1024 * 1024;
+
+function readImageUpload(request) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    let exceeded = false;
+    request.on("data", (chunk) => {
+      if (exceeded) return;
+      size += chunk.length;
+      if (size > IMAGE_UPLOAD_LIMIT) {
+        exceeded = true;
+        reject(new Error("حجم الصورة يتجاوز الحد الأقصى البالغ 20 ميغابايت."));
+        return;
+      }
+      chunks.push(chunk);
+    });
+    request.on("end", () => {
+      if (!exceeded) resolve(Buffer.concat(chunks, size));
+    });
+    request.on("error", (error) => {
+      if (!exceeded) reject(error);
+    });
+  });
+}
 
 const QUESTIONS = [
   {
@@ -1180,15 +1211,17 @@ const server = http.createServer((request, response) => {
   const pathname = requestUrl.pathname;
   const isGamePath = pathname === "/game" || pathname.startsWith("/game/");
   const isDominionPath = pathname === "/dominion" || pathname.startsWith("/dominion/");
-  const isEmbeddedGamePath = isGamePath || isDominionPath;
+  const isActorPath = pathname === "/actor" || pathname.startsWith("/actor/");
+  const isImageGamePath = pathname === "/image-game" || pathname.startsWith("/image-game/");
+  const isEmbeddedGamePath = isGamePath || isDominionPath || isActorPath || isImageGamePath;
   const frameAncestors = isEmbeddedGamePath ? "'self'" : "'none'";
   response.setHeader("X-Content-Type-Options", "nosniff");
   response.setHeader("X-Frame-Options", isEmbeddedGamePath ? "SAMEORIGIN" : "DENY");
   response.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
-  response.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  response.setHeader("Permissions-Policy", "camera=(), microphone=(self), geolocation=()");
   response.setHeader(
     "Content-Security-Policy",
-    `default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors ${frameAncestors}; form-action 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; media-src 'self' blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; worker-src 'self' blob:; manifest-src 'self'${request.headers["x-forwarded-proto"] === "https" ? "; upgrade-insecure-requests" : ""}`,
+    `default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors ${frameAncestors}; form-action 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co https://images.unsplash.com https://api.openverse.org https://commons.wikimedia.org https://upload.wikimedia.org https://ids.si.edu https://flagcdn.com; media-src 'self' blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; worker-src 'self' blob:; manifest-src 'self'${request.headers["x-forwarded-proto"] === "https" ? "; upgrade-insecure-requests" : ""}`,
   );
   if (request.headers["x-forwarded-proto"] === "https") {
     response.setHeader("Strict-Transport-Security", "max-age=31536000");
@@ -1197,6 +1230,18 @@ const server = http.createServer((request, response) => {
   if (request.method === "GET" && pathname === "/healthz") {
     response.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" });
     response.end("ok");
+    return;
+  }
+
+  if (request.method === "GET" && pathname === "/api/push/config") {
+    response.writeHead(200, {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+    });
+    response.end(JSON.stringify({
+      enabled: pushDelivery.enabled,
+      publicKey: pushDelivery.enabled ? pushDelivery.publicKey : null,
+    }));
     return;
   }
 
@@ -1212,6 +1257,111 @@ const server = http.createServer((request, response) => {
       playerCounts: [2, 4, 6, 8, 10, 12],
       onlineEnabled: Boolean(supabaseUrl && supabaseAnonKey),
     }));
+    return;
+  }
+
+  if (request.method === "GET" && pathname === "/actor/api/config") {
+    const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+    const supabaseAnonKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
+    response.writeHead(200, {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+    });
+    response.end(JSON.stringify({
+      minPlayers: 3,
+      maxPlayers: ACTOR_MAX_PLAYERS,
+      maxRounds: ACTOR_MAX_ROUNDS,
+      onlineEnabled: Boolean(supabaseUrl && supabaseAnonKey),
+    }));
+    return;
+  }
+
+  if (pathname === "/image-game/api/upload") {
+    if (request.method !== "POST") {
+      response.writeHead(405, { Allow: "POST", "Cache-Control": "no-store" });
+      response.end("Method not allowed");
+      return;
+    }
+    const origin = request.headers.origin;
+    if (origin) {
+      let parsedOrigin;
+      try {
+        parsedOrigin = new URL(origin);
+      } catch {
+        response.writeHead(403, { "Cache-Control": "no-store" });
+        response.end(JSON.stringify({ message: "مصدر طلب الرفع غير صالح." }));
+        return;
+      }
+      if (parsedOrigin.host !== request.headers.host) {
+        response.writeHead(403, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+        response.end(JSON.stringify({ message: "ارفع الصور من الموقع نفسه فقط." }));
+        return;
+      }
+    }
+    const authorization = request.headers.authorization || "";
+    const accessToken = authorization.match(/^Bearer\s+([^\s]+)$/i)?.[1];
+    if (!accessToken || accessToken.length > 4096) {
+      response.writeHead(401, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+      response.end(JSON.stringify({ message: "سجّل الدخول قبل رفع الصور." }));
+      return;
+    }
+    const contentType = String(request.headers["content-type"] || "").split(";")[0].trim().toLowerCase();
+    if (!["image/jpeg", "image/png", "image/webp", "image/avif"].includes(contentType)) {
+      response.writeHead(415, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+      response.end(JSON.stringify({ message: "نوع الصورة غير مدعوم." }));
+      return;
+    }
+    const declaredLength = Number(request.headers["content-length"] || 0);
+    if (declaredLength > IMAGE_UPLOAD_LIMIT) {
+      request.resume();
+      response.writeHead(413, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+      response.end(JSON.stringify({ message: "حجم الصورة يتجاوز الحد الأقصى البالغ 20 ميغابايت." }));
+      return;
+    }
+    void readImageUpload(request)
+      .then((buffer) => imageGameServer.uploadImage(accessToken, buffer, contentType))
+      .then((result) => {
+        response.writeHead(201, {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store",
+        });
+        response.end(JSON.stringify(result));
+      })
+      .catch((error) => {
+        console.error("Image-game upload failed:", error.message);
+        const statusCode = /20 ميغابايت/.test(error.message) ? 413 : 400;
+        if (!response.headersSent) {
+          response.writeHead(statusCode, {
+            "Content-Type": "application/json; charset=utf-8",
+            "Cache-Control": "no-store",
+          });
+          response.end(JSON.stringify({ message: error.message }));
+        }
+      });
+    return;
+  }
+
+  if (request.method === "GET" && pathname === "/image-game/api/config") {
+    void imageGameServer.listCategories()
+      .then((categories) => {
+        response.writeHead(200, {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store",
+        });
+        response.end(JSON.stringify({ ...imageGameServer.getStatus(), categories }));
+      })
+      .catch(() => {
+        const status = imageGameServer.getStatus();
+        response.writeHead(status.configured ? 503 : 200, {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store",
+        });
+        response.end(JSON.stringify({
+          ...status,
+          categories: [],
+          message: "لعبة الصور تحتاج إلى تطبيق ترحيل قاعدة البيانات وإعداد مفاتيح Supabase على الخادم.",
+        }));
+      });
     return;
   }
 
@@ -1286,14 +1436,18 @@ const server = http.createServer((request, response) => {
     return;
   }
 
-  if (isGamePath || isDominionPath) {
-    const publicDirectory = isDominionPath ? DOMINION_PUBLIC_DIR : GAME_PUBLIC_DIR;
-    const basePath = isDominionPath ? "/dominion/" : "/game/";
+  if (isGamePath || isDominionPath || isActorPath || isImageGamePath) {
+    const publicDirectory = isImageGamePath
+      ? IMAGE_GAME_PUBLIC_DIR
+      : isActorPath ? ACTOR_PUBLIC_DIR : isDominionPath ? DOMINION_PUBLIC_DIR : GAME_PUBLIC_DIR;
+    const basePath = isImageGamePath ? "/image-game/" : isActorPath ? "/actor/" : isDominionPath ? "/dominion/" : "/game/";
     const requestedFile = pathname === "/game" || pathname === "/game/" ||
-      pathname === "/dominion" || pathname === "/dominion/"
+      pathname === "/dominion" || pathname === "/dominion/" ||
+      pathname === "/actor" || pathname === "/actor/" ||
+      pathname === "/image-game" || pathname === "/image-game/"
       ? "index.html"
       : pathname.slice(basePath.length);
-    if (!["index.html", "app.js", "style.css"].includes(requestedFile)) {
+    if (!["index.html", "app.js", "style.css", "admin.js"].includes(requestedFile)) {
       response.writeHead(404);
       response.end("Not found");
       return;
@@ -1319,7 +1473,7 @@ const server = http.createServer((request, response) => {
     response.end("Method not allowed");
     return;
   }
-  if (pathname.startsWith("/api/") || pathname.startsWith("/game/api/")) {
+  if (pathname.startsWith("/api/") || pathname.startsWith("/game/api/") || pathname.startsWith("/image-game/api/")) {
     response.writeHead(404);
     response.end("Not found");
     return;
@@ -1395,6 +1549,8 @@ webSocketServer.on("connection", (socket) => {
 });
 
 const dominionWebSocketServer = attachDominionServer();
+const { webSocketServer: actorWebSocketServer } = attachActorServer();
+const imageGameServer = createImageGameServer();
 server.on("upgrade", (request, socket, head) => {
   let pathname;
   try {
@@ -1407,6 +1563,10 @@ server.on("upgrade", (request, socket, head) => {
     ? webSocketServer
     : pathname === "/dominion/ws"
       ? dominionWebSocketServer
+      : pathname === "/actor/ws"
+        ? actorWebSocketServer
+      : pathname === "/image-game/ws"
+        ? imageGameServer.webSocketServer
       : null;
   if (!target) {
     socket.destroy();
@@ -1419,4 +1579,7 @@ server.on("upgrade", (request, socket, head) => {
 
 server.listen(PORT, "0.0.0.0", () => {
   console.log(`لعبتي تعمل على http://localhost:${PORT}`);
+  if (!pushDelivery.start()) {
+    console.warn("Phone push delivery is disabled until Supabase service-role and VAPID settings are configured.");
+  }
 });
