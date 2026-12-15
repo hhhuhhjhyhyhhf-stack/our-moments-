@@ -330,6 +330,8 @@ async function loadReviewPage() {
     if (targetLabel) targetLabel.textContent = String(data.targetConcepts || 5000)
     const remainingLabel = $("#catalog-remaining")
     if (remainingLabel) remainingLabel.textContent = String(data.remainingConceptsTo5000 ?? 0)
+    const pendingFlagsLabel = $("#catalog-pending-flags")
+    if (pendingFlagsLabel) pendingFlagsLabel.textContent = String(data.pendingFlagCandidates ?? 0)
     const categoryGrid = $("#category-stats")
     if (categoryGrid) {
       categoryGrid.innerHTML = CHALLENGE_CATEGORIES_FOR_STATS.map((category) => {
@@ -353,6 +355,7 @@ async function loadReviewPage() {
         <div class="review-card-meta">
           <strong>${escapeHtml(item.answer)}</strong>
           <small>${escapeHtml(item.category)}</small>
+          ${item.pendingFlagCandidate ? `<small class="pending-license">مرشح علم — الترخيص يحتاج تحققًا</small>` : ""}
           <div class="review-card-actions">
             <button type="button" class="review-approve" data-action="approve">اعتماد</button>
             <button type="button" class="review-reject" data-action="reject">رفض</button>

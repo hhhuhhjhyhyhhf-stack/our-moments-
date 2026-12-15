@@ -293,6 +293,12 @@ function normalizeConceptAnswer(value) {
     .trim()
 }
 
+const FLAG_REVIEW_CANDIDATES_PATH = path.join(__dirname, "challenge-flag-review-candidates.json")
+let FLAG_REVIEW_CANDIDATES = { candidates: [] }
+if (fs.existsSync(FLAG_REVIEW_CANDIDATES_PATH)) {
+  FLAG_REVIEW_CANDIDATES = require(FLAG_REVIEW_CANDIDATES_PATH)
+}
+
 function listChallengeCatalogPage({ category = "", search = "", offset = 0, limit = 40 } = {}) {
   const normalizedSearch = String(search).trim().toLowerCase()
   const categories = category
@@ -324,6 +330,29 @@ function listChallengeCatalogPage({ category = "", search = "", offset = 0, limi
       })
     }
   }
+  if (!category || category === "أعلام الدول") {
+    for (const candidate of FLAG_REVIEW_CANDIDATES.candidates || []) {
+      if (normalizedSearch && !candidate.primaryAnswerAr.toLowerCase().includes(normalizedSearch)) continue
+      if (seenConceptIds.has(candidate.conceptId)) continue
+      seenConceptIds.add(candidate.conceptId)
+      items.push({
+        id: candidate.conceptId,
+        answer: candidate.primaryAnswerAr,
+        category: "أعلام الدول",
+        image: candidate.officialImage.imageUrl,
+        originalUrl: candidate.officialImage.originalUrl,
+        sourceUrl: candidate.sourceUrl,
+        creator: candidate.creator,
+        license: candidate.license,
+        licenseUrl: candidate.licenseUrl,
+        attribution: candidate.attribution,
+        verificationStatus: "pending",
+        approvalStatus: "pending",
+        licenseVerificationStatus: candidate.licenseVerificationStatus,
+        pendingFlagCandidate: true,
+      })
+    }
+  }
   const safeOffset = Math.max(0, Number(offset) || 0)
   const safeLimit = Math.min(1000, Math.max(1, Number(limit) || 40))
   const categoryCounts = {}
@@ -351,6 +380,7 @@ function listChallengeCatalogPage({ category = "", search = "", offset = 0, limi
     remainingConceptsTo5000: Math.max(0, targetConcepts - verifiedApprovedConcepts),
     uniqueOfficialImages: verifiedApprovedConcepts,
     totalCatalog: verifiedApprovedConcepts,
+    pendingFlagCandidates: (FLAG_REVIEW_CANDIDATES.candidates || []).length,
     total: items.length,
     offset: safeOffset,
     limit: safeLimit,

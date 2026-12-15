@@ -1,0 +1,3242 @@
+{
+  "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+  "extractedFlags": 197,
+  "existingDuplicatesSkipped": 50,
+  "newFlagCandidatesPending": 147,
+  "candidates": [
+    {
+      "conceptId": "concept_38bb69a5c17b0af53509ebcf",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "أثيوبيا",
+      "alternativesAr": [
+        "أثيوبيا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Ethiopia.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Ethiopia.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_f9af7d741224c8132f360f3f",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "أذربيجان",
+      "alternativesAr": [
+        "أذربيجان"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Azerbaijan.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Azerbaijan.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_a0d6278016920b99fe9ba5f2",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "أرمينيا",
+      "alternativesAr": [
+        "أرمينيا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Armenia.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Armenia.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_2bd89d7933c807a73ed399c3",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "ألبانيا",
+      "alternativesAr": [
+        "ألبانيا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Albania.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Albania.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_cf14cdae313aff127384e03e",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "أنتيغوا وبربودا",
+      "alternativesAr": [
+        "أنتيغوا وبربودا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Antigua.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Antigua.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_f7c5d7a6c45d7034f0d2cf24",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "أندورا",
+      "alternativesAr": [
+        "أندورا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Andorra.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Andorra.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_718acaf0f64727ee2189d1f3",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "أنغولا",
+      "alternativesAr": [
+        "أنغولا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Angola.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Angola.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_687fc5f1e44ccf00b0c65823",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "أوروغواي",
+      "alternativesAr": [
+        "أوروغواي"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Uruguay.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Uruguay.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_67214c309eb975f47df98536",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "أوزبكستان",
+      "alternativesAr": [
+        "أوزبكستان"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Uzbekistan.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Uzbekistan.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_325e8c1877f4ff2327310854",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "أوغندا",
+      "alternativesAr": [
+        "أوغندا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Uganda.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Uganda.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_ba1d4369eda97c8bb4a4a516",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "أيسلندا",
+      "alternativesAr": [
+        "أيسلندا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Iceland.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Iceland.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_39652441a87853e7413ff807",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "إريتريا",
+      "alternativesAr": [
+        "إريتريا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Eritrea.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Eritrea.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_e57282cddb90e80dc497587f",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "إسرائيل",
+      "alternativesAr": [
+        "إسرائيل"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Israel.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Israel.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_8db9a3607919b03452ce2c0f",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "إيران",
+      "alternativesAr": [
+        "إيران"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Iran.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Iran.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_7de6448bc95b56af8965e96f",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "إيسواتيني (سوازيلاند سابقاً)",
+      "alternativesAr": [
+        "إيسواتيني (سوازيلاند سابقاً)"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Eswatini.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Eswatini.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_97013bea8e407b9641491df1",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "استونيا",
+      "alternativesAr": [
+        "استونيا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Estonia.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Estonia.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_6d15f4e4ed019dd86381f929",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "افريقيا الوسطى (CAR)",
+      "alternativesAr": [
+        "افريقيا الوسطى (CAR)"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Central-African-Republic.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Central-African-Republic.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_d43ef846525540d704af5779",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "الإكوادور",
+      "alternativesAr": [
+        "الإكوادور"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Ecuador.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Ecuador.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_97cf11d215c52f9f673aa574",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "الإمارات العربية المتحدة",
+      "alternativesAr": [
+        "الإمارات العربية المتحدة"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-United-Arab-Emirates.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-United-Arab-Emirates.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_345b985e8b20d52f98c85401",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "الباهاما",
+      "alternativesAr": [
+        "الباهاما"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Bahamas.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Bahamas.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_b1345b4725bba3051494da2d",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "البحرين",
+      "alternativesAr": [
+        "البحرين"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Bahrain.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Bahrain.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_4b7182917eee051ddf9c24e6",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "البوسنة والهرسك",
+      "alternativesAr": [
+        "البوسنة والهرسك"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Bosnia-Herzegovina.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Bosnia-Herzegovina.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_d3dd7826788aa2413a960daf",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "الجبل الأسود",
+      "alternativesAr": [
+        "الجبل الأسود"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Montenegro.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Montenegro.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_72ca07a0a523680403fa599c",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "الدنمارك",
+      "alternativesAr": [
+        "الدنمارك"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Denmark.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Denmark.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_a2e5171b25d1ad53dfcde6ed",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "السلفادور",
+      "alternativesAr": [
+        "السلفادور"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-El-Salvador.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-El-Salvador.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_76449e3cba78691900a29cb9",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "السنغال",
+      "alternativesAr": [
+        "السنغال"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Senegal.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Senegal.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_568b4c2d74aa24e813705ebb",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "الصومال",
+      "alternativesAr": [
+        "الصومال"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Somalia.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Somalia.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_5fdca7311b0eeb09122bae5b",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "الغابون",
+      "alternativesAr": [
+        "الغابون"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Gabon.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Gabon.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_14e3bfc23825684857bd5a72",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "الفاتيكان",
+      "alternativesAr": [
+        "الفاتيكان"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Vatican-City.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Vatican-City.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_4557cf5f3d99f08d4ae66b54",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "الفلبين",
+      "alternativesAr": [
+        "الفلبين"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Philippines.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Philippines.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_c05e2bc5ee1913db23da49af",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "الكاميرون",
+      "alternativesAr": [
+        "الكاميرون"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Cameroon.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Cameroon.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_e7fe02157c97a47a390168d0",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "الكونغو",
+      "alternativesAr": [
+        "الكونغو"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Congo.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Congo.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_7d80ee56c03b2f7d2cc2ee6b",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "الكونغو الديموقراطية",
+      "alternativesAr": [
+        "الكونغو الديموقراطية"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Congo-Democratic-Republic-of.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Congo-Democratic-Republic-of.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_0d14976814817be69550f3bb",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "المملكة العربية السعودية",
+      "alternativesAr": [
+        "المملكة العربية السعودية"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Saudi-Arabia.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Saudi-Arabia.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_5a42f08ef51891f57da0c594",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "النيجر",
+      "alternativesAr": [
+        "النيجر"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Niger.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Niger.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_e58c543a9b9f33d47acb2a22",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "الولايات المتحدة الأمريكيه",
+      "alternativesAr": [
+        "الولايات المتحدة الأمريكيه"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-United-States-of-America.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-United-States-of-America.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_470212043e0d3502a1c372fa",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "بابوا غينيا الجديدة",
+      "alternativesAr": [
+        "بابوا غينيا الجديدة"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Papua-New-Guinea.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Papua-New-Guinea.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_befde011005eb9e7813dcca9",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "باراغواي",
+      "alternativesAr": [
+        "باراغواي"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Paraguay.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Paraguay.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_6d0858b8933551daa5704c2f",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "بالاو",
+      "alternativesAr": [
+        "بالاو"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Palau.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Palau.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_131eab90bec46c472aac4efa",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "بربادوس",
+      "alternativesAr": [
+        "بربادوس"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Barbados.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Barbados.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_66eb0fb1058f1dbc74501952",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "بروناي",
+      "alternativesAr": [
+        "بروناي"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Brunei.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Brunei.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_877aba675aea8d9eeafb7a1d",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "بلغاريا",
+      "alternativesAr": [
+        "بلغاريا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Bulgaria.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Bulgaria.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_d02d7069185d7fff127a8d73",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "بليز",
+      "alternativesAr": [
+        "بليز"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Belize.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Belize.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_63a99d4363e9eee54db191fc",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "بناما",
+      "alternativesAr": [
+        "بناما"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Panama.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Panama.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_6b87ea4ecfac5130bd60b87a",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "بنغلاديش",
+      "alternativesAr": [
+        "بنغلاديش"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Bangladesh.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Bangladesh.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_b14fb045dd162d640365ab30",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "بنين",
+      "alternativesAr": [
+        "بنين"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Benin.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Benin.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_19ed553c667051efe0db909d",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "بوتان",
+      "alternativesAr": [
+        "بوتان"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Bhutan.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Bhutan.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_969a3491e0070ae9d779f01c",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "بوتسوانا",
+      "alternativesAr": [
+        "بوتسوانا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Botswana.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Botswana.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_20c994b893a5938f66a0fbd6",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "بوركينا فاسو",
+      "alternativesAr": [
+        "بوركينا فاسو"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Burkina-Faso.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Burkina-Faso.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_c581899c39f555780d7edcbe",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "بوروندي",
+      "alternativesAr": [
+        "بوروندي"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Burundi.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Burundi.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_acd19fd07988e4c1f08a1a91",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "بوليفيا",
+      "alternativesAr": [
+        "بوليفيا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Bolivia.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Bolivia.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_3b3fe4670d4b3f662696830f",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "تايوان",
+      "alternativesAr": [
+        "تايوان"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Taiwan.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Taiwan.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_17b5634f2c872ceb84b50dac",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "تركمانستان",
+      "alternativesAr": [
+        "تركمانستان"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Turkmenistan.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Turkmenistan.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_09c8af97485a7c3cfaaba284",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "ترينيداد وتوباغو",
+      "alternativesAr": [
+        "ترينيداد وتوباغو"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Trinidad-and-Tobago.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Trinidad-and-Tobago.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_b838ae611072c5684a3e6fed",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "تشاد",
+      "alternativesAr": [
+        "تشاد"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Chad.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Chad.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_8ea4444b6007a8d797f9722e",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "تشيلي",
+      "alternativesAr": [
+        "تشيلي"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Chile.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Chile.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_fb29529e19766745b2cacde5",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "تنزانيا",
+      "alternativesAr": [
+        "تنزانيا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Tanzania.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Tanzania.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_952a5b222a7a49f6f281a953",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "توجو",
+      "alternativesAr": [
+        "توجو"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Togo.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Togo.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_422df46363039c11de3a14ba",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "توفالو",
+      "alternativesAr": [
+        "توفالو"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Tuvalu.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Tuvalu.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_9cff3da8fd49283e303cff0c",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "تونغا",
+      "alternativesAr": [
+        "تونغا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Tonga.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Tonga.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_41fefb63af324d083a54f068",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "تيمور الشرقية",
+      "alternativesAr": [
+        "تيمور الشرقية"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Timor-Leste.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Timor-Leste.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_60b859d2c4a673dffb5e3324",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "جامايكا",
+      "alternativesAr": [
+        "جامايكا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Jamaica.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Jamaica.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_365d7948a9ca4f1cbd5b9bd1",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "جزر القمر",
+      "alternativesAr": [
+        "جزر القمر"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Comoros.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Comoros.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_fa5d8af69c743d55ef222433",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "جزر المالديف",
+      "alternativesAr": [
+        "جزر المالديف"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Maldives.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Maldives.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_f16828d022a6731e9f2d1e52",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "جزر سليمان",
+      "alternativesAr": [
+        "جزر سليمان"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Solomon-Islands.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Solomon-Islands.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_513c3373e7b6b60d02cb4123",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "جزر مارشال",
+      "alternativesAr": [
+        "جزر مارشال"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Marshall-Islands.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Marshall-Islands.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_867b5c8aac2c1d0bfddf943e",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "جمهورية التشيك",
+      "alternativesAr": [
+        "جمهورية التشيك"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Czech-Republic.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Czech-Republic.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_fbf38d3b565aab7d1eb42842",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "جمهورية الدومنيكان",
+      "alternativesAr": [
+        "جمهورية الدومنيكان"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Dominican-Republic.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Dominican-Republic.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_a751297a4af2cad891f329b7",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "جنوب السودان",
+      "alternativesAr": [
+        "جنوب السودان"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-South-Sudan.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-South-Sudan.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_a276bb216ce585ab83335507",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "جورجيا",
+      "alternativesAr": [
+        "جورجيا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Georgia.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Georgia.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_e68fcf7d088ad06d3f85f874",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "جيبوتي",
+      "alternativesAr": [
+        "جيبوتي"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Djibouti.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Djibouti.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_d3afd9f1b3bdee31640d5a6c",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "دومينيكا",
+      "alternativesAr": [
+        "دومينيكا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Dominica.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Dominica.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_b370ced1187d9d018f69de18",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "رواندا",
+      "alternativesAr": [
+        "رواندا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Rwanda.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Rwanda.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_ebd45b5b70b2f65a328f25a2",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "روسيا البيضاء",
+      "alternativesAr": [
+        "روسيا البيضاء"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Belarus.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Belarus.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_44aa5ce6e3a1ce90b44efe40",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "رومانيا",
+      "alternativesAr": [
+        "رومانيا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Romania.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Romania.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_8da2d6d403fc2c096fa0cd33",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "زامبيا",
+      "alternativesAr": [
+        "زامبيا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Zambia.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Zambia.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_189cec7c015e315c159e052a",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "زيمبابوي",
+      "alternativesAr": [
+        "زيمبابوي"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Zimbabwe.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Zimbabwe.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_08bf09f0bb0377264cc66cfd",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "ساموا",
+      "alternativesAr": [
+        "ساموا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Samoa.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Samoa.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_f1d4c5f29f4c61f8b89e8a24",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "سان مارينو",
+      "alternativesAr": [
+        "سان مارينو"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-San-Marino.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-San-Marino.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_b7b5045b7a4714db376c7fa3",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "سانت فنسنت وجزر غرينادين",
+      "alternativesAr": [
+        "سانت فنسنت وجزر غرينادين"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-St-Vincent-the-Grenadines.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-St-Vincent-the-Grenadines.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_af045cc42b80fe08fe092702",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "سانت كيتس ونيفيس",
+      "alternativesAr": [
+        "سانت كيتس ونيفيس"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-St-Kitts-Nevis.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-St-Kitts-Nevis.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_4b45914c7eca1fc955cd335d",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "سانت لوسيا",
+      "alternativesAr": [
+        "سانت لوسيا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-St-Lucia.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-St-Lucia.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_d0028e25ef7d618e766993cf",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "ساو تومي وبرنسيبي",
+      "alternativesAr": [
+        "ساو تومي وبرنسيبي"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Sao-Tome-and-Principe.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Sao-Tome-and-Principe.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_621338628645b3931c727ec3",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "سلطنة عمان",
+      "alternativesAr": [
+        "سلطنة عمان"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Oman.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Oman.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_5ebecf621c04c16fd1136550",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "سلوفاكيا",
+      "alternativesAr": [
+        "سلوفاكيا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Slovakia.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Slovakia.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_c568a9013410f5d3740aa8e7",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "سلوفينيا",
+      "alternativesAr": [
+        "سلوفينيا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Slovenia.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Slovenia.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_d1f62a35459e1395f0589ee2",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "سنغافورة",
+      "alternativesAr": [
+        "سنغافورة"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Singapore.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Singapore.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_1b31ad56848d27c0ca8af189",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "سوازيلاند (أعيدت تسميتها إلى إيسواتيني)",
+      "alternativesAr": [
+        "سوازيلاند (أعيدت تسميتها إلى إيسواتيني)"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Eswatini.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Eswatini.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_c5a7943d412b4fa7516fd559",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "سودان",
+      "alternativesAr": [
+        "سودان"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Sudan.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Sudan.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_7a5c45a8975a542d3b92b39f",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "سورينام",
+      "alternativesAr": [
+        "سورينام"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Suriname.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Suriname.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_ff3f19b2462d5327c3745d8b",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "سيراليون",
+      "alternativesAr": [
+        "سيراليون"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Sierra-Leone.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Sierra-Leone.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_8f03ac3cb043357476b92061",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "سريلانكا",
+      "alternativesAr": [
+        "سريلانكا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Sri-Lanka.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Sri-Lanka.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_a234dea3f2ab3f1701f5af9f",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "سيشيل",
+      "alternativesAr": [
+        "سيشيل"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Seychelles.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Seychelles.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_c8ed99e87056d60291562fe3",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "طاجيكستان",
+      "alternativesAr": [
+        "طاجيكستان"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Tajikistan.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Tajikistan.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_3972218772d5d515c3ac268b",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "غامبيا",
+      "alternativesAr": [
+        "غامبيا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Gambia.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Gambia.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_d0f6b7dba41509b9d1e8e64c",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "غانا",
+      "alternativesAr": [
+        "غانا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Ghana.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Ghana.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_c5a399617aa6248159644b06",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "غرينادا",
+      "alternativesAr": [
+        "غرينادا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Grenada.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Grenada.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_edbc00787de5e6e20c8e8281",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "غواتيمالا",
+      "alternativesAr": [
+        "غواتيمالا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Guatemala.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Guatemala.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_5365b135eff909c49114d8c0",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "غيانا",
+      "alternativesAr": [
+        "غيانا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Guyana.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Guyana.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_1bc13d295011753bb5bd9fce",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "غينيا",
+      "alternativesAr": [
+        "غينيا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Guinea.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Guinea.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_b5f1c6f1a179425e534ea757",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "غينيا الإستوائية",
+      "alternativesAr": [
+        "غينيا الإستوائية"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Equatorial-Guinea.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Equatorial-Guinea.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_338d0a41a88c0325335fe241",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "غينيا بيساو",
+      "alternativesAr": [
+        "غينيا بيساو"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Guinea-Bissau.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Guinea-Bissau.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_fe3854407a1eaaaf247065a6",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "فانواتو",
+      "alternativesAr": [
+        "فانواتو"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Vanuatu.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Vanuatu.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_4da579c1bddfc9dd5311d6c6",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "فنزويلا",
+      "alternativesAr": [
+        "فنزويلا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Venezuela.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Venezuela.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_d5d2c311c49a3f76fec5e3dc",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "فنلندا",
+      "alternativesAr": [
+        "فنلندا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Finland.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Finland.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_fa23a057f9a0a945b013f03e",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "فيجي",
+      "alternativesAr": [
+        "فيجي"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Fiji.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Fiji.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_d85bb0dff791a1bcdf387030",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "قبرص",
+      "alternativesAr": [
+        "قبرص"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Cyprus.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Cyprus.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_792aeb114bd7d7a8bfa039a8",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "قرغيزستان",
+      "alternativesAr": [
+        "قرغيزستان"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Kyrgyzstan.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Kyrgyzstan.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_697a57c871f6541cded2f1c2",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "كابو فيردي",
+      "alternativesAr": [
+        "كابو فيردي"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Cabo-Verde.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Cabo-Verde.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_b43d5e9415aa76c2cc53c925",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "كازاخستان",
+      "alternativesAr": [
+        "كازاخستان"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Kazakhstan.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Kazakhstan.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_a34eeaaa73f54b1619035479",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "كرواتيا",
+      "alternativesAr": [
+        "كرواتيا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Croatia.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Croatia.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_2d7aded61e38198f923eb379",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "كمبوديا",
+      "alternativesAr": [
+        "كمبوديا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Cambodia.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Cambodia.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_a6bcbda606eb576eff506461",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "كوبا",
+      "alternativesAr": [
+        "كوبا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Cuba.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Cuba.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_ab221b8dff81c14d2c209993",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "كوت ديفوار",
+      "alternativesAr": [
+        "كوت ديفوار"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Cote-d-Ivoire.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Cote-d-Ivoire.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_ca2a6e7f1b0d82a34fc5eb48",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "كوريا الشمالية",
+      "alternativesAr": [
+        "كوريا الشمالية"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Korea-North.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Korea-North.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_649d02908e75bb55f8cb4192",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "كوستا ريكا",
+      "alternativesAr": [
+        "كوستا ريكا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Costa-Rica.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Costa-Rica.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_1d17bcffcd1152e01ba3a217",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "كوسوفو",
+      "alternativesAr": [
+        "كوسوفو"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Kosovo.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Kosovo.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_7b7023e90cf6e6177648c3d7",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "كيريباس",
+      "alternativesAr": [
+        "كيريباس"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Kiribati.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Kiribati.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_c6e419f0ad5dacedc75b1163",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "كينيا",
+      "alternativesAr": [
+        "كينيا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Kenya.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Kenya.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_3374019f34ba10e38508f40b",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "لاتفيا",
+      "alternativesAr": [
+        "لاتفيا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Latvia.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Latvia.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_cc8309a1b92254219b4926b0",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "لاوس",
+      "alternativesAr": [
+        "لاوس"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Laos.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Laos.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_a64a4300fbb4a89ace2aa0e6",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "لوكسمبورغ",
+      "alternativesAr": [
+        "لوكسمبورغ"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Luxembourg.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Luxembourg.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_2dad1ad05f56e0801cc36292",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "ليبيريا",
+      "alternativesAr": [
+        "ليبيريا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Liberia.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Liberia.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_d1b15c3903ce8a1dde22cba5",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "ليتوانيا",
+      "alternativesAr": [
+        "ليتوانيا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Lithuania.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Lithuania.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_3808fb4b332bb97ac19ee634",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "ليختنشتاين",
+      "alternativesAr": [
+        "ليختنشتاين"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Liechtenstein.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Liechtenstein.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_20a23d9f56e0a7f79b8809e1",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "ليسوتو",
+      "alternativesAr": [
+        "ليسوتو"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Lesotho.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Lesotho.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_25b2045c775202f7ce37889a",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "مالاوي",
+      "alternativesAr": [
+        "مالاوي"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Malawi.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Malawi.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_ca57c425ee512921d7c13646",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "مالطا",
+      "alternativesAr": [
+        "مالطا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Malta.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Malta.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_a8940643c1389f21061d66b8",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "مالي",
+      "alternativesAr": [
+        "مالي"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Mali.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Mali.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_2be305dea2cbba65de90eeb5",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "ماليزيا",
+      "alternativesAr": [
+        "ماليزيا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Malaysia.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Malaysia.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_3335652ea6512b325acd835b",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "مدغشقر",
+      "alternativesAr": [
+        "مدغشقر"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Madagascar.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Madagascar.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_3f33850732a98a5c07fce340",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "مقدونيا (جمهورية مقدونيا اليوغسلافية)",
+      "alternativesAr": [
+        "مقدونيا (جمهورية مقدونيا اليوغسلافية)"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Macedonia.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Macedonia.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_42cb5cb40e7f90ccede77554",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "منغوليا",
+      "alternativesAr": [
+        "منغوليا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Mongolia.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Mongolia.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_cb141163e6db5fe7e3d1685d",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "موريتانيا",
+      "alternativesAr": [
+        "موريتانيا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Mauritania.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Mauritania.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_e6c864230f97566ccd8c4d32",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "موريشيوس",
+      "alternativesAr": [
+        "موريشيوس"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Mauritius.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Mauritius.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_e0585138c1743a2e86bf8f4f",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "موزمبيق",
+      "alternativesAr": [
+        "موزمبيق"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Mozambique.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Mozambique.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_ce41e6f7ad2cc50b64b48cbc",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "مولدوفا",
+      "alternativesAr": [
+        "مولدوفا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Moldova.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Moldova.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_2a033f2586aee85f392c5cbc",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "موناكو",
+      "alternativesAr": [
+        "موناكو"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Monaco.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Monaco.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_dd0167d8c0cf2cb953724d4b",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "ميانمار (بورما سابقا)",
+      "alternativesAr": [
+        "ميانمار (بورما سابقا)"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Myanmar.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Myanmar.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_fad25f35fd5e405f18d6f1a3",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "ميكرونيزيا",
+      "alternativesAr": [
+        "ميكرونيزيا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Micronesia.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Micronesia.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_1970d8981620e2335ddbd20f",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "ناميبيا",
+      "alternativesAr": [
+        "ناميبيا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Namibia.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Namibia.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_29493504d7e6963fe9843e5d",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "ناورو",
+      "alternativesAr": [
+        "ناورو"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Nauru.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Nauru.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_77663cfa2fc3ae316f4cf32a",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "نيبال",
+      "alternativesAr": [
+        "نيبال"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Nepal.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Nepal.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_89073bf5b3c2127a54d16dae",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "نيكاراغوا",
+      "alternativesAr": [
+        "نيكاراغوا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Nicaragua.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Nicaragua.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_dd1dc23840b889c855075acd",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "نيوزيلاندا",
+      "alternativesAr": [
+        "نيوزيلاندا"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-New-Zealand.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-New-Zealand.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_546d14e637bef1a86f4d164d",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "هايتي",
+      "alternativesAr": [
+        "هايتي"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Haiti.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Haiti.png",
+        "archived": false
+      }
+    },
+    {
+      "conceptId": "concept_00f3c36fe75e6ecf7c4c9f4a",
+      "category": "أعلام الدول",
+      "primaryAnswerAr": "هندوراس",
+      "alternativesAr": [
+        "هندوراس"
+      ],
+      "verificationStatus": "pending",
+      "approvalStatus": "pending",
+      "licenseVerificationStatus": "needs_verification",
+      "sourceName": "Dewall worldFlags",
+      "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",
+      "creator": null,
+      "license": null,
+      "licenseUrl": null,
+      "attribution": "Dewall worldFlags page",
+      "officialImage": {
+        "imageUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Honduras.png",
+        "originalUrl": "https://mu7as.github.io/dewall/source/images/countryFlags/flag-of-Honduras.png",
+        "archived": false
+      }
+    }
+  ]
+}
