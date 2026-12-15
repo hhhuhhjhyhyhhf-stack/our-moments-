@@ -300,8 +300,16 @@ function listChallengeCatalogPage({ category = "", search = "", offset = 0, limi
   }
   const safeOffset = Math.max(0, Number(offset) || 0)
   const safeLimit = Math.min(1000, Math.max(1, Number(limit) || 40))
+  const categoryCounts = {}
+  for (const currentCategory of CHALLENGE_CATEGORIES) {
+    categoryCounts[currentCategory] = (ITEM_DECK[currentCategory] || [])
+      .filter((item) => item.source === "Openverse" && resolveChallengeImage(item))
+      .length
+  }
   return {
     categories: CHALLENGE_CATEGORIES,
+    categoryCounts,
+    totalCatalog: Object.values(categoryCounts).reduce((sum, count) => sum + count, 0),
     total: items.length,
     offset: safeOffset,
     limit: safeLimit,

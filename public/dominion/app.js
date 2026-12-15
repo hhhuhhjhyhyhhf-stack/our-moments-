@@ -20,6 +20,11 @@ let reviewItems = []
 let approvedReviewIds = new Set()
 let rejectedReviewIds = new Set()
 let customReviewPhotos = []
+const CHALLENGE_CATEGORIES_FOR_STATS = [
+  "أعلام الدول", "الحيوانات", "الفواكه والخضروات", "وسائل النقل", "الرياضات",
+  "أشهر المباني", "الأطعمة", "الحرف والأدوات", "الطيور", "الكائنات البحرية",
+  "الملابس", "الألعاب", "الأفلام والمسلسلات", "المهن",
+]
 
 const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (character) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
@@ -304,6 +309,9 @@ function saveReviewChoices() {
     rejected: [...rejectedReviewIds],
   }))
   $("#review-count").textContent = `${approvedReviewIds.size} صورة مختارة`
+  $("#catalog-approved").textContent = String(approvedReviewIds.size)
+  $("#catalog-rejected").textContent = String(rejectedReviewIds.has("__all__") ? "الكل" : rejectedReviewIds.size)
+  $("#catalog-custom").textContent = String(customReviewPhotos.length)
 }
 
 async function loadReviewPage() {
@@ -317,6 +325,14 @@ async function loadReviewPage() {
     const response = await fetch(`/dominion/api/catalog?${params}`, { cache: "no-store" })
     if (!response.ok) throw new Error("تعذّر تحميل مراجعة الصور.")
     const data = await response.json()
+    $("#catalog-total").textContent = String(data.totalCatalog || data.total || "—")
+    const categoryGrid = $("#category-stats")
+    if (categoryGrid) {
+      categoryGrid.innerHTML = CHALLENGE_CATEGORIES_FOR_STATS.map((category) => {
+        const count = data.categoryCounts?.[category] || 0
+        return `<article class="category-stat"><span>${escapeHtml(category)}</span><strong>${count}</strong></article>`
+      }).join("")
+    }
     const remoteItems = (Array.isArray(data.items) ? data.items : []).filter((item) => !rejectedReviewIds.has(item.id))
     const customItems = customReviewPhotos
       .filter((item) => !reviewCategory || item.category === reviewCategory)

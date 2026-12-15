@@ -123,6 +123,14 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--peach); out
 .review-toolbar select, .review-toolbar input { min-height: 42px; border: 1px solid var(--line); border-radius: 10px; background: rgba(42,14,0,.58); color: var(--cream); padding: 0 10px; }
 .review-summary { display: flex; align-items: center; gap: 8px; margin: 12px 0; }
 .review-summary strong { margin-inline-end: auto; color: var(--peach); }
+.review-stats { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px; margin: 10px 0; }
+.review-stats article { display: grid; gap: 3px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: rgba(42,14,0,.38); text-align: center; }
+.review-stats small { color: var(--peach); font-size: 9px; }
+.review-stats strong { color: var(--cream); font-size: 20px; }
+.category-stats { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 6px; margin: 8px 0 12px; }
+.category-stat { display: grid; gap: 2px; min-height: 54px; padding: 7px; border: 1px solid var(--line); border-radius: 10px; background: rgba(90,31,0,.25); text-align: center; }
+.category-stat span { color: var(--peach); font-size: 8px; }
+.category-stat strong { font-size: 14px; }
 .review-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; }
 .review-card { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: rgba(42,14,0,.44); transition: .18s; }
 .review-card.selected { border-color: #65C466; box-shadow: 0 0 18px rgba(101,196,102,.24); }
