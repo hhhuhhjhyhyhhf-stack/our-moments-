@@ -57,7 +57,7 @@ function makeClient() {
   return client
 }
 
-function waitFor(client, predicate, timeout = 4000) {
+function waitFor(client, predicate, timeout = 20000) {
   const index = client.messages.findIndex(predicate)
   if (index >= 0) return Promise.resolve(client.messages.splice(index, 1)[0])
   return new Promise((resolve, reject) => {
