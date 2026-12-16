@@ -455,6 +455,31 @@ test("standalone preview creates a solo room and starts images", async () => {
   assert.deepEqual(state.timers, { A: 45, B: 45 })
 })
 
+test("standalone preview applies an edited image override", async () => {
+  const host = makeClient()
+  await new Promise((resolve, reject) => {
+    host.socket.once("open", resolve)
+    host.socket.once("error", reject)
+  })
+  send(host, {
+    type: "preview",
+    name: "محرر الصور",
+    categories: ["ماركات السيارات"],
+    approvedImageIds: ["concept_b8510932dad3ddf0fc34661a"],
+    reviewMode: "selected",
+    editedImageOverrides: [{
+      id: "concept_b8510932dad3ddf0fc34661a",
+      image: "data:image/png;base64,aGVsbG8=",
+    }],
+  })
+  await waitFor(host, (message) => message.type === "lobby")
+  send(host, { type: "start" })
+  const state = await waitFor(host, (message) => message.type === "state")
+  assert.equal(state.phase, "playing")
+  assert.equal(state.item.category, "ماركات السيارات")
+  assert.equal(state.item.image, "data:image/png;base64,aGVsbG8=")
+})
+
 test("standalone preview applies the configured team duration", async () => {
   const host = makeClient()
   await new Promise((resolve, reject) => {

@@ -101,6 +101,32 @@
           <span id="review-page-label">صفحة 1</span>
           <button id="review-next" class="secondary-button" type="button">التالي</button>
         </nav>
+        <div id="image-editor-modal" class="image-editor-modal hidden" role="dialog" aria-modal="true" aria-labelledby="image-editor-title">
+          <div class="image-editor-card">
+            <header class="image-editor-header">
+              <div>
+                <p class="eyebrow">محرر الصور</p>
+                <h2 id="image-editor-title">تعديل الصورة</h2>
+              </div>
+              <button id="close-image-editor" class="ghost-button" type="button">إغلاق</button>
+            </header>
+            <div class="image-editor-toolbar">
+              <button type="button" class="secondary-button editor-tool active" data-editor-tool="mask">تغطية مستطيلة</button>
+              <button type="button" class="secondary-button editor-tool" data-editor-tool="crop">قص الصورة</button>
+              <label>لون التغطية
+                <input id="editor-mask-color" type="color" value="#ffe2c2">
+              </label>
+              <button id="editor-undo" class="ghost-button" type="button">تراجع</button>
+              <button id="editor-reset" class="ghost-button" type="button">استعادة الأصل</button>
+            </div>
+            <div class="image-editor-stage">
+              <canvas id="image-editor-canvas"></canvas>
+            </div>
+            <footer class="image-editor-footer">
+              <button id="save-image-edit" class="primary-button" type="button">حفظ التعديل</button>
+            </footer>
+          </div>
+        </div>
       </section>
 
       <section id="lobby-view" class="view lobby-view hidden">

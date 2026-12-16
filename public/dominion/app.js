@@ -20,6 +20,15 @@ let reviewItems = []
 let approvedReviewIds = new Set()
 let rejectedReviewIds = new Set()
 let customReviewPhotos = []
+let editedReviewImages = new Map()
+let activeEditorItem = null
+let editorTool = "mask"
+let editorBaseImage = null
+let editorHistory = []
+let editorDrawing = false
+let editorStart = null
+let editorPreviewBox = null
+const editedImagesStorageKey = "challenge-edited-images-v1"
 const CHALLENGE_CATEGORIES_FOR_STATS = [
   "أعلام الدول", "الحيوانات", "الفواكه", "الخضروات", "ماركات السيارات", "وسائل النقل", "الرياضات",
   "أشهر المباني", "الأطعمة", "الحرف والأدوات", "الطيور", "الكائنات البحرية",
@@ -247,6 +256,7 @@ async function createRoom(event) {
   const selectedCategories = [...document.querySelectorAll(".category-option input:checked")].map((input) => input.value)
   if (!selectedCategories.length) { $("#setup-error").textContent = "اختر تصنيفًا واحدًا على الأقل."; return }
   const approvedImageIds = [...approvedReviewIds]
+  const editedImageOverrides = [...editedReviewImages.entries()].map(([id, image]) => ({ id, image }))
   if (window.parent === window) {
     ensureConnection()
     const sendPreview = () => send({
@@ -255,6 +265,7 @@ async function createRoom(event) {
       categories: selectedCategories,
       teamDurationSeconds,
       approvedImageIds,
+      editedImageOverrides,
       reviewMode: approvedReviewIds.size > 0 || rejectedReviewIds.size > 0 ? "selected" : "all",
     })
     if (socket.readyState === WebSocket.OPEN) sendPreview()
@@ -270,6 +281,7 @@ async function createRoom(event) {
     categories: selectedCategories,
     teamDurationSeconds,
     approvedImageIds,
+    editedImageOverrides,
     reviewMode: approvedReviewIds.size > 0 || rejectedReviewIds.size > 0 ? "selected" : "all",
     accessToken,
   })
@@ -323,6 +335,91 @@ function saveReviewChoices() {
   $("#catalog-custom").textContent = String(customReviewPhotos.length)
 }
 
+function loadEditedReviewImages() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(editedImagesStorageKey) || "{}")
+    editedReviewImages = new Map(Object.entries(stored).filter(([, value]) => typeof value === "string"))
+  } catch {
+    editedReviewImages = new Map()
+  }
+}
+
+function saveEditedReviewImages() {
+  localStorage.setItem(editedImagesStorageKey, JSON.stringify(Object.fromEntries(editedReviewImages)))
+}
+
+function restoreEditorSnapshot() {
+  const canvas = $("#image-editor-canvas")
+  if (!canvas || !editorBaseImage) return
+  const context = canvas.getContext("2d")
+  context.clearRect(0, 0, canvas.width, canvas.height)
+  context.drawImage(editorBaseImage, 0, 0, canvas.width, canvas.height)
+}
+
+function pushEditorSnapshot() {
+  const canvas = $("#image-editor-canvas")
+  if (!canvas) return
+  editorHistory.push(canvas.toDataURL("image/png"))
+  if (editorHistory.length > 20) editorHistory.shift()
+}
+
+async function openImageEditor(item) {
+  activeEditorItem = item
+  editorTool = "mask"
+  editorHistory = []
+  document.querySelectorAll(".editor-tool").forEach((button) => {
+    button.classList.toggle("active", button.dataset.editorTool === "mask")
+  })
+  $("#image-editor-title").textContent = `تعديل ${item.answer}`
+  $("#image-editor-modal").classList.remove("hidden")
+
+  const canvas = $("#image-editor-canvas")
+  const context = canvas.getContext("2d")
+  const source = editedReviewImages.get(item.id) || item.image
+  let imageUrl = source
+  try {
+    if (/^https?:/.test(source)) {
+      const response = await fetch(source, { mode: "cors", cache: "no-store" })
+      if (response.ok) imageUrl = URL.createObjectURL(await response.blob())
+    }
+  } catch {
+    imageUrl = source
+  }
+
+  await new Promise((resolve, reject) => {
+    const image = new Image()
+    image.onload = () => resolve(image)
+    image.onerror = () => reject(new Error("تعذّر تحميل الصورة للتعديل."))
+    image.src = imageUrl
+  }).then((image) => {
+    const maxWidth = Math.min(920, window.innerWidth - 80)
+    const maxHeight = Math.min(620, window.innerHeight - 220)
+    const scale = Math.min(maxWidth / image.naturalWidth, maxHeight / image.naturalHeight, 1)
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale))
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale))
+    editorBaseImage = image
+    restoreEditorSnapshot()
+  }).catch((error) => showToast(error.message))
+}
+
+function closeImageEditor() {
+  $("#image-editor-modal").classList.add("hidden")
+  activeEditorItem = null
+  editorPreviewBox = null
+  editorBaseImage = null
+}
+
+function getEditorPoint(event) {
+  const canvas = $("#image-editor-canvas")
+  const rect = canvas.getBoundingClientRect()
+  const clientX = event.touches?.[0]?.clientX ?? event.clientX
+  const clientY = event.touches?.[0]?.clientY ?? event.clientY
+  return {
+    x: Math.max(0, Math.min(canvas.width, (clientX - rect.left) * canvas.width / rect.width)),
+    y: Math.max(0, Math.min(canvas.height, (clientY - rect.top) * canvas.height / rect.height)),
+  }
+}
+
 async function loadReviewPage() {
   const params = new URLSearchParams({
     category: reviewCategory,
@@ -360,7 +457,7 @@ async function loadReviewPage() {
       const selected = approvedReviewIds.has(item.id)
       const rejected = rejectedReviewIds.has(item.id)
       return `<article class="review-card ${selected ? "selected" : ""} ${rejected ? "rejected" : ""}" data-id="${escapeHtml(item.id)}">
-        <img src="${escapeHtml(item.image)}" data-fallback="${escapeHtml(item.originalUrl || "")}" alt="${escapeHtml(item.answer)}" loading="lazy">
+        <img src="${escapeHtml(editedReviewImages.get(item.id) || item.image)}" data-fallback="${escapeHtml(item.originalUrl || "")}" alt="${escapeHtml(item.answer)}" loading="lazy">
         <div class="review-card-meta">
           <strong>${escapeHtml(item.answer)}</strong>
           <small>${escapeHtml(item.category)}</small>
@@ -368,6 +465,7 @@ async function loadReviewPage() {
           <div class="review-card-actions">
             <button type="button" class="review-approve" data-action="approve">اعتماد</button>
             <button type="button" class="review-reject" data-action="reject">رفض</button>
+            <button type="button" class="review-edit" data-action="edit">تعديل</button>
           </div>
         </div>
       </article>`
@@ -386,6 +484,11 @@ async function loadReviewPage() {
       card.querySelectorAll("button").forEach((button) => {
         button.addEventListener("click", () => {
           const id = card.dataset.id
+          if (button.dataset.action === "edit") {
+            const item = reviewItems.find((entry) => entry.id === id)
+            if (item) void openImageEditor(item)
+            return
+          }
           if (button.dataset.action === "approve") {
             approvedReviewIds.add(id)
             rejectedReviewIds.delete(id)
@@ -425,6 +528,7 @@ function leaveRoom() {
 }
 
 async function initialize() {
+  loadEditedReviewImages()
   const categories = [
     "أعلام الدول", "الحيوانات", "الفواكه", "الخضروات", "ماركات السيارات", "وسائل النقل", "الرياضات",
     "أشهر المباني", "الأطعمة", "الحرف والأدوات", "الطيور",
@@ -560,6 +664,103 @@ async function initialize() {
     const duration = $("#team-duration").valueAsNumber
     if (Number.isInteger(duration) && duration >= 15 && duration <= 180 && duration % 15 === 0) {
       $("#team-duration-summary").textContent = `${duration} ثانية لكل فريق`
+    }
+  })
+  $("#close-image-editor").addEventListener("click", closeImageEditor)
+  document.querySelectorAll(".editor-tool").forEach((button) => {
+    button.addEventListener("click", () => {
+      editorTool = button.dataset.editorTool
+      document.querySelectorAll(".editor-tool").forEach((tool) => tool.classList.toggle("active", tool === button))
+    })
+  })
+  const editorCanvas = $("#image-editor-canvas")
+  editorCanvas.addEventListener("pointerdown", (event) => {
+    if (!editorBaseImage) return
+    pushEditorSnapshot()
+    editorDrawing = true
+    editorStart = getEditorPoint(event)
+    editorCanvas.setPointerCapture?.(event.pointerId)
+  })
+  editorCanvas.addEventListener("pointermove", (event) => {
+    if (!editorDrawing) return
+    const point = getEditorPoint(event)
+    editorPreviewBox = {
+      x: Math.min(editorStart.x, point.x),
+      y: Math.min(editorStart.y, point.y),
+      width: Math.abs(point.x - editorStart.x),
+      height: Math.abs(point.y - editorStart.y),
+    }
+    restoreEditorSnapshot()
+    const context = editorCanvas.getContext("2d")
+    context.save()
+    context.strokeStyle = "#FF6A00"
+    context.lineWidth = 3
+    context.setLineDash([10, 7])
+    context.strokeRect(editorPreviewBox.x, editorPreviewBox.y, editorPreviewBox.width, editorPreviewBox.height)
+    context.restore()
+  })
+  editorCanvas.addEventListener("pointerup", (event) => {
+    if (!editorDrawing) return
+    editorDrawing = false
+    const point = getEditorPoint(event)
+    const box = editorPreviewBox || {
+      x: Math.min(editorStart.x, point.x),
+      y: Math.min(editorStart.y, point.y),
+      width: Math.abs(point.x - editorStart.x),
+      height: Math.abs(point.y - editorStart.y),
+    }
+    if (box.width < 8 || box.height < 8) {
+      editorPreviewBox = null
+      restoreEditorSnapshot()
+      return
+    }
+    if (editorTool === "mask") {
+      const context = editorCanvas.getContext("2d")
+      context.fillStyle = $("#editor-mask-color").value
+      context.fillRect(box.x, box.y, box.width, box.height)
+    } else {
+      const cropped = document.createElement("canvas")
+      cropped.width = Math.max(1, Math.round(box.width))
+      cropped.height = Math.max(1, Math.round(box.height))
+      cropped.getContext("2d").drawImage(editorCanvas, box.x, box.y, box.width, box.height, 0, 0, cropped.width, cropped.height)
+      editorCanvas.width = cropped.width
+      editorCanvas.height = cropped.height
+      editorCanvas.getContext("2d").drawImage(cropped, 0, 0)
+    }
+    editorPreviewBox = null
+  })
+  $("#editor-undo").addEventListener("click", () => {
+    const snapshot = editorHistory.pop()
+    if (!snapshot) return
+    const image = new Image()
+    image.onload = () => {
+      const canvas = $("#image-editor-canvas")
+      const context = canvas.getContext("2d")
+      context.clearRect(0, 0, canvas.width, canvas.height)
+      context.drawImage(image, 0, 0, canvas.width, canvas.height)
+    }
+    image.src = snapshot
+  })
+  $("#editor-reset").addEventListener("click", () => {
+    pushEditorSnapshot()
+    restoreEditorSnapshot()
+  })
+  $("#save-image-edit").addEventListener("click", () => {
+    if (!activeEditorItem) return
+    const canvas = $("#image-editor-canvas")
+    const dataUrl = canvas.toDataURL("image/png")
+    if (dataUrl.length > 5 * 1024 * 1024) {
+      showToast("الصورة المعدلة كبيرة جدًا. قصرها أو قلل مساحتها.")
+      return
+    }
+    editedReviewImages.set(activeEditorItem.id, dataUrl)
+    try {
+      saveEditedReviewImages()
+      closeImageEditor()
+      void loadReviewPage()
+      showToast("حُفظ تعديل الصورة.")
+    } catch {
+      showToast("تعذّر حفظ التعديل في المتصفح.")
     }
   })
   $("#join-form").addEventListener("submit", joinRoom)

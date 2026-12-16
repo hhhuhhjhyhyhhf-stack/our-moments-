@@ -706,10 +706,14 @@ function lobbyState(room, viewerId) {
 
 async function nextItem(room) {
   const pool = room.selectedCategories.flatMap((category) => ITEM_DECK[category].map((item) => {
-    const image = resolveChallengeImage(item)
+    let image = resolveChallengeImage(item)
     const conceptId = item.id?.startsWith("concept_")
       ? item.id
       : `legacy_${category}_${String(item.answer || "").trim()}`
+    const editedImage = room.editedImageOverrides?.get(conceptId)
+    if (typeof editedImage === "string" && (editedImage.startsWith("data:image/") || editedImage.startsWith("/dominion/"))) {
+      image = editedImage
+    }
     return image ? { ...item, id: conceptId, image, category } : null
   }).filter(Boolean))
   if (pool.length === 0) {
@@ -865,6 +869,13 @@ async function handleCreate(socket, message) {
     : []
   if (!selectedCategories.length) throw new Error("اختر تصنيفًا واحدًا على الأقل.")
   const teamDurationSeconds = getTeamDurationSeconds(message.teamDurationSeconds)
+  const editedImageOverrides = new Map(
+    (Array.isArray(message.editedImageOverrides) ? message.editedImageOverrides : [])
+      .filter((entry) => entry && typeof entry.id === "string" && typeof entry.image === "string")
+      .filter((entry) => entry.image.startsWith("data:image/") || entry.image.startsWith("/dominion/"))
+      .filter((entry) => entry.image.length <= 7 * 1024 * 1024)
+      .map((entry) => [entry.id, entry.image])
+  )
   const teamNames = { A: "الفريق الأول", B: "الفريق الثاني" }
   const authenticatedMember = await authenticateMember(message.accessToken)
   const code = roomCode()
@@ -876,6 +887,7 @@ async function handleCreate(socket, message) {
     teamNames,
     selectedCategories,
     teamDurationSeconds,
+    editedImageOverrides,
     approvedImageIds: message.reviewMode === "selected" && Array.isArray(message.approvedImageIds)
       ? new Set(message.approvedImageIds.map((id) => String(id)).filter(Boolean))
       : null,
@@ -898,6 +910,13 @@ async function handlePreview(socket, message) {
     : []
   if (!selectedCategories.length) throw new Error("اختر تصنيفًا واحدًا على الأقل.")
   const teamDurationSeconds = getTeamDurationSeconds(message.teamDurationSeconds)
+  const editedImageOverrides = new Map(
+    (Array.isArray(message.editedImageOverrides) ? message.editedImageOverrides : [])
+      .filter((entry) => entry && typeof entry.id === "string" && typeof entry.image === "string")
+      .filter((entry) => entry.image.startsWith("data:image/") || entry.image.startsWith("/dominion/"))
+      .filter((entry) => entry.image.length <= 7 * 1024 * 1024)
+      .map((entry) => [entry.id, entry.image])
+  )
   const code = "TEST" + roomCode().slice(0, 1)
   const hostId = `preview-${randomUUID()}`
   const approvedImageIds = message.reviewMode === "selected" && Array.isArray(message.approvedImageIds)
@@ -909,6 +928,7 @@ async function handlePreview(socket, message) {
     teamNames: { A: "الفريق الأول", B: "الفريق الثاني" },
     selectedCategories,
     teamDurationSeconds,
+    editedImageOverrides,
     approvedImageIds,
     members: new Map([[hostId, { id: hostId, name, team: null, isHost: true }]]),
     sockets: new Set([socket]),
