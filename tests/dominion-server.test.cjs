@@ -175,6 +175,51 @@ test("challenge library counts unique concepts and one official image per concep
   assert.equal(page.items.filter((item) => item.category === "أعلام الدول").length, 196)
 })
 
+test("animal concepts use one unique approved image from the authorized sources", () => {
+  const category = "الحيوانات"
+  const concepts = CHALLENGE_CONCEPT_CATALOG.categories[category]
+  const page = listChallengeCatalogPage({ category, limit: 1000 })
+  const imageUrls = new Set()
+  const answerOwners = new Map()
+  const normalizeAnswer = (value) => String(value)
+    .normalize("NFKC")
+    .replace(/[ـًٌٍَُِّْ]/g, "")
+    .replace(/[إأآا]/g, "ا")
+    .replace(/ى/g, "ي")
+    .replace(/ؤ/g, "و")
+    .replace(/ئ/g, "ي")
+    .replace(/ة/g, "ه")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/^ال/, "")
+
+  assert.ok(concepts.length > 200)
+  assert.equal(page.categoryCounts[category], concepts.length)
+  assert.equal(page.items.length, concepts.length)
+  for (const concept of concepts) {
+    const sourceHost = new URL(concept.sourceUrl).hostname
+    const imageHost = new URL(concept.officialImage.imageUrl).hostname
+    assert.equal(concept.category, category)
+    assert.equal(concept.approvalStatus, "approved")
+    assert.equal(concept.verificationStatus, "approved")
+    assert.equal(concept.licenseVerificationStatus, "permission_reported")
+    assert.match(concept.licensePermissionEvidence, /project owner reports/i)
+    assert.ok(["www.7ywn.com", "www.animals-wd.com"].includes(sourceHost))
+    assert.equal(imageHost, sourceHost)
+    assert.equal(concept.officialImage.originalUrl, concept.officialImage.imageUrl)
+    assert.equal(concept.officialImage.archived, false)
+    assert.ok(concept.alternativesAr.includes(concept.primaryAnswerAr))
+    assert.equal(imageUrls.has(concept.officialImage.imageUrl), false)
+    imageUrls.add(concept.officialImage.imageUrl)
+    for (const answer of concept.alternativesAr) {
+      const answerKey = normalizeAnswer(answer)
+      const existingOwner = answerOwners.get(answerKey)
+      assert.ok(!existingOwner || existingOwner === concept.conceptId, `Ambiguous animal answer: ${answer}`)
+      answerOwners.set(answerKey, concept.conceptId)
+    }
+  }
+})
+
 test("private rooms require the invite code and start a server-owned match", async () => {
   const host = makeClient()
   await new Promise((resolve, reject) => {
