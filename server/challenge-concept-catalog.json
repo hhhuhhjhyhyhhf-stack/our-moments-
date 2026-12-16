@@ -1,7 +1,7 @@
 {
   "targetConcepts": 5000,
-  "verifiedApprovedConcepts": 961,
-  "remainingConceptsTo5000": 4039,
+  "verifiedApprovedConcepts": 1043,
+  "remainingConceptsTo5000": 3957,
   "duplicateRecordsSkipped": 9124,
   "categories": {
     "أشهر المباني": [
@@ -24966,23 +24966,2484 @@
           "archived": false
         }
       }
+    ],
+    "الخضروات": [
+      {
+        "conceptId": "concept_d46071650bccffa716e69b2b",
+        "category": "الخضروات",
+        "primaryAnswerAr": "لسان إبليس",
+        "alternativesAr": [
+          "لسان إبليس",
+          "Devil's Tongue"
+        ],
+        "alternativeNamesEn": [
+          "Devil's Tongue"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/amorphophallus-konjac",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/5f3f4a1d-amorphophallus-konjac-3-200x105.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/5f3f4a1d-amorphophallus-konjac-3-200x105.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "Devil's Tongue",
+        "sourceImageAlt": "Devil's Tongue (Amorphophallus konjac) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_8ff52c91ed7d509440aa7fbf",
+        "category": "الخضروات",
+        "primaryAnswerAr": "قلقاس",
+        "alternativesAr": [
+          "قلقاس",
+          "Taro"
+        ],
+        "alternativeNamesEn": [
+          "Taro"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/colocasia-esculenta",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/872e1ff1-Starr_060329-6831_Colocasia_esculenta-1-200x150.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/872e1ff1-Starr_060329-6831_Colocasia_esculenta-1-200x150.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "Taro",
+        "sourceImageAlt": "Taro (Colocasia esculenta) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_fdf862a788852866af288f82",
+        "category": "الخضروات",
+        "primaryAnswerAr": "أمارانث ثلاثي الألوان",
+        "alternativesAr": [
+          "أمارانث ثلاثي الألوان",
+          "Joseph's-coat"
+        ],
+        "alternativeNamesEn": [
+          "Joseph's-coat"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/amaranthus-tricolor",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/ab655516-shutterstock_2648597367-200x139.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/ab655516-shutterstock_2648597367-200x139.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "Joseph's-coat",
+        "sourceImageAlt": "Joseph's-coat (Amaranthus tricolor) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_8373450a5ab5593e38993ca6",
+        "category": "الخضروات",
+        "primaryAnswerAr": "فلفل كايين",
+        "alternativesAr": [
+          "فلفل كايين",
+          "Cayenne pepper"
+        ],
+        "alternativeNamesEn": [
+          "Cayenne pepper"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/capsicum-annuum",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/e1867f2a-KPPCONT_054821_fullsize-200x113.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/e1867f2a-KPPCONT_054821_fullsize-200x113.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "Cayenne pepper",
+        "sourceImageAlt": "Cayenne pepper (Capsicum annuum) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_10cf316c124d98cf35a58dda",
+        "category": "الخضروات",
+        "primaryAnswerAr": "رجلة",
+        "alternativesAr": [
+          "رجلة",
+          "Purslane"
+        ],
+        "alternativeNamesEn": [
+          "Purslane"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/portulaca-oleracea",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/b96271d3-8c16b0c0d922ece3ec0e2be17e2f46e0b0486104-1-200x142.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/b96271d3-8c16b0c0d922ece3ec0e2be17e2f46e0b0486104-1-200x142.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "Purslane",
+        "sourceImageAlt": "Purslane (Portulaca oleracea) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_f48116cfd8b6cc83e6dd155d",
+        "category": "الخضروات",
+        "primaryAnswerAr": "قلقاس سهمي الأوراق",
+        "alternativesAr": [
+          "قلقاس سهمي الأوراق",
+          "Arrowleaf elephant's ear"
+        ],
+        "alternativeNamesEn": [
+          "Arrowleaf elephant's ear"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/xanthosoma-sagittifolium",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/b874490c-Xanthosoma%20sagittifolium%20(1)-1-200x150.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/b874490c-Xanthosoma%20sagittifolium%20(1)-1-200x150.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "Arrowleaf elephant's ear",
+        "sourceImageAlt": "Arrowleaf elephant's ear (Xanthosoma sagittifolium) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_e86964d429b787cbea7b4a66",
+        "category": "الخضروات",
+        "primaryAnswerAr": "يام قدم الفيل",
+        "alternativesAr": [
+          "يام قدم الفيل",
+          "Elephant Foot Yam"
+        ],
+        "alternativeNamesEn": [
+          "Elephant Foot Yam"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/amorphophallus-paeoniifolius",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/2a9f78e3-Elephant_foot_yam_-_%E0%B4%9A%E0%B5%87%E0%B4%A8_01-200x150.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/2a9f78e3-Elephant_foot_yam_-_%E0%B4%9A%E0%B5%87%E0%B4%A8_01-200x150.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "Elephant Foot Yam",
+        "sourceImageAlt": "Elephant Foot Yam (Amorphophallus paeoniifolius) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_f8284f836ea1acb6590edd97",
+        "category": "الخضروات",
+        "primaryAnswerAr": "كرنب البحر الكبير",
+        "alternativesAr": [
+          "كرنب البحر الكبير",
+          "greater sea-kale"
+        ],
+        "alternativeNamesEn": [
+          "greater sea-kale"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/crambe-cordifolia",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/7f49f8d2-sea-kale-seed-pods-hand-e1341439278485-200x165.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/7f49f8d2-sea-kale-seed-pods-hand-e1341439278485-200x165.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "greater sea-kale",
+        "sourceImageAlt": "greater sea-kale (Crambe cordifolia) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_067d83642a45da492b3e51c4",
+        "category": "الخضروات",
+        "primaryAnswerAr": "بروكلي",
+        "alternativesAr": [
+          "بروكلي",
+          "broccoli"
+        ],
+        "alternativeNamesEn": [
+          "broccoli"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/brassica-oleracea",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/e4226aa6-broccoli-200x133.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/e4226aa6-broccoli-200x133.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "broccoli",
+        "sourceImageAlt": "broccoli (Brassica oleracea) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_08ddff4ebe39249a9208cd30",
+        "category": "الخضروات",
+        "primaryAnswerAr": "زنجبيل",
+        "alternativesAr": [
+          "زنجبيل",
+          "ginger"
+        ],
+        "alternativeNamesEn": [
+          "ginger"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/zingiber-officinale",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/b705a96f-Zingiber%20officinale-1-200x133.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/b705a96f-Zingiber%20officinale-1-200x133.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "ginger",
+        "sourceImageAlt": "ginger (Zingiber officinale) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_2b055bc952a367b56396b774",
+        "category": "الخضروات",
+        "primaryAnswerAr": "بصل",
+        "alternativesAr": [
+          "بصل",
+          "bulb onion"
+        ],
+        "alternativeNamesEn": [
+          "bulb onion"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/allium-cepa",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/7e065393-Red-Onions-200x170.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/7e065393-Red-Onions-200x170.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "bulb onion",
+        "sourceImageAlt": "bulb onion (Allium cepa) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_4ea511963388132dd56b3b23",
+        "category": "الخضروات",
+        "primaryAnswerAr": "كوسة",
+        "alternativesAr": [
+          "كوسة",
+          "zucchini"
+        ],
+        "alternativeNamesEn": [
+          "zucchini"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/cucurbita-pepo",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/a5ad6fb0-zucchini-200x134.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/a5ad6fb0-zucchini-200x134.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "zucchini",
+        "sourceImageAlt": "zucchini (Cucurbita pepo) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_0e91012edad64c66eedb778e",
+        "category": "الخضروات",
+        "primaryAnswerAr": "الفول السوداني الأمريكي",
+        "alternativesAr": [
+          "الفول السوداني الأمريكي",
+          "American groundnut"
+        ],
+        "alternativeNamesEn": [
+          "American groundnut"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/apios-americana",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/fe1886bc-apios_americana-200x150.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/fe1886bc-apios_americana-200x150.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "American groundnut",
+        "sourceImageAlt": "American groundnut (Apios americana) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_1f17466573ed74fc57a5fd52",
+        "category": "الخضروات",
+        "primaryAnswerAr": "فاصوليا خضراء",
+        "alternativesAr": [
+          "فاصوليا خضراء",
+          "green bean"
+        ],
+        "alternativeNamesEn": [
+          "green bean"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/phaseolus-vulgaris",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/9b1cc457-2b99870fffab5bb44d5d2b7b964d1c225288dcc9-1-200x267.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/9b1cc457-2b99870fffab5bb44d5d2b7b964d1c225288dcc9-1-200x267.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "green bean",
+        "sourceImageAlt": "green bean (Phaseolus vulgaris) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_41024084d2e27b7db74265a6",
+        "category": "الخضروات",
+        "primaryAnswerAr": "ثوم",
+        "alternativesAr": [
+          "ثوم",
+          "garlic"
+        ],
+        "alternativeNamesEn": [
+          "garlic"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/allium-sativum",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/3bd95fa2-d5ab9ce37a64d9ce8e05aea4d56c541d86128ff1-1-200x150.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/3bd95fa2-d5ab9ce37a64d9ce8e05aea4d56c541d86128ff1-1-200x150.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "garlic",
+        "sourceImageAlt": "garlic (Allium sativum) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_5a45cff674e87199067b0835",
+        "category": "الخضروات",
+        "primaryAnswerAr": "طماطم",
+        "alternativesAr": [
+          "طماطم",
+          "tomato plant"
+        ],
+        "alternativeNamesEn": [
+          "tomato plant"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/solanum-lycopersicum",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/8388df22-12051ce5dd6ba3866e0e717e2935e90dfae49b94-1-200x150.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/8388df22-12051ce5dd6ba3866e0e717e2935e90dfae49b94-1-200x150.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "tomato plant",
+        "sourceImageAlt": "tomato plant (Solanum lycopersicum) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_11a3360656adc278501a3547",
+        "category": "الخضروات",
+        "primaryAnswerAr": "بطاطا حلوة",
+        "alternativesAr": [
+          "بطاطا حلوة",
+          "sweet potato"
+        ],
+        "alternativeNamesEn": [
+          "sweet potato"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/ipomoea-batatas",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/caf8cbfc-Ipomoea_batatas_006-200x150.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/caf8cbfc-Ipomoea_batatas_006-200x150.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "sweet potato",
+        "sourceImageAlt": "sweet potato (Ipomoea batatas) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_08909ceb8c1f72ad7b86cafd",
+        "category": "الخضروات",
+        "primaryAnswerAr": "قرع زبدة",
+        "alternativesAr": [
+          "قرع زبدة",
+          "Butternut Pumpkin"
+        ],
+        "alternativeNamesEn": [
+          "Butternut Pumpkin"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/cucurbita-moschata",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/40bf9ec1-49c4e78ee26cdc06f0a126b898497765df0d9171-1-200x133.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/40bf9ec1-49c4e78ee26cdc06f0a126b898497765df0d9171-1-200x133.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "Butternut Pumpkin",
+        "sourceImageAlt": "Butternut Pumpkin (Cucurbita moschata) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_e91c254ad58860a02c788dfb",
+        "category": "الخضروات",
+        "primaryAnswerAr": "بطاطس",
+        "alternativesAr": [
+          "بطاطس",
+          "potato"
+        ],
+        "alternativeNamesEn": [
+          "potato"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/solanum-tuberosum",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/6545ae66-16432620b1385d2fc023e391fc28d82c3fe58f01-1-200x150.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/6545ae66-16432620b1385d2fc023e391fc28d82c3fe58f01-1-200x150.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "potato",
+        "sourceImageAlt": "potato (Solanum tuberosum) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_c055212dee1a30bda01674d4",
+        "category": "الخضروات",
+        "primaryAnswerAr": "كرلا",
+        "alternativesAr": [
+          "كرلا",
+          "balsampear"
+        ],
+        "alternativeNamesEn": [
+          "balsampear"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/momordica-charantia",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/b5bd9886-balsampear-200x133.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/b5bd9886-balsampear-200x133.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "balsampear",
+        "sourceImageAlt": "balsampear (Momordica charantia) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_62ff0731bac8f52a2d74f956",
+        "category": "الخضروات",
+        "primaryAnswerAr": "لوكوتو",
+        "alternativesAr": [
+          "لوكوتو",
+          "rocoto"
+        ],
+        "alternativeNamesEn": [
+          "rocoto"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/capsicum-pubescens",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/be1d6d9a-IMG20210326093103-200x150.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/be1d6d9a-IMG20210326093103-200x150.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "rocoto",
+        "sourceImageAlt": "rocoto (Capsicum pubescens) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_f7d9f5a90479d6328a5534fd",
+        "category": "الخضروات",
+        "primaryAnswerAr": "ثوم بري",
+        "alternativesAr": [
+          "ثوم بري",
+          "ramp"
+        ],
+        "alternativeNamesEn": [
+          "ramp"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/allium-tricoccum",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/9a56d631-2b4008577d231b01103f87f9d91820328bfc404e-1-200x150.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/9a56d631-2b4008577d231b01103f87f9d91820328bfc404e-1-200x150.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "ramp",
+        "sourceImageAlt": "ramp (Allium tricoccum) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_79add58cfef52970d81a607e",
+        "category": "الخضروات",
+        "primaryAnswerAr": "شمندر",
+        "alternativesAr": [
+          "شمندر",
+          "common beet"
+        ],
+        "alternativeNamesEn": [
+          "common beet"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/beta-vulgaris",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/381ec5e7-beets-beetroot-table-beet-Root-vegetable-200x133.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/381ec5e7-beets-beetroot-table-beet-Root-vegetable-200x133.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "common beet",
+        "sourceImageAlt": "common beet (Beta vulgaris) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_93557e4dffa7d6b9fd9797ba",
+        "category": "الخضروات",
+        "primaryAnswerAr": "قطيفة نحيلة",
+        "alternativesAr": [
+          "قطيفة نحيلة",
+          "slender amaranth"
+        ],
+        "alternativeNamesEn": [
+          "slender amaranth"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/amaranthus-viridis",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/e9dd19f0-Amaranthus%20viridis-1-200x150.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/e9dd19f0-Amaranthus%20viridis-1-200x150.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "slender amaranth",
+        "sourceImageAlt": "slender amaranth (Amaranthus viridis) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_4a7ce928c59008dd82af21fd",
+        "category": "الخضروات",
+        "primaryAnswerAr": "فلفل حار",
+        "alternativesAr": [
+          "فلفل حار",
+          "chili pepper"
+        ],
+        "alternativeNamesEn": [
+          "chili pepper"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/capsicum-frutescens",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/b05dedd5-c4d1ab06ea2b62ef1df7907f753c82dc19ef161d-1-200x135.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/b05dedd5-c4d1ab06ea2b62ef1df7907f753c82dc19ef161d-1-200x135.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "chili pepper",
+        "sourceImageAlt": "chili pepper (Capsicum frutescens) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_2bf3c299a5f51c13b8fcff57",
+        "category": "الخضروات",
+        "primaryAnswerAr": "قرع شتوي",
+        "alternativesAr": [
+          "قرع شتوي",
+          "winter squash"
+        ],
+        "alternativeNamesEn": [
+          "winter squash"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/cucurbita-maxima",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/097e442a-Cucurbita%20maxima-200x133.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/097e442a-Cucurbita%20maxima-200x133.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "winter squash",
+        "sourceImageAlt": "winter squash (Cucurbita maxima) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_70ab13bffdb0992d786a0570",
+        "category": "الخضروات",
+        "primaryAnswerAr": "آجي",
+        "alternativesAr": [
+          "آجي",
+          "aji"
+        ],
+        "alternativeNamesEn": [
+          "aji"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/capsicum-chinense",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/9d9e3502-40c3211383a3833224e4f0a81b910a42f93b06c4-1-200x151.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/9d9e3502-40c3211383a3833224e4f0a81b910a42f93b06c4-1-200x151.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "aji",
+        "sourceImageAlt": "aji (Capsicum chinense) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_c5e0735dcd574d29a2a04574",
+        "category": "الخضروات",
+        "primaryAnswerAr": "خس",
+        "alternativesAr": [
+          "خس",
+          "garden lettuce"
+        ],
+        "alternativeNamesEn": [
+          "garden lettuce"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/lactuca-sativa",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/86d38dd4-e1ff9320ccfbfed3bb63f9bb82a464e68e12c334-1-200x150.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/86d38dd4-e1ff9320ccfbfed3bb63f9bb82a464e68e12c334-1-200x150.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "garden lettuce",
+        "sourceImageAlt": "garden lettuce (Lactuca sativa) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_1744f9aca7d07c587a0fd3d9",
+        "category": "الخضروات",
+        "primaryAnswerAr": "خيار",
+        "alternativesAr": [
+          "خيار",
+          "garden cucumber"
+        ],
+        "alternativeNamesEn": [
+          "garden cucumber"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/cucumis-sativus",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/ea3c429d-b9b0126e52e68dbe064cd1b9f22ffdb4dfcf118b-1-200x243.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/ea3c429d-b9b0126e52e68dbe064cd1b9f22ffdb4dfcf118b-1-200x243.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "garden cucumber",
+        "sourceImageAlt": "garden cucumber (Cucumis sativus) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_bf2a3595bffe25a3520c47e6",
+        "category": "الخضروات",
+        "primaryAnswerAr": "فول عريض",
+        "alternativesAr": [
+          "فول عريض",
+          "Broad Bean"
+        ],
+        "alternativeNamesEn": [
+          "Broad Bean"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/vicia-faba",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/4e4fbf29-Vicia%20faba-1-200x133.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/4e4fbf29-Vicia%20faba-1-200x133.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "Broad Bean",
+        "sourceImageAlt": "Broad Bean (Vicia faba) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_0bbe15855451f45c2cc02568",
+        "category": "الخضروات",
+        "primaryAnswerAr": "دجاجة سمينة",
+        "alternativesAr": [
+          "دجاجة سمينة",
+          "Fat-hen"
+        ],
+        "alternativeNamesEn": [
+          "Fat-hen"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/chenopodium-album",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/b8b1033e-e2cf7d793ec2ea67355345423351193ddcebe608-1-200x301.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/b8b1033e-e2cf7d793ec2ea67355345423351193ddcebe608-1-200x301.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "Fat-hen",
+        "sourceImageAlt": "Fat-hen (Chenopodium album) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_53a4600c0058a404b1f0a4d5",
+        "category": "الخضروات",
+        "primaryAnswerAr": "قنبيط القدس",
+        "alternativesAr": [
+          "قنبيط القدس",
+          "Jerusalem artichoke"
+        ],
+        "alternativeNamesEn": [
+          "Jerusalem artichoke"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/helianthus-tuberosus",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/d08b2646-29cc0428dbe3e7ac218d3fab091e314eb4403511-1-200x267.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/d08b2646-29cc0428dbe3e7ac218d3fab091e314eb4403511-1-200x267.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "Jerusalem artichoke",
+        "sourceImageAlt": "Jerusalem artichoke (Helianthus tuberosus) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_919ccf80080cb9d13a50ffb0",
+        "category": "الخضروات",
+        "primaryAnswerAr": "rampion",
+        "alternativesAr": [
+          "rampion"
+        ],
+        "alternativeNamesEn": [
+          "rampion"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/campanula-rapunculus",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/a8f4aa15-625072544d5d136f449ed94185e8f83ad8e3b060-1-200x150.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/a8f4aa15-625072544d5d136f449ed94185e8f83ad8e3b060-1-200x150.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "rampion",
+        "sourceImageAlt": "rampion (Campanula rapunculus) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_e473182b85871104c22f9191",
+        "category": "الخضروات",
+        "primaryAnswerAr": "قصوان",
+        "alternativesAr": [
+          "قصوان",
+          "cardoon"
+        ],
+        "alternativeNamesEn": [
+          "cardoon"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/cynara-cardunculus",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/abd38d14-32d2ba6ffbecd3e954bd56aa485d6cc76099789d-200x138.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/abd38d14-32d2ba6ffbecd3e954bd56aa485d6cc76099789d-200x138.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "cardoon",
+        "sourceImageAlt": "cardoon (Cynara cardunculus) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_427f09684f17eebb3188f8a0",
+        "category": "الخضروات",
+        "primaryAnswerAr": "يام الماء",
+        "alternativesAr": [
+          "يام الماء",
+          "water yam"
+        ],
+        "alternativeNamesEn": [
+          "water yam"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/dioscorea-alata",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/cca675d0-892559ccf25022daa508fa08876336c734a01143-200x267.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/cca675d0-892559ccf25022daa508fa08876336c734a01143-200x267.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "water yam",
+        "sourceImageAlt": "water yam (Dioscorea alata) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_bb6d3e7717f4a3cf946d25d6",
+        "category": "الخضروات",
+        "primaryAnswerAr": "صفير",
+        "alternativesAr": [
+          "صفير",
+          "hyacinthbean"
+        ],
+        "alternativeNamesEn": [
+          "hyacinthbean"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/lablab-purpureus",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/7832f763-53dbd46e6809e9e5b0e22e0e495dd5a54c52903d-200x267.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/7832f763-53dbd46e6809e9e5b0e22e0e495dd5a54c52903d-200x267.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "hyacinthbean",
+        "sourceImageAlt": "hyacinthbean (Lablab purpureus) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_d6f452460c5d025c47158e33",
+        "category": "الخضروات",
+        "primaryAnswerAr": "أرو روت",
+        "alternativesAr": [
+          "أرو روت",
+          "arrowroot"
+        ],
+        "alternativeNamesEn": [
+          "arrowroot"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/maranta-arundinacea",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/e24dc0d6-bb1425b7c900f8f2208a49f6dc3cf753c766007f-200x150.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/e24dc0d6-bb1425b7c900f8f2208a49f6dc3cf753c766007f-200x150.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "arrowroot",
+        "sourceImageAlt": "arrowroot (Maranta arundinacea) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_5f4b50cf8327f7120558e9e3",
+        "category": "الخضروات",
+        "primaryAnswerAr": "ثوم المرج",
+        "alternativesAr": [
+          "ثوم المرج",
+          "meadow garlic"
+        ],
+        "alternativeNamesEn": [
+          "meadow garlic"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/allium-canadense",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/d7974436-b6c8221ab6c8cd5218f4f01c0456327716ad7237-200x194.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/d7974436-b6c8221ab6c8cd5218f4f01c0456327716ad7237-200x194.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "meadow garlic",
+        "sourceImageAlt": "meadow garlic (Allium canadense) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_c6eb2e739b5b373cc0050bdd",
+        "category": "الخضروات",
+        "primaryAnswerAr": "قطيفة حمراء الجذر",
+        "alternativesAr": [
+          "قطيفة حمراء الجذر",
+          "redroot amaranth"
+        ],
+        "alternativeNamesEn": [
+          "redroot amaranth"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/amaranthus-retroflexus",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/2117bf33-c5135e6af1a6619ab52a9e94102306afa72fbe44-200x267.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/2117bf33-c5135e6af1a6619ab52a9e94102306afa72fbe44-200x267.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "redroot amaranth",
+        "sourceImageAlt": "redroot amaranth (Amaranthus retroflexus) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_e89081f38bdcd79ce548272b",
+        "category": "الخضروات",
+        "primaryAnswerAr": "قطيفة الحديقة",
+        "alternativesAr": [
+          "قطيفة الحديقة",
+          "garden orache"
+        ],
+        "alternativeNamesEn": [
+          "garden orache"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/atriplex-hortensis",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/305ba93f-Atriplex%20hortensis-200x133.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/305ba93f-Atriplex%20hortensis-200x133.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "garden orache",
+        "sourceImageAlt": "garden orache (Atriplex hortensis) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_7cc8cb39ea48ba7356e91115",
+        "category": "الخضروات",
+        "primaryAnswerAr": "كرنب البحر",
+        "alternativesAr": [
+          "كرنب البحر",
+          "sea kale"
+        ],
+        "alternativeNamesEn": [
+          "sea kale"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/crambe-maritima",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/6340dc7b-WSYD0003636_4333-200x133.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/6340dc7b-WSYD0003636_4333-200x133.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "sea kale",
+        "sourceImageAlt": "sea kale (Crambe maritima) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_d8b3649a126f269ad08cba95",
+        "category": "الخضروات",
+        "primaryAnswerAr": "خس شائك",
+        "alternativesAr": [
+          "خس شائك",
+          "prickly lettuce"
+        ],
+        "alternativeNamesEn": [
+          "prickly lettuce"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/lactuca-serriola",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/d9f8e24f-ff04d2a47471f7f0dfb82d87c83c269dd9512ce3-200x166.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/d9f8e24f-ff04d2a47471f7f0dfb82d87c83c269dd9512ce3-200x166.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "prickly lettuce",
+        "sourceImageAlt": "prickly lettuce (Lactuca serriola) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_c8a0df309c474d1acb638912",
+        "category": "الخضروات",
+        "primaryAnswerAr": "أيبكا",
+        "alternativesAr": [
+          "أيبكا",
+          "Aibika"
+        ],
+        "alternativeNamesEn": [
+          "Aibika"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/abelmoschus-manihot",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/36d21887-d555516fd8aa5a4f1a35fb0ad8bf9d10c84a2941-200x190.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/36d21887-d555516fd8aa5a4f1a35fb0ad8bf9d10c84a2941-200x190.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "Aibika",
+        "sourceImageAlt": "Aibika (Abelmoschus manihot) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_b990b346a9cea5d1fdc642d3",
+        "category": "الخضروات",
+        "primaryAnswerAr": "لوف حلو",
+        "alternativesAr": [
+          "لوف حلو",
+          "sinkwa towelsponge"
+        ],
+        "alternativeNamesEn": [
+          "sinkwa towelsponge"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/luffa-acutangula",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/58ebd14b-46967cca82a58c490098ef31ef22568cfa3976e0-200x150.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/58ebd14b-46967cca82a58c490098ef31ef22568cfa3976e0-200x150.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "sinkwa towelsponge",
+        "sourceImageAlt": "sinkwa towelsponge (Luffa acutangula) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_e135acc932a9c9aec199f043",
+        "category": "الخضروات",
+        "primaryAnswerAr": "كسافا",
+        "alternativesAr": [
+          "كسافا",
+          "cassava"
+        ],
+        "alternativeNamesEn": [
+          "cassava"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/manihot-esculenta",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/69299319-a62400a53662c4cc3d9f7698e7bfec41b3c7fd3e-200x150.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/69299319-a62400a53662c4cc3d9f7698e7bfec41b3c7fd3e-200x150.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "cassava",
+        "sourceImageAlt": "cassava (Manihot esculenta) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_8a7feb4abff5cc24d4e8c897",
+        "category": "الخضروات",
+        "primaryAnswerAr": "سبانخ",
+        "alternativesAr": [
+          "سبانخ",
+          "spinach"
+        ],
+        "alternativeNamesEn": [
+          "spinach"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/spinacia-oleracea",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/4764aa46-Spinach-200x133.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/4764aa46-Spinach-200x133.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "spinach",
+        "sourceImageAlt": "spinach (Spinacia oleracea) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_9610ad095d0d812103afd334",
+        "category": "الخضروات",
+        "primaryAnswerAr": "ثوم معمر صيني",
+        "alternativesAr": [
+          "ثوم معمر صيني",
+          "Chinese chives"
+        ],
+        "alternativeNamesEn": [
+          "Chinese chives"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/allium-tuberosum",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/e99e61b2-2b6cabce76eec20763fdfc47d67f0828d436dff6-200x150.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/e99e61b2-2b6cabce76eec20763fdfc47d67f0828d436dff6-200x150.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "Chinese chives",
+        "sourceImageAlt": "Chinese chives (Allium tuberosum) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_b86f41b4c7309bb1ce9761b9",
+        "category": "الخضروات",
+        "primaryAnswerAr": "قطيفة حمراء",
+        "alternativesAr": [
+          "قطيفة حمراء",
+          "red amaranth"
+        ],
+        "alternativeNamesEn": [
+          "red amaranth"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/amaranthus-cruentus",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/ec321cb2-317c6f6c571f12553a411e8b7f5366beb0035d77-200x150.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/ec321cb2-317c6f6c571f12553a411e8b7f5366beb0035d77-200x150.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "red amaranth",
+        "sourceImageAlt": "red amaranth (Amaranthus cruentus) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_68fb6e85331d68ff3a90a285",
+        "category": "الخضروات",
+        "primaryAnswerAr": "خيار مكسيكي حامض",
+        "alternativesAr": [
+          "خيار مكسيكي حامض",
+          "Mexican Sour Gherkin"
+        ],
+        "alternativeNamesEn": [
+          "Mexican Sour Gherkin"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/melothria-scabra",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/cf79d7d8-88e518c37a27e7d8da160b85dd6c4ccd8fa8db84-200x299.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/cf79d7d8-88e518c37a27e7d8da160b85dd6c4ccd8fa8db84-200x299.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "Mexican Sour Gherkin",
+        "sourceImageAlt": "Mexican Sour Gherkin (Melothria scabra) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_252e96b1c86118dd1664f3b1",
+        "category": "الخضروات",
+        "primaryAnswerAr": "طماطم فراولة",
+        "alternativesAr": [
+          "طماطم فراولة",
+          "strawberry tomato"
+        ],
+        "alternativeNamesEn": [
+          "strawberry tomato"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/physalis-pruinosa",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/4ed48909-6d87535f74ff762053caf8462cd4884ae8f22be7-200x133.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/4ed48909-6d87535f74ff762053caf8462cd4884ae8f22be7-200x133.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "strawberry tomato",
+        "sourceImageAlt": "strawberry tomato (Physalis pruinosa) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_0a0b62d9bac7ccb71c6df6d8",
+        "category": "الخضروات",
+        "primaryAnswerAr": "سلسفي",
+        "alternativesAr": [
+          "سلسفي",
+          "Salsify"
+        ],
+        "alternativeNamesEn": [
+          "Salsify"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/tragopogon-porrifolius",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/1dc95737-cc7e679d0aaea78ed090771ebb4b2144fd397dcc-200x150.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/1dc95737-cc7e679d0aaea78ed090771ebb4b2144fd397dcc-200x150.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "Salsify",
+        "sourceImageAlt": "Salsify (Tragopogon porrifolius) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_42a11dc96beae320a2c6c0e3",
+        "category": "الخضروات",
+        "primaryAnswerAr": "قرع ميسوري",
+        "alternativesAr": [
+          "قرع ميسوري",
+          "Missouri gourd"
+        ],
+        "alternativeNamesEn": [
+          "Missouri gourd"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/cucurbita-foetidissima",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/1f057fed-ec204966838f0da1d0be9c04d2b7c8486a501126-200x267.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/1f057fed-ec204966838f0da1d0be9c04d2b7c8486a501126-200x267.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "Missouri gourd",
+        "sourceImageAlt": "Missouri gourd (Cucurbita foetidissima) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_b5978607df7f4ebf7d4dea80",
+        "category": "الخضروات",
+        "primaryAnswerAr": "بصل ويلزي",
+        "alternativesAr": [
+          "بصل ويلزي",
+          "welsh onion"
+        ],
+        "alternativeNamesEn": [
+          "welsh onion"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/allium-fistulosum",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/445f8703-3370c24e16369869383eca71eb33bf3429f45f61-200x150.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/445f8703-3370c24e16369869383eca71eb33bf3429f45f61-200x150.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "welsh onion",
+        "sourceImageAlt": "welsh onion (Allium fistulosum) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_ecc5925888a55c436f4e2b68",
+        "category": "الخضروات",
+        "primaryAnswerAr": "فاصوليا قرمزية",
+        "alternativesAr": [
+          "فاصوليا قرمزية",
+          "scarlet runner"
+        ],
+        "alternativeNamesEn": [
+          "scarlet runner"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/phaseolus-coccineus",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/b4750094-814601deb325995c7ac15cea2e4a55a1dcc8e861-200x327.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/b4750094-814601deb325995c7ac15cea2e4a55a1dcc8e861-200x327.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "scarlet runner",
+        "sourceImageAlt": "scarlet runner (Phaseolus coccineus) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_b8c120ecab5409c682de05a9",
+        "category": "الخضروات",
+        "primaryAnswerAr": "أوكا",
+        "alternativesAr": [
+          "أوكا",
+          "oca"
+        ],
+        "alternativeNamesEn": [
+          "oca"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/oxalis-tuberosa",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/06489bd6-0a7d5b194a1fad42a97d49d7aeac88a1ef6563f9-200x133.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/06489bd6-0a7d5b194a1fad42a97d49d7aeac88a1ef6563f9-200x133.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "oca",
+        "sourceImageAlt": "oca (Oxalis tuberosa) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_57584dc8ef0d4da9e9756659",
+        "category": "الخضروات",
+        "primaryAnswerAr": "طماطم عنبية",
+        "alternativesAr": [
+          "طماطم عنبية",
+          "currant tomato"
+        ],
+        "alternativeNamesEn": [
+          "currant tomato"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/solanum-pimpinellifolium",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/178e0a7a-5f065318baa693e6e8a3e1cc085aaf846839b1df-200x150.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/178e0a7a-5f065318baa693e6e8a3e1cc085aaf846839b1df-200x150.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "currant tomato",
+        "sourceImageAlt": "currant tomato (Solanum pimpinellifolium) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_fd22a1a97489ee5571f0ea97",
+        "category": "الخضروات",
+        "primaryAnswerAr": "حميض",
+        "alternativesAr": [
+          "حميض",
+          "Common Sorrel"
+        ],
+        "alternativeNamesEn": [
+          "Common Sorrel"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/rumex-acetosa",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/9fe7f639-661461daa43d7656b5bbbce77b67e8c755b5430f-200x267.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/9fe7f639-661461daa43d7656b5bbbce77b67e8c755b5430f-200x267.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "Common Sorrel",
+        "sourceImageAlt": "Common Sorrel (Rumex acetosa) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_d2980f9cf81f905e468ffc9b",
+        "category": "الخضروات",
+        "primaryAnswerAr": "رشاد بستاني",
+        "alternativesAr": [
+          "رشاد بستاني",
+          "gardencress pepperweed"
+        ],
+        "alternativeNamesEn": [
+          "gardencress pepperweed"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/lepidium-sativum",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/f3dd1695-528612dbc4362b008fc36230fe9beba13e80fe93-200x133.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/f3dd1695-528612dbc4362b008fc36230fe9beba13e80fe93-200x133.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "gardencress pepperweed",
+        "sourceImageAlt": "gardencress pepperweed (Lepidium sativum) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_0387c01c197768197884a6d9",
+        "category": "الخضروات",
+        "primaryAnswerAr": "كرفس بري",
+        "alternativesAr": [
+          "كرفس بري",
+          "wild celery"
+        ],
+        "alternativeNamesEn": [
+          "wild celery"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/apium-graveolens",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/44eb5571-8959efdf024bde845ee24294b368de7b2c959059-200x267.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/44eb5571-8959efdf024bde845ee24294b368de7b2c959059-200x267.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "wild celery",
+        "sourceImageAlt": "wild celery (Apium graveolens) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_a1b1061afb9e057b5261972f",
+        "category": "الخضروات",
+        "primaryAnswerAr": "هليون",
+        "alternativesAr": [
+          "هليون",
+          "garden asparagus"
+        ],
+        "alternativeNamesEn": [
+          "garden asparagus"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/asparagus-officinalis",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/3fa63bac-8fb789860c5feb29797002c3767c1b2a2c2a3c53-200x267.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/3fa63bac-8fb789860c5feb29797002c3767c1b2a2c2a3c53-200x267.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "garden asparagus",
+        "sourceImageAlt": "garden asparagus (Asparagus officinalis) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_0e681ea42859988a84b2019a",
+        "category": "الخضروات",
+        "primaryAnswerAr": "كراث بري عريض الأوراق",
+        "alternativesAr": [
+          "كراث بري عريض الأوراق",
+          "broadleaf wild leek"
+        ],
+        "alternativeNamesEn": [
+          "broadleaf wild leek"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/allium-ampeloprasum",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/4cc4dd4e-Allium%20ampeloprasum-200x133.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/4cc4dd4e-Allium%20ampeloprasum-200x133.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "broadleaf wild leek",
+        "sourceImageAlt": "broadleaf wild leek (Allium ampeloprasum) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_cb8e9547c80005884c6058fa",
+        "category": "الخضروات",
+        "primaryAnswerAr": "لوبيا عين سوداء",
+        "alternativesAr": [
+          "لوبيا عين سوداء",
+          "blackeyed pea"
+        ],
+        "alternativeNamesEn": [
+          "blackeyed pea"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/vigna-unguiculata",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/a7212b18-2ed3bfbfb5c59921059b54ec2f61485b498cbac0-200x150.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/a7212b18-2ed3bfbfb5c59921059b54ec2f61485b498cbac0-200x150.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "blackeyed pea",
+        "sourceImageAlt": "blackeyed pea (Vigna unguiculata) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_017a2f12fbeef6033b93a90e",
+        "category": "الخضروات",
+        "primaryAnswerAr": "قرع القارورة",
+        "alternativesAr": [
+          "قرع القارورة",
+          "bottle gourd"
+        ],
+        "alternativeNamesEn": [
+          "bottle gourd"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/lagenaria-siceraria",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/34ee56ce-10f5f02366f977ab3e2bf525b1b84466156511b2-200x150.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/34ee56ce-10f5f02366f977ab3e2bf525b1b84466156511b2-200x150.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "bottle gourd",
+        "sourceImageAlt": "bottle gourd (Lagenaria siceraria) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_7838c44c8f7d9a28e553c593",
+        "category": "الخضروات",
+        "primaryAnswerAr": "بامية",
+        "alternativesAr": [
+          "بامية",
+          "okra"
+        ],
+        "alternativeNamesEn": [
+          "okra"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/abelmoschus-esculentus",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/76562788-326d324a1e478d65a6487b0d9c2788abf1a43b6d-200x150.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/76562788-326d324a1e478d65a6487b0d9c2788abf1a43b6d-200x150.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "okra",
+        "sourceImageAlt": "okra (Abelmoschus esculentus) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_3f3a8915dc8021197ca6ba2a",
+        "category": "الخضروات",
+        "primaryAnswerAr": "زنجبيل ميوغا",
+        "alternativesAr": [
+          "زنجبيل ميوغا",
+          "mioga ginger"
+        ],
+        "alternativeNamesEn": [
+          "mioga ginger"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/zingiber-mioga",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/8a75d0a0-42d19c326020671fab9fc4b1bd207d27f5ef295a-200x147.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/8a75d0a0-42d19c326020671fab9fc4b1bd207d27f5ef295a-200x147.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "mioga ginger",
+        "sourceImageAlt": "mioga ginger (Zingiber mioga) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_5195a3b55ea093776723e5e2",
+        "category": "الخضروات",
+        "primaryAnswerAr": "يام صيني",
+        "alternativesAr": [
+          "يام صيني",
+          "Chinese yam"
+        ],
+        "alternativeNamesEn": [
+          "Chinese yam"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/dioscorea-polystachya",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/06affc50-89fcc1ad5ba84860d47d9d6126805a453c3fdece-200x300.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/06affc50-89fcc1ad5ba84860d47d9d6126805a453c3fdece-200x300.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "Chinese yam",
+        "sourceImageAlt": "Chinese yam (Dioscorea polystachya) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_f251f2c4e38f4d8a5cd6f2c5",
+        "category": "الخضروات",
+        "primaryAnswerAr": "gomchwi",
+        "alternativesAr": [
+          "gomchwi"
+        ],
+        "alternativeNamesEn": [
+          "gomchwi"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/ligularia-fischeri",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/d78073f2-642183984cc1b2accc3921c855b5d6814f81d47d-200x145.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/d78073f2-642183984cc1b2accc3921c855b5d6814f81d47d-200x145.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "gomchwi",
+        "sourceImageAlt": "gomchwi (Ligularia fischeri) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_669dc07a51d9fc14964a6413",
+        "category": "الخضروات",
+        "primaryAnswerAr": "بصل النصر",
+        "alternativesAr": [
+          "بصل النصر",
+          "victory onion"
+        ],
+        "alternativeNamesEn": [
+          "victory onion"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/allium-victorialis",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/e0020528-da52bbd0d01b770d8ada384a214b0185dd0900a3-200x310.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/e0020528-da52bbd0d01b770d8ada384a214b0185dd0900a3-200x310.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "victory onion",
+        "sourceImageAlt": "victory onion (Allium victorialis) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_441f68d9feb3da5ef29740de",
+        "category": "الخضروات",
+        "primaryAnswerAr": "سبانخ سيلان",
+        "alternativesAr": [
+          "سبانخ سيلان",
+          "Ceylon spinach"
+        ],
+        "alternativeNamesEn": [
+          "Ceylon spinach"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/basella-alba",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/c8e32599-958d8d60410552feacf822f507fb2aab3722c017-200x150.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/c8e32599-958d8d60410552feacf822f507fb2aab3722c017-200x150.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "Ceylon spinach",
+        "sourceImageAlt": "Ceylon spinach (Basella alba) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_837250757d6cc36c249b1020",
+        "category": "الخضروات",
+        "primaryAnswerAr": "خس هندباء مزروعة",
+        "alternativesAr": [
+          "خس هندباء مزروعة",
+          "cultivated endive"
+        ],
+        "alternativeNamesEn": [
+          "cultivated endive"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/cichorium-endivia",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/a882b6ae-ee0fad6c3b44c10d23442057125e7c39852b32c4-200x159.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/a882b6ae-ee0fad6c3b44c10d23442057125e7c39852b32c4-200x159.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "cultivated endive",
+        "sourceImageAlt": "cultivated endive (Cichorium endivia) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_ba7e63709cb49bc1dad874f6",
+        "category": "الخضروات",
+        "primaryAnswerAr": "مجد الصباح المائي",
+        "alternativesAr": [
+          "مجد الصباح المائي",
+          "swamp morning-glory"
+        ],
+        "alternativeNamesEn": [
+          "swamp morning-glory"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/ipomoea-aquatica",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/0ad19827-551ac4c2af56f409836fda39283403fa7af655a3-200x150.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/0ad19827-551ac4c2af56f409836fda39283403fa7af655a3-200x150.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "swamp morning-glory",
+        "sourceImageAlt": "swamp morning-glory (Ipomoea aquatica) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_bd40255a03bc9e58c650fdb9",
+        "category": "الخضروات",
+        "primaryAnswerAr": "قرنبيط",
+        "alternativesAr": [
+          "قرنبيط",
+          "Brassica oleracea var. botrytis"
+        ],
+        "alternativeNamesEn": [
+          "Brassica oleracea var. botrytis"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/brassica-oleracea-var-botrytis",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/663133c2-0e9c860c39d906a8b21ef779f79f62c846fcaa09-200x300.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/663133c2-0e9c860c39d906a8b21ef779f79f62c846fcaa09-200x300.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "Brassica oleracea var. botrytis",
+        "sourceImageAlt": "Brassica oleracea var. botrytis (Brassica oleracea var. botrytis) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_5b2263254218ec2f40d9fde2",
+        "category": "الخضروات",
+        "primaryAnswerAr": "قطيفة أرجوانية",
+        "alternativesAr": [
+          "قطيفة أرجوانية",
+          "purple amaranth"
+        ],
+        "alternativeNamesEn": [
+          "purple amaranth"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/amaranthus-blitum",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/55172f09-c179898ebfb651ffd6cf0b930a7df6f2869fbae7-200x294.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/55172f09-c179898ebfb651ffd6cf0b930a7df6f2869fbae7-200x294.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "purple amaranth",
+        "sourceImageAlt": "purple amaranth (Amaranthus blitum) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_da88852c167b05ace67cebc1",
+        "category": "الخضروات",
+        "primaryAnswerAr": "كرلا جنوبية",
+        "alternativesAr": [
+          "كرلا جنوبية",
+          "southern balsampear"
+        ],
+        "alternativeNamesEn": [
+          "southern balsampear"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/momordica-balsamina",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/4e380bd9-944bf9a1b4852f26ad419028bd5b334db2287483-200x113.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/4e380bd9-944bf9a1b4852f26ad419028bd5b334db2287483-200x113.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "southern balsampear",
+        "sourceImageAlt": "southern balsampear (Momordica balsamina) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_5a294f5280e5089f3f14a59b",
+        "category": "الخضروات",
+        "primaryAnswerAr": "يام صغير",
+        "alternativesAr": [
+          "يام صغير",
+          "lesser yam"
+        ],
+        "alternativeNamesEn": [
+          "lesser yam"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/dioscorea-esculenta",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/086a7c74-34e2b273a50f12c70ebb8f9776d2464282175568-200x150.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/086a7c74-34e2b273a50f12c70ebb8f9776d2464282175568-200x150.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "lesser yam",
+        "sourceImageAlt": "lesser yam (Dioscorea esculenta) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_e3f721ad82882f399601be85",
+        "category": "الخضروات",
+        "primaryAnswerAr": "قرع كوشاو",
+        "alternativesAr": [
+          "قرع كوشاو",
+          "cushaw pumpkin"
+        ],
+        "alternativeNamesEn": [
+          "cushaw pumpkin"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/cucurbita-argyrosperma",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/098a3f4d-dacaed10d5ad3991ff7095b26e558beb4d93f817-200x267.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/098a3f4d-dacaed10d5ad3991ff7095b26e558beb4d93f817-200x267.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "cushaw pumpkin",
+        "sourceImageAlt": "cushaw pumpkin (Cucurbita argyrosperma) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_f19348b40c712c4f48a788a1",
+        "category": "الخضروات",
+        "primaryAnswerAr": "كاي هونغفنغ",
+        "alternativesAr": [
+          "كاي هونغفنغ",
+          "hongfeng cai"
+        ],
+        "alternativeNamesEn": [
+          "hongfeng cai"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/gynura-bicolor",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/1b47f875-742434353e03e02291c123299156f59926f0f24e-200x299.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/1b47f875-742434353e03e02291c123299156f59926f0f24e-200x299.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "hongfeng cai",
+        "sourceImageAlt": "hongfeng cai (Gynura bicolor) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_506ff257bf4513024964bd44",
+        "category": "الخضروات",
+        "primaryAnswerAr": "قرع ميداني",
+        "alternativesAr": [
+          "قرع ميداني",
+          "Field pumpkin"
+        ],
+        "alternativeNamesEn": [
+          "Field pumpkin"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/cucurbita-pepo-subsp-pepo",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/72b10325-d856090bb3a54a195633c204fa4f1c9741f83719-200x267.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/72b10325-d856090bb3a54a195633c204fa4f1c9741f83719-200x267.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "Field pumpkin",
+        "sourceImageAlt": "Field pumpkin (Cucurbita pepo subsp. pepo) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_17d36273058edc7883c34175",
+        "category": "الخضروات",
+        "primaryAnswerAr": "جوت نالطا",
+        "alternativesAr": [
+          "جوت نالطا",
+          "nalta jute"
+        ],
+        "alternativeNamesEn": [
+          "nalta jute"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/corchorus-olitorius",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/0fe55b94-895e2dce545ef6567143b3586cf9d654f7a09efe-200x267.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/0fe55b94-895e2dce545ef6567143b3586cf9d654f7a09efe-200x267.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "nalta jute",
+        "sourceImageAlt": "nalta jute (Corchorus olitorius) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_51673c078ed07a0f47d48d62",
+        "category": "الخضروات",
+        "primaryAnswerAr": "فاصوليا سييفا",
+        "alternativesAr": [
+          "فاصوليا سييفا",
+          "sieva bean"
+        ],
+        "alternativeNamesEn": [
+          "sieva bean"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/phaseolus-lunatus",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/85706e70-87c61c480dd20481a44163a5bbeab0587e4ac106-200x130.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/85706e70-87c61c480dd20481a44163a5bbeab0587e4ac106-200x130.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "sieva bean",
+        "sourceImageAlt": "sieva bean (Phaseolus lunatus) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_f1e833b93e3aeb6530bb4f95",
+        "category": "الخضروات",
+        "primaryAnswerAr": "سبانخ فلبينية",
+        "alternativesAr": [
+          "سبانخ فلبينية",
+          "Philippine spinach"
+        ],
+        "alternativeNamesEn": [
+          "Philippine spinach"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/talinum-fruticosum",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/b4dbbda3-8fb6482100bdce601eb9504e4d32172c150cccc2-200x241.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/b4dbbda3-8fb6482100bdce601eb9504e4d32172c150cccc2-200x241.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "Philippine spinach",
+        "sourceImageAlt": "Philippine spinach (Talinum fruticosum) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      },
+      {
+        "conceptId": "concept_6d3fd7969db61ef636a6a362",
+        "category": "الخضروات",
+        "primaryAnswerAr": "بصل سيبيري",
+        "alternativesAr": [
+          "بصل سيبيري",
+          "Siberian onion"
+        ],
+        "alternativeNamesEn": [
+          "Siberian onion"
+        ],
+        "verificationStatus": "approved",
+        "approvalStatus": "approved",
+        "sourceName": "Botan",
+        "sourceUrl": "https://botanapp.com/plant/allium-ochotense",
+        "creator": "Botan",
+        "license": "Permission to publish granted by source owner (reported by project owner)",
+        "licenseUrl": null,
+        "attribution": "Botan vegetable plant profile and vegetable image",
+        "officialImage": {
+          "imageUrl": "https://botan-seo-prod.fly.storage.tigris.dev/6f415cf1-0bc768c80d318f694a27250d8b1879899d4623d4-200x150.webp",
+          "originalUrl": "https://botan-seo-prod.fly.storage.tigris.dev/6f415cf1-0bc768c80d318f694a27250d8b1879899d4623d4-200x150.webp",
+          "archived": false
+        },
+        "licenseVerificationStatus": "permission_reported",
+        "licensePermissionEvidence": "Project owner reports that the source owner granted permission to publish the site's vegetable images.",
+        "sourceImageTitle": "Siberian onion",
+        "sourceImageAlt": "Siberian onion (Allium ochotense) plant",
+        "sourcePage": "https://botanapp.com/plants/vegetables"
+      }
     ]
   },
   "categoryCounts": {
-    "أعلام الدول": 196,
-    "الحيوانات": 453,
-    "وسائل النقل": 25,
-    "الرياضات": 25,
     "أشهر المباني": 20,
+    "أعلام الدول": 196,
     "الأطعمة": 15,
+    "الأفلام والمسلسلات": 15,
+    "الألعاب": 18,
     "الحرف والأدوات": 19,
+    "الحيوانات": 453,
+    "الخضروات": 82,
+    "الرياضات": 25,
     "الطيور": 21,
+    "الفواكه": 96,
     "الكائنات البحرية": 19,
     "الملابس": 20,
-    "الألعاب": 18,
-    "الأفلام والمسلسلات": 15,
     "المهن": 19,
-    "الفواكه": 96
+    "وسائل النقل": 25
   },
   "worldFlagsReplacement": {
     "sourceUrl": "https://mu7as.github.io/dewall/worldFlags.html",

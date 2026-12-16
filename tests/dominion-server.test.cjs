@@ -175,6 +175,37 @@ test("challenge library counts unique concepts and one official image per concep
   assert.equal(page.items.filter((item) => item.category === "أعلام الدول").length, 196)
 })
 
+test("vegetable concepts use unique botan images and contain no fruit category collisions", () => {
+  const category = "الخضروات"
+  const concepts = CHALLENGE_CONCEPT_CATALOG.categories[category]
+  const page = listChallengeCatalogPage({ category, limit: 1000 })
+  const imageUrls = new Set()
+  const answerOwners = new Map()
+
+  assert.ok(concepts.length >= 80)
+  assert.equal(page.categoryCounts[category], concepts.length)
+  assert.equal(page.items.length, concepts.length)
+
+  for (const concept of concepts) {
+    assert.equal(concept.category, category)
+    assert.equal(concept.approvalStatus, "approved")
+    assert.equal(concept.verificationStatus, "approved")
+    assert.equal(concept.sourceName, "Botan")
+    assert.equal(concept.licenseVerificationStatus, "permission_reported")
+    assert.equal(concept.officialImage.archived, false)
+    assert.equal(new URL(concept.officialImage.imageUrl).hostname, "botan-seo-prod.fly.storage.tigris.dev")
+    assert.equal(imageUrls.has(concept.officialImage.imageUrl), false)
+    imageUrls.add(concept.officialImage.imageUrl)
+
+    for (const answer of [...concept.alternativesAr, ...concept.alternativeNamesEn]) {
+      const answerKey = String(answer).normalize("NFKC").trim().toLowerCase()
+      const existingOwner = answerOwners.get(answerKey)
+      assert.ok(!existingOwner || existingOwner === concept.conceptId, `Ambiguous vegetable answer: ${answer}`)
+      answerOwners.set(answerKey, concept.conceptId)
+    }
+  }
+})
+
 test("fruit concepts use the live eat learn tropical fruit source with unique answers", () => {
   const category = "الفواكه"
   const concepts = CHALLENGE_CONCEPT_CATALOG.categories[category]
