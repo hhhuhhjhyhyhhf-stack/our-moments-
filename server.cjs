@@ -1456,6 +1456,29 @@ const server = http.createServer((request, response) => {
       ? IMAGE_GAME_PUBLIC_DIR
       : isActorPath ? ACTOR_PUBLIC_DIR : isDominionPath ? DOMINION_PUBLIC_DIR : GAME_PUBLIC_DIR;
     const basePath = isImageGamePath ? "/image-game/" : isActorPath ? "/actor/" : isDominionPath ? "/dominion/" : "/game/";
+    const carBrandAssetPrefix = "/dominion/assets/car-brands/";
+    if (isDominionPath && pathname.startsWith(carBrandAssetPrefix)) {
+      const assetName = path.basename(pathname.slice(carBrandAssetPrefix.length));
+      if (!assetName || assetName !== pathname.slice(carBrandAssetPrefix.length)) {
+        response.writeHead(404);
+        response.end("Not found");
+        return;
+      }
+      const assetPath = path.join(DOMINION_PUBLIC_DIR, "assets", "car-brands", assetName);
+      fs.readFile(assetPath, (error, content) => {
+        if (error) {
+          response.writeHead(404);
+          response.end("Not found");
+          return;
+        }
+        response.writeHead(200, {
+          "Content-Type": "image/png",
+          "Cache-Control": "public, max-age=86400",
+        });
+        response.end(content);
+      });
+      return;
+    }
     const requestedFile = pathname === "/game" || pathname === "/game/" ||
       pathname === "/dominion" || pathname === "/dominion/" ||
       pathname === "/actor" || pathname === "/actor/" ||
