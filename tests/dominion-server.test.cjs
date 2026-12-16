@@ -145,18 +145,20 @@ test("challenge library counts unique concepts and one official image per concep
   assert.equal(page.verifiedApprovedConcepts, CHALLENGE_CONCEPT_CATALOG.verifiedApprovedConcepts)
   assert.equal(page.uniqueOfficialImages, page.verifiedApprovedConcepts)
   assert.equal(page.remainingConceptsTo5000, 5000 - page.verifiedApprovedConcepts)
-  assert.equal(page.pendingFlagCandidates, 196)
+  assert.equal(page.pendingFlagCandidates, 0)
   assert.ok(page.verifiedApprovedConcepts < 5000)
 
   const conceptIds = new Set()
   const imageIds = new Set()
+  let approvedFlags = 0
   for (const category of Object.keys(CHALLENGE_CONCEPT_CATALOG.categories || {})) {
     for (const concept of CHALLENGE_CONCEPT_CATALOG.categories[category]) {
       if (concept.category === "أعلام الدول") {
-        assert.equal(concept.approvalStatus, "pending")
-        assert.equal(concept.verificationStatus, "pending")
-        assert.equal(concept.license, "License not explicitly stated")
-        continue
+        approvedFlags += 1
+        assert.equal(concept.approvalStatus, "approved")
+        assert.equal(concept.verificationStatus, "approved")
+        assert.match(concept.license, /permission to publish/i)
+        assert.equal(concept.licenseVerificationStatus, "permission_reported")
       }
       assert.equal(concept.approvalStatus, "approved")
       assert.equal(concept.verificationStatus, "approved")
@@ -169,6 +171,8 @@ test("challenge library counts unique concepts and one official image per concep
     }
   }
   assert.equal(conceptIds.size, page.verifiedApprovedConcepts)
+  assert.equal(approvedFlags, 196)
+  assert.equal(page.items.filter((item) => item.category === "أعلام الدول").length, 196)
 })
 
 test("private rooms require the invite code and start a server-owned match", async () => {

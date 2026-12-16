@@ -332,6 +332,7 @@ function listChallengeCatalogPage({ category = "", search = "", offset = 0, limi
   }
   if (!category || category === "أعلام الدول") {
     for (const candidate of FLAG_REVIEW_CANDIDATES.candidates || []) {
+      if (candidate.approvalStatus !== "pending" || candidate.verificationStatus !== "pending") continue
       if (normalizedSearch && !candidate.primaryAnswerAr.toLowerCase().includes(normalizedSearch)) continue
       if (seenConceptIds.has(candidate.conceptId)) continue
       seenConceptIds.add(candidate.conceptId)
@@ -372,6 +373,9 @@ function listChallengeCatalogPage({ category = "", search = "", offset = 0, limi
   }
   const verifiedApprovedConcepts = allConceptIds.size
   const targetConcepts = CHALLENGE_CONCEPT_CATALOG.targetConcepts || 5000
+  const pendingFlagCandidates = (FLAG_REVIEW_CANDIDATES.candidates || []).filter((candidate) =>
+    candidate.approvalStatus === "pending" && candidate.verificationStatus === "pending",
+  ).length
   return {
     categories: CHALLENGE_CATEGORIES,
     categoryCounts,
@@ -380,7 +384,7 @@ function listChallengeCatalogPage({ category = "", search = "", offset = 0, limi
     remainingConceptsTo5000: Math.max(0, targetConcepts - verifiedApprovedConcepts),
     uniqueOfficialImages: verifiedApprovedConcepts,
     totalCatalog: verifiedApprovedConcepts,
-    pendingFlagCandidates: (FLAG_REVIEW_CANDIDATES.candidates || []).length,
+    pendingFlagCandidates,
     total: items.length,
     offset: safeOffset,
     limit: safeLimit,
