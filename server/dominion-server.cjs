@@ -24,6 +24,24 @@ const ALL_CHALLENGE_CATEGORIES = [
   "المهن",
 ]
 
+const DEFAULT_TEAM_DURATION_SECONDS = 45
+const MIN_TEAM_DURATION_SECONDS = 15
+const MAX_TEAM_DURATION_SECONDS = 180
+const TEAM_DURATION_STEP_SECONDS = 15
+
+function getTeamDurationSeconds(value) {
+  if (value === undefined) return DEFAULT_TEAM_DURATION_SECONDS
+  if (
+    !Number.isInteger(value)
+    || value < MIN_TEAM_DURATION_SECONDS
+    || value > MAX_TEAM_DURATION_SECONDS
+    || value % TEAM_DURATION_STEP_SECONDS !== 0
+  ) {
+    throw new Error("مدة الفريق يجب أن تكون من 15 إلى 180 ثانية وبزيادات 15 ثانية.")
+  }
+  return value
+}
+
 function svgData(svg) {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
 }
@@ -671,6 +689,7 @@ function lobbyState(room, viewerId) {
     isHost: viewerId === room.hostId,
     categories: CHALLENGE_CATEGORIES,
     selectedCategories: room.selectedCategories,
+    teamDurationSeconds: room.teamDurationSeconds,
     teamNames: room.teamNames,
     members: [...room.members.values()].map(({ id, name, team, isHost }) => ({ id, name, team, isHost })),
   }
@@ -780,7 +799,7 @@ async function startRound(room) {
   game.phase = "playing"
   game.paused = false
   game.roundWinner = null
-  game.timers = { A: 45, B: 45 }
+  game.timers = { A: room.teamDurationSeconds, B: room.teamDurationSeconds }
   game.activeTeam = game.round % 2 === 1 ? "A" : "B"
   nextItem(room)
   broadcast(room)
@@ -811,7 +830,7 @@ function startGame(room) {
     paused: false,
     round: 1,
     roundWins: { A: 0, B: 0 },
-    timers: { A: 45, B: 45 },
+    timers: { A: room.teamDurationSeconds, B: room.teamDurationSeconds },
     activeTeam: "A",
     roundWinner: null,
     matchWinner: null,
@@ -836,6 +855,7 @@ async function handleCreate(socket, message) {
     ? [...new Set(message.categories.filter((category) => CHALLENGE_CATEGORIES.includes(category)))]
     : []
   if (!selectedCategories.length) throw new Error("اختر تصنيفًا واحدًا على الأقل.")
+  const teamDurationSeconds = getTeamDurationSeconds(message.teamDurationSeconds)
   const teamNames = { A: "الفريق الأول", B: "الفريق الثاني" }
   const authenticatedMember = await authenticateMember(message.accessToken)
   const code = roomCode()
@@ -846,6 +866,7 @@ async function handleCreate(socket, message) {
     hostId,
     teamNames,
     selectedCategories,
+    teamDurationSeconds,
     approvedImageIds: message.reviewMode === "selected" && Array.isArray(message.approvedImageIds)
       ? new Set(message.approvedImageIds.map((id) => String(id)).filter(Boolean))
       : null,
@@ -867,6 +888,7 @@ async function handlePreview(socket, message) {
     ? [...new Set(message.categories.filter((category) => CHALLENGE_CATEGORIES.includes(category)))]
     : []
   if (!selectedCategories.length) throw new Error("اختر تصنيفًا واحدًا على الأقل.")
+  const teamDurationSeconds = getTeamDurationSeconds(message.teamDurationSeconds)
   const code = "TEST" + roomCode().slice(0, 1)
   const hostId = `preview-${randomUUID()}`
   const approvedImageIds = message.reviewMode === "selected" && Array.isArray(message.approvedImageIds)
@@ -877,6 +899,7 @@ async function handlePreview(socket, message) {
     hostId,
     teamNames: { A: "الفريق الأول", B: "الفريق الثاني" },
     selectedCategories,
+    teamDurationSeconds,
     approvedImageIds,
     members: new Map([[hostId, { id: hostId, name, team: null, isHost: true }]]),
     sockets: new Set([socket]),
@@ -972,7 +995,8 @@ function handleMessage(socket, raw) {
         if (room.game.phase !== "matchEnd") throw new Error("المباراة لم تنته بعد.")
         room.game = {
           phase: "playing", paused: false, round: 1, roundWins: { A: 0, B: 0 },
-          timers: { A: 45, B: 45 }, activeTeam: "A", roundWinner: null,           matchWinner: null,
+          timers: { A: room.teamDurationSeconds, B: room.teamDurationSeconds },
+          activeTeam: "A", roundWinner: null, matchWinner: null,
           usedConceptIds: new Set(),
           usedIds: new Set(), item: null,
         }

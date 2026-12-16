@@ -114,6 +114,7 @@ function renderLobby(lobby) {
   $("#setup-error").textContent = ""
   $("#lobby-error").textContent = ""
   $("#room-code").textContent = lobby.code
+  $("#lobby-team-duration").textContent = lobby.teamDurationSeconds
   $("#team-a-lobby-name").value = lobby.teamNames.A
   $("#team-b-lobby-name").value = lobby.teamNames.B
 
@@ -237,6 +238,12 @@ async function createRoom(event) {
   event.preventDefault()
   const hostName = $("#host-name").value.trim()
   if (!hostName) { $("#setup-error").textContent = "أدخل اسم المضيف."; return }
+  const teamDurationSeconds = $("#team-duration").valueAsNumber
+  if (!Number.isInteger(teamDurationSeconds) || teamDurationSeconds < 15 || teamDurationSeconds > 180 || teamDurationSeconds % 15 !== 0) {
+    $("#setup-error").textContent = "اختر مدة من 15 إلى 180 ثانية، بزيادات 15 ثانية."
+    $("#team-duration").focus()
+    return
+  }
   const selectedCategories = [...document.querySelectorAll(".category-option input:checked")].map((input) => input.value)
   if (!selectedCategories.length) { $("#setup-error").textContent = "اختر تصنيفًا واحدًا على الأقل."; return }
   const approvedImageIds = [...approvedReviewIds]
@@ -246,6 +253,7 @@ async function createRoom(event) {
       type: "preview",
       name: hostName,
       categories: selectedCategories,
+      teamDurationSeconds,
       approvedImageIds,
       reviewMode: approvedReviewIds.size > 0 || rejectedReviewIds.size > 0 ? "selected" : "all",
     })
@@ -260,6 +268,7 @@ async function createRoom(event) {
     type: "create",
     name: hostName,
     categories: selectedCategories,
+    teamDurationSeconds,
     approvedImageIds,
     reviewMode: approvedReviewIds.size > 0 || rejectedReviewIds.size > 0 ? "selected" : "all",
     accessToken,
@@ -547,6 +556,12 @@ async function initialize() {
   })
 
   $("#create-form").addEventListener("submit", createRoom)
+  $("#team-duration").addEventListener("input", () => {
+    const duration = $("#team-duration").valueAsNumber
+    if (Number.isInteger(duration) && duration >= 15 && duration <= 180 && duration % 15 === 0) {
+      $("#team-duration-summary").textContent = `${duration} ثانية لكل فريق`
+    }
+  })
   $("#join-form").addEventListener("submit", joinRoom)
   $("#leave-lobby").addEventListener("click", leaveRoom)
   $("#copy-invite").addEventListener("click", async () => {

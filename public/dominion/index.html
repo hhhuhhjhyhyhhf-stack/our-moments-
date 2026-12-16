@@ -22,13 +22,17 @@
           <p class="eyebrow">لعبة صور عربية للفرق</p>
           <h1>شاهد الصورة،<br><em>وسمِّ الإجابة.</em></h1>
           <p>أنشئ غرفة، قسّم فريقين، واختر التصنيفات التي سيظهر منها الصور عشوائيًا.</p>
-          <div class="setup-pills"><span>٤٥ ثانية للفريق</span><span>عقوبة التخطي ٣ ثوانٍ</span><span>الفوز بثلاث جولات</span></div>
+          <div class="setup-pills"><span id="team-duration-summary">٤٥ ثانية لكل فريق</span><span>عقوبة التخطي ٣ ثوانٍ</span><span>الفوز بثلاث جولات</span></div>
         </div>
 
         <div class="setup-card">
           <div class="setup-heading"><div><p class="eyebrow">إنشاء مباراتك</p><h2>إعداد الغرفة</h2></div><span class="live-pill"><i></i>خاص</span></div>
           <form id="create-form" class="setup-form">
             <label class="field-label">اسم المضيف والحكم<input id="host-name" maxlength="40" autocomplete="nickname" placeholder="اسمك" required></label>
+            <label class="field-label">وقت كل فريق في الجولة (بالثواني)
+              <input id="team-duration" type="number" min="15" max="180" step="15" value="45" required>
+              <small class="field-hint">من 15 إلى 180 ثانية، بزيادات 15 ثانية.</small>
+            </label>
             <fieldset class="category-picker">
               <legend>التصنيفات المختارة</legend>
               <div id="category-options"></div>
@@ -125,6 +129,7 @@
             <span class="host-emblem">⚖</span>
             <h2>مضيف وغابة</h2>
             <p>المضيف وحده يرى الإجابة ويمكنه الضغط على صح أو تخطي وإيقاف العدّاد.</p>
+            <p>وقت كل فريق: <strong id="lobby-team-duration"></strong> ثانية في الجولة.</p>
             <button id="start-match" class="primary-button" type="button" disabled>ابدأ اللعبة</button>
             <p id="lobby-error" class="inline-error" role="alert"></p>
           </aside>

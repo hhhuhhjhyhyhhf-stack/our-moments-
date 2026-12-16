@@ -364,6 +364,42 @@ test("standalone preview creates a solo room and starts images", async () => {
   const state = await waitFor(host, (message) => message.type === "state")
   assert.equal(state.phase, "playing")
   assert.ok(state.item?.image)
+  assert.deepEqual(state.timers, { A: 45, B: 45 })
+})
+
+test("standalone preview applies the configured team duration", async () => {
+  const host = makeClient()
+  await new Promise((resolve, reject) => {
+    host.socket.once("open", resolve)
+    host.socket.once("error", reject)
+  })
+  send(host, {
+    type: "preview",
+    name: "صاحب التجربة",
+    categories: ["الحيوانات"],
+    teamDurationSeconds: 90,
+  })
+  const lobby = await waitFor(host, (message) => message.type === "lobby")
+  assert.equal(lobby.teamDurationSeconds, 90)
+  send(host, { type: "start" })
+  const state = await waitFor(host, (message) => message.type === "state")
+  assert.deepEqual(state.timers, { A: 90, B: 90 })
+})
+
+test("challenge preview rejects unsupported team durations", async () => {
+  const host = makeClient()
+  await new Promise((resolve, reject) => {
+    host.socket.once("open", resolve)
+    host.socket.once("error", reject)
+  })
+  send(host, {
+    type: "preview",
+    name: "صاحب التجربة",
+    categories: ["الحيوانات"],
+    teamDurationSeconds: 14,
+  })
+  const error = await waitFor(host, (message) => message.type === "error")
+  assert.match(error.message, /15 إلى 180/)
 })
 
 test("host can start a challenge match without assigned players", async () => {
