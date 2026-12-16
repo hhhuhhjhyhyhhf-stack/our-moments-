@@ -1,12 +1,11 @@
 {
   "targetConcepts": 5000,
-  "verifiedApprovedConcepts": 326,
-  "remainingConceptsTo5000": 4674,
+  "verifiedApprovedConcepts": 961,
+  "remainingConceptsTo5000": 4039,
   "duplicateRecordsSkipped": 8871,
   "categoryCounts": {
     "أعلام الدول": 56,
     "الحيوانات": 27,
-    "الفواكه والخضروات": 27,
     "وسائل النقل": 25,
     "الرياضات": 25,
     "أشهر المباني": 20,
@@ -17,7 +16,8 @@
     "الملابس": 20,
     "الألعاب": 18,
     "الأفلام والمسلسلات": 15,
-    "المهن": 19
+    "المهن": 19,
+    "الفواكه": 96
   },
   "duplicateExamples": [
     {

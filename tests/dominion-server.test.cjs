@@ -175,6 +175,39 @@ test("challenge library counts unique concepts and one official image per concep
   assert.equal(page.items.filter((item) => item.category === "أعلام الدول").length, 196)
 })
 
+test("fruit concepts use the live eat learn tropical fruit source with unique answers", () => {
+  const category = "الفواكه"
+  const concepts = CHALLENGE_CONCEPT_CATALOG.categories[category]
+  const page = listChallengeCatalogPage({ category, limit: 1000 })
+  const imageUrls = new Set()
+  const answerOwners = new Map()
+
+  assert.ok(concepts.length >= 90)
+  assert.equal(page.categoryCounts[category], concepts.length)
+  assert.equal(page.items.length, concepts.length)
+  assert.equal(CHALLENGE_CONCEPT_CATALOG.categories["الفواكه والخضروات"], undefined)
+
+  for (const concept of concepts) {
+    assert.equal(concept.category, category)
+    assert.equal(concept.approvalStatus, "approved")
+    assert.equal(concept.verificationStatus, "approved")
+    assert.equal(concept.sourceName, "Live Eat Learn")
+    assert.equal(concept.sourceUrl, "https://www.liveeatlearn.com/tropical-fruits/")
+    assert.equal(concept.licenseVerificationStatus, "permission_reported")
+    assert.equal(concept.officialImage.archived, false)
+    assert.equal(new URL(concept.officialImage.imageUrl).hostname, "www.liveeatlearn.com")
+    assert.equal(imageUrls.has(concept.officialImage.imageUrl), false)
+    imageUrls.add(concept.officialImage.imageUrl)
+
+    for (const answer of [...concept.alternativesAr, ...concept.alternativeNamesEn]) {
+      const answerKey = String(answer).normalize("NFKC").trim().toLowerCase()
+      const existingOwner = answerOwners.get(answerKey)
+      assert.ok(!existingOwner || existingOwner === concept.conceptId, `Ambiguous fruit answer: ${answer}`)
+      answerOwners.set(answerKey, concept.conceptId)
+    }
+  }
+})
+
 test("animal concepts use one unique approved image from the authorized sources", () => {
   const category = "الحيوانات"
   const concepts = CHALLENGE_CONCEPT_CATALOG.categories[category]
