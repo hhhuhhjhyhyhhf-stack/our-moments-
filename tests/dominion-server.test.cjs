@@ -193,7 +193,7 @@ test("car brand concepts use unique masked local images", () => {
     assert.equal(concept.licenseVerificationStatus, "permission_reported")
     assert.equal(concept.officialImage.archived, false)
     assert.equal(concept.officialImage.textMasked, true)
-    assert.match(concept.officialImage.imageUrl, /^\/dominion\/assets\/car-brands\/.+\.png$/)
+    assert.match(concept.officialImage.imageUrl, /^\/dominion\/assets\/car-brands\/.+\.png\?text-mask=narrow-v2$/)
     assert.equal(imageUrls.has(concept.officialImage.imageUrl), false)
     imageUrls.add(concept.officialImage.imageUrl)
   }
