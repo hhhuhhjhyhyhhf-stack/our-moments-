@@ -175,6 +175,30 @@ test("challenge library counts unique concepts and one official image per concep
   assert.equal(page.items.filter((item) => item.category === "أعلام الدول").length, 196)
 })
 
+test("car brand concepts use unique masked local images", () => {
+  const category = "ماركات السيارات"
+  const concepts = CHALLENGE_CONCEPT_CATALOG.categories[category]
+  const page = listChallengeCatalogPage({ category, limit: 1000 })
+  const imageUrls = new Set()
+
+  assert.ok(concepts.length >= 500)
+  assert.equal(page.categoryCounts[category], concepts.length)
+  assert.equal(page.items.length, concepts.length)
+
+  for (const concept of concepts) {
+    assert.equal(concept.category, category)
+    assert.equal(concept.approvalStatus, "approved")
+    assert.equal(concept.verificationStatus, "approved")
+    assert.equal(concept.sourceName, "CarBrandLogos")
+    assert.equal(concept.licenseVerificationStatus, "permission_reported")
+    assert.equal(concept.officialImage.archived, false)
+    assert.equal(concept.officialImage.textMasked, true)
+    assert.match(concept.officialImage.imageUrl, /^\/dominion\/assets\/car-brands\/.+\.png$/)
+    assert.equal(imageUrls.has(concept.officialImage.imageUrl), false)
+    imageUrls.add(concept.officialImage.imageUrl)
+  }
+})
+
 test("vegetable concepts use unique botan images and contain no fruit category collisions", () => {
   const category = "الخضروات"
   const concepts = CHALLENGE_CONCEPT_CATALOG.categories[category]

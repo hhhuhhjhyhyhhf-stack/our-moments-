@@ -1,7 +1,7 @@
 {
   "targetConcepts": 5000,
-  "verifiedApprovedConcepts": 1043,
-  "remainingConceptsTo5000": 3957,
+  "verifiedApprovedConcepts": 1642,
+  "remainingConceptsTo5000": 3358,
   "duplicateRecordsSkipped": 8871,
   "categoryCounts": {
     "أعلام الدول": 56,
@@ -18,7 +18,8 @@
     "الأفلام والمسلسلات": 15,
     "المهن": 19,
     "الفواكه": 96,
-    "الخضروات": 82
+    "الخضروات": 82,
+    "ماركات السيارات": 599
   },
   "duplicateExamples": [
     {

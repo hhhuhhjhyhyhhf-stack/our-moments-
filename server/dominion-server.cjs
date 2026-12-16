@@ -11,6 +11,7 @@ const ALL_CHALLENGE_CATEGORIES = [
   "الحيوانات",
   "الفواكه",
   "الخضروات",
+  "ماركات السيارات",
   "وسائل النقل",
   "الرياضات",
   "شخصيات كرتونية",
@@ -272,6 +273,13 @@ function countryFlag(answer) {
 }
 
 function resolveChallengeImage(item) {
+  if (
+    item?.source === "Concept"
+    && typeof item.id === "string"
+    && item.id.startsWith("concept_")
+    && typeof item.image === "string"
+    && item.image.startsWith("/dominion/assets/car-brands/")
+  ) return item.image
   if (
     item?.source === "Concept"
     && typeof item.id === "string"
