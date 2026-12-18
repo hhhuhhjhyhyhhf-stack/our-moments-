@@ -204,3 +204,15 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--peach); out
     font-size: 16px;
   }
 }
+
+.brandfetch-attribution {
+  padding: 10px 16px 18px;
+  text-align: center;
+  font-size: 11px;
+}
+
+.brandfetch-attribution a {
+  color: var(--peach);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

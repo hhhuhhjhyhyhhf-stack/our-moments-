@@ -446,6 +446,31 @@ function emojiImage(emoji) {
   return realPhoto(emoji)
 }
 
+const GLOBAL_BRANDS = [
+  ["Apple", "apple.com"], ["Google", "google.com"], ["Microsoft", "microsoft.com"], ["Amazon", "amazon.com"], ["Samsung", "samsung.com"],
+  ["Meta", "meta.com"], ["IBM", "ibm.com"], ["Intel", "intel.com"], ["Nvidia", "nvidia.com"], ["Adobe", "adobe.com"],
+  ["Oracle", "oracle.com"], ["Sony", "sony.com"], ["LG", "lg.com"], ["Dell", "dell.com"], ["HP", "hp.com"],
+  ["Huawei", "huawei.com"], ["OpenAI", "openai.com"], ["Philips", "philips.com"], ["Bosch", "bosch.com"],
+  ["Netflix", "netflix.com"], ["Spotify", "spotify.com"], ["Uber", "uber.com"], ["Airbnb", "airbnb.com"], ["eBay", "ebay.com"],
+  ["YouTube", "youtube.com"], ["Instagram", "instagram.com"], ["TikTok", "tiktok.com"], ["WhatsApp", "whatsapp.com"], ["LinkedIn", "linkedin.com"],
+  ["X", "x.com"], ["Snapchat", "snapchat.com"], ["Reddit", "reddit.com"],
+  ["Coca-Cola", "coca-cola.com"], ["Pepsi", "pepsi.com"], ["McDonald's", "mcdonalds.com"], ["Starbucks", "starbucks.com"], ["KFC", "kfc.com"],
+  ["Burger King", "bk.com"], ["Nestlé", "nestle.com"], ["Red Bull", "redbull.com"], ["Heinz", "heinz.com"], ["Colgate", "colgate.com"],
+  ["Dove", "dove.com"], ["Gillette", "gillette.com"], ["L'Oréal", "loreal.com"],
+  ["Walmart", "walmart.com"], ["Target", "target.com"], ["IKEA", "ikea.com"], ["Nike", "nike.com"], ["Adidas", "adidas.com"],
+  ["Puma", "puma.com"], ["Zara", "zara.com"], ["H&M", "hm.com"], ["Levi's", "levi.com"], ["Louis Vuitton", "louisvuitton.com"],
+  ["Gucci", "gucci.com"], ["Chanel", "chanel.com"], ["Hermès", "hermes.com"], ["Prada", "prada.com"], ["Dior", "dior.com"],
+  ["Burberry", "burberry.com"], ["Rolex", "rolex.com"], ["Tiffany & Co.", "tiffany.com"],
+  ["Toyota", "toyota.com"], ["Honda", "honda.com"], ["Ford", "ford.com"], ["Chevrolet", "chevrolet.com"], ["Jeep", "jeep.com"],
+  ["Tesla", "tesla.com"], ["BMW", "bmw.com"], ["Mercedes-Benz", "mercedes-benz.com"], ["Volkswagen", "volkswagen.com"], ["Audi", "audi.com"],
+  ["Porsche", "porsche.com"], ["Ferrari", "ferrari.com"], ["Lamborghini", "lamborghini.com"], ["Hyundai", "hyundai.com"], ["Michelin", "michelin.com"],
+  ["Disney", "disney.com"], ["Warner Bros.", "warnerbros.com"], ["Pixar", "pixar.com"], ["Marvel", "marvel.com"], ["HBO", "hbo.com"],
+  ["BBC", "bbc.com"], ["National Geographic", "nationalgeographic.com"], ["Nintendo", "nintendo.com"], ["PlayStation", "playstation.com"],
+  ["Xbox", "xbox.com"], ["LEGO", "lego.com"],
+  ["PayPal", "paypal.com"], ["Visa", "visa.com"], ["Mastercard", "mastercard.com"], ["American Express", "americanexpress.com"], ["FedEx", "fedex.com"],
+  ["UPS", "ups.com"], ["DHL", "dhl.com"], ["Shell", "shell.com"], ["GE", "ge.com"], ["3M", "3m.com"], ["Boeing", "boeing.com"],
+]
+
 const ITEM_DECK = {
   "أعلام الدول": [
     { answer: "الجزائر", image: svgData(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500"><rect width="400" height="500" fill="#2A7F62"/><rect x="400" width="400" height="500" fill="#fff"/><circle cx="390" cy="250" r="110" fill="#d52b1e"/><circle cx="420" cy="250" r="95" fill="#fff"/><path d="M430 250l38-22-38-22 15 22z" fill="#d52b1e"/></svg>`) },
@@ -561,28 +586,15 @@ const ITEM_DECK = {
     { answer: "رائد فضاء", image: emojiImage("🧑‍🚀", "مهنة") },
     { answer: "رجل إطفاء", image: emojiImage("🧑‍🚒", "مهنة") },
   ],
-  "ماركات عالمية": [
-    { id: "concept_global_brand_apple", answer: "آبل", alternatives: ["Apple"], category: "ماركات عالمية", image: "https://www.google.com/s2/favicons?domain=apple.com&sz=256", source: "Concept", extra: true },
-    { id: "concept_global_brand_microsoft", answer: "مايكروسوفت", alternatives: ["Microsoft"], category: "ماركات عالمية", image: "https://www.google.com/s2/favicons?domain=microsoft.com&sz=256", source: "Concept", extra: true },
-    { id: "concept_global_brand_google", answer: "جوجل", alternatives: ["Google"], category: "ماركات عالمية", image: "https://www.google.com/s2/favicons?domain=google.com&sz=256", source: "Concept", extra: true },
-    { id: "concept_global_brand_amazon", answer: "أمازون", alternatives: ["Amazon"], category: "ماركات عالمية", image: "https://www.google.com/s2/favicons?domain=amazon.com&sz=256", source: "Concept", extra: true },
-    { id: "concept_global_brand_nike", answer: "نايكي", alternatives: ["Nike"], category: "ماركات عالمية", image: "https://www.google.com/s2/favicons?domain=nike.com&sz=256", source: "Concept", extra: true },
-    { id: "concept_global_brand_adidas", answer: "أديداس", alternatives: ["Adidas"], category: "ماركات عالمية", image: "https://www.google.com/s2/favicons?domain=adidas.com&sz=256", source: "Concept", extra: true },
-    { id: "concept_global_brand_coca_cola", answer: "كوكاكولا", alternatives: ["Coca-Cola", "Coke"], category: "ماركات عالمية", image: "https://www.google.com/s2/favicons?domain=coca-cola.com&sz=256", source: "Concept", extra: true },
-    { id: "concept_global_brand_pepsi", answer: "بيبسي", alternatives: ["Pepsi"], category: "ماركات عالمية", image: "https://www.google.com/s2/favicons?domain=pepsi.com&sz=256", source: "Concept", extra: true },
-    { id: "concept_global_brand_samsung", answer: "سامسونج", alternatives: ["Samsung"], category: "ماركات عالمية", image: "https://www.google.com/s2/favicons?domain=samsung.com&sz=256", source: "Concept", extra: true },
-    { id: "concept_global_brand_sony", answer: "سوني", alternatives: ["Sony"], category: "ماركات عالمية", image: "https://www.google.com/s2/favicons?domain=sony.com&sz=256", source: "Concept", extra: true },
-    { id: "concept_global_brand_toyota", answer: "تويوتا", alternatives: ["Toyota"], category: "ماركات عالمية", image: "https://www.google.com/s2/favicons?domain=toyota.com&sz=256", source: "Concept", extra: true },
-    { id: "concept_global_brand_ford", answer: "فورد", alternatives: ["Ford"], category: "ماركات عالمية", image: "https://www.google.com/s2/favicons?domain=ford.com&sz=256", source: "Concept", extra: true },
-    { id: "concept_global_brand_mercedes", answer: "مرسيدس", alternatives: ["Mercedes-Benz", "Mercedes"], category: "ماركات عالمية", image: "https://www.google.com/s2/favicons?domain=mercedes-benz.com&sz=256", source: "Concept", extra: true },
-    { id: "concept_global_brand_ferrari", answer: "فيراري", alternatives: ["Ferrari"], category: "ماركات عالمية", image: "https://www.google.com/s2/favicons?domain=ferrari.com&sz=256", source: "Concept", extra: true },
-    { id: "concept_global_brand_netflix", answer: "نتفليكس", alternatives: ["Netflix"], category: "ماركات عالمية", image: "https://www.google.com/s2/favicons?domain=netflix.com&sz=256", source: "Concept", extra: true },
-    { id: "concept_global_brand_spotify", answer: "سبوتيفاي", alternatives: ["Spotify"], category: "ماركات عالمية", image: "https://www.google.com/s2/favicons?domain=spotify.com&sz=256", source: "Concept", extra: true },
-    { id: "concept_global_brand_meta", answer: "ميتا", alternatives: ["Meta"], category: "ماركات عالمية", image: "https://www.google.com/s2/favicons?domain=meta.com&sz=256", source: "Concept", extra: true },
-    { id: "concept_global_brand_facebook", answer: "فيسبوك", alternatives: ["Facebook"], category: "ماركات عالمية", image: "https://www.google.com/s2/favicons?domain=facebook.com&sz=256", source: "Concept", extra: true },
-    { id: "concept_global_brand_starbucks", answer: "ستاربكس", alternatives: ["Starbucks"], category: "ماركات عالمية", image: "https://www.google.com/s2/favicons?domain=starbucks.com&sz=256", source: "Concept", extra: true },
-    { id: "concept_global_brand_mcdonalds", answer: "ماكدونالدز", alternatives: ["McDonald's", "McDonalds"], category: "ماركات عالمية", image: "https://www.google.com/s2/favicons?domain=mcdonalds.com&sz=256", source: "Concept", extra: true },
-  ],
+  "ماركات عالمية": GLOBAL_BRANDS.map(([answer, domain], index) => ({
+    id: `concept_global_brand_${index + 1}_${domain.replace(/[^a-z0-9]/gi, "-")}`,
+    answer,
+    alternatives: [answer],
+    category: "ماركات عالمية",
+    image: `https://cdn.brandfetch.io/domain/${domain}/fallback/404/theme/dark/h/120/w/280/logo?c=1bfwsmEH20zzEfSNTed`,
+    source: "Concept",
+    extra: true,
+  })),
 }
 
 const EXTRA_DECK = {
