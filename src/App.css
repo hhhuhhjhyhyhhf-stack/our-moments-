@@ -409,6 +409,7 @@
 }
 @media (prefers-reduced-motion: reduce) { .brand-mark,.online-dot { animation: none; } }
 
+
 .welcome-actions,.memory-head-actions { display: flex; align-items: center; gap: 8px; }
 .surprise-btn { border-color: color-mix(in srgb,var(--peach),transparent 25%); background: var(--surface); color: var(--burnt); }
 .memory-archive { display: grid; gap: 18px; }
@@ -526,4 +527,12 @@
   font-family: var(--app-sans);
   font-weight: 750;
   letter-spacing: -.018em;
+}
+
+@media (max-width: 600px), (pointer: coarse) {
+  .app-shell input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]),
+  .app-shell textarea,
+  .app-shell select {
+    font-size: 16px;
+  }
 }

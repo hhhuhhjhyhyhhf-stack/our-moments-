@@ -378,3 +378,11 @@ button:disabled { opacity: .45; cursor: not-allowed; transform: none !important;
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+@media (max-width: 600px), (pointer: coarse) {
+  .shell input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]),
+  .shell textarea,
+  .shell select {
+    font-size: 16px;
+  }
+}

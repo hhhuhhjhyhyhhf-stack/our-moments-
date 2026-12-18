@@ -399,6 +399,14 @@ footer span:last-child { color: #FFE2C2; }
 button, select { touch-action: manipulation; }
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid #FFB36B; outline-offset: 3px; }
 
+@media (max-width: 600px), (pointer: coarse) {
+  .app-shell input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]),
+  .app-shell textarea,
+  .app-shell select {
+    font-size: 16px;
+  }
+}
+
 .topbar-actions { display: flex; align-items: center; gap: 16px; }
 .theme-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 38px; padding: 0 11px; border: 1px solid rgba(255, 226, 194, .12); border-radius: 10px; color: var(--text); background: var(--panel-light); font: inherit; font-size: 12px; }
 .theme-toggle:hover { border-color: rgba(255, 106, 0, .5); }

@@ -196,3 +196,11 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--peach); out
   .judge-actions { display: grid; grid-template-columns: 1fr 1fr; }
   .judge-pause { grid-column: 1/-1; }
 }
+
+@media (max-width: 600px), (pointer: coarse) {
+  .challenge-shell input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]),
+  .challenge-shell textarea,
+  .challenge-shell select {
+    font-size: 16px;
+  }
+}
