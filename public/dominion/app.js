@@ -32,7 +32,7 @@ const editedImagesStorageKey = "challenge-edited-images-v1"
 const CHALLENGE_CATEGORIES_FOR_STATS = [
   "أعلام الدول", "الحيوانات", "الفواكه", "الخضروات", "ماركات السيارات", "وسائل النقل", "الرياضات",
   "أشهر المباني", "الأطعمة", "الحرف والأدوات", "الطيور", "الكائنات البحرية",
-  "الملابس", "الألعاب", "الأفلام والمسلسلات", "المهن",
+  "الملابس", "الألعاب", "الأفلام والمسلسلات", "المهن", "أسماء العطور", "ماركات عالمية",
 ]
 
 const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (character) => ({
@@ -532,11 +532,11 @@ async function initialize() {
   const categories = [
     "أعلام الدول", "الحيوانات", "الفواكه", "الخضروات", "ماركات السيارات", "وسائل النقل", "الرياضات",
     "أشهر المباني", "الأطعمة", "الحرف والأدوات", "الطيور",
-    "الكائنات البحرية", "الملابس", "الألعاب", "الأفلام والمسلسلات", "المهن",
+    "الكائنات البحرية", "الملابس", "الألعاب", "الأفلام والمسلسلات", "المهن", "أسماء العطور", "ماركات عالمية",
   ]
-  $("#category-options").innerHTML = categories.map((category, index) =>
-    `<label class="category-option"><input type="checkbox" value="${escapeHtml(category)}" ${index < 2 ? "checked" : ""}><span>${escapeHtml(category)}</span></label>`,
-  ).join("")
+  $("#category-options").innerHTML = categories.map((category, index) => {
+    return `<label class="category-option"><input type="checkbox" value="${escapeHtml(category)}" ${index < 2 ? "checked" : ""}><span>${escapeHtml(category)}</span></label>`
+  }).join("")
   loadReviewChoices()
   $("#review-count").textContent = `${approvedReviewIds.size} صورة مختارة`
   $("#review-category").innerHTML = `<option value="">كل التصنيفات</option>${categories.map((category) =>
