@@ -24,6 +24,8 @@ const ALL_CHALLENGE_CATEGORIES = [
   "الألعاب",
   "الأفلام والمسلسلات",
   "المهن",
+  "أسماء العطور",
+  "ماركات عالمية",
 ]
 
 const DEFAULT_TEAM_DURATION_SECONDS = 45
@@ -538,6 +540,28 @@ const ITEM_DECK = {
     { answer: "رائد فضاء", image: emojiImage("🧑‍🚀", "مهنة") },
     { answer: "رجل إطفاء", image: emojiImage("🧑‍🚒", "مهنة") },
   ],
+  "ماركات عالمية": [
+    { id: "concept_global_brand_apple", answer: "آبل", alternatives: ["Apple"], category: "ماركات عالمية", image: "https://img.logo.dev/apple.com?token=pk_JDhCwGeiQhSfmFm3rzWecw&size=512&retina=true&format=png", source: "Concept", extra: true },
+    { id: "concept_global_brand_microsoft", answer: "مايكروسوفت", alternatives: ["Microsoft"], category: "ماركات عالمية", image: "https://img.logo.dev/microsoft.com?token=pk_JDhCwGeiQhSfmFm3rzWecw&size=512&retina=true&format=png", source: "Concept", extra: true },
+    { id: "concept_global_brand_google", answer: "جوجل", alternatives: ["Google"], category: "ماركات عالمية", image: "https://img.logo.dev/google.com?token=pk_JDhCwGeiQhSfmFm3rzWecw&size=512&retina=true&format=png", source: "Concept", extra: true },
+    { id: "concept_global_brand_amazon", answer: "أمازون", alternatives: ["Amazon"], category: "ماركات عالمية", image: "https://img.logo.dev/amazon.com?token=pk_JDhCwGeiQhSfmFm3rzWecw&size=512&retina=true&format=png", source: "Concept", extra: true },
+    { id: "concept_global_brand_nike", answer: "نايكي", alternatives: ["Nike"], category: "ماركات عالمية", image: "https://img.logo.dev/nike.com?token=pk_JDhCwGeiQhSfmFm3rzWecw&size=512&retina=true&format=png", source: "Concept", extra: true },
+    { id: "concept_global_brand_adidas", answer: "أديداس", alternatives: ["Adidas"], category: "ماركات عالمية", image: "https://img.logo.dev/adidas.com?token=pk_JDhCwGeiQhSfmFm3rzWecw&size=512&retina=true&format=png", source: "Concept", extra: true },
+    { id: "concept_global_brand_coca_cola", answer: "كوكاكولا", alternatives: ["Coca-Cola", "Coke"], category: "ماركات عالمية", image: "https://img.logo.dev/coca-cola.com?token=pk_JDhCwGeiQhSfmFm3rzWecw&size=512&retina=true&format=png", source: "Concept", extra: true },
+    { id: "concept_global_brand_pepsi", answer: "بيبسي", alternatives: ["Pepsi"], category: "ماركات عالمية", image: "https://img.logo.dev/pepsi.com?token=pk_JDhCwGeiQhSfmFm3rzWecw&size=512&retina=true&format=png", source: "Concept", extra: true },
+    { id: "concept_global_brand_samsung", answer: "سامسونج", alternatives: ["Samsung"], category: "ماركات عالمية", image: "https://img.logo.dev/samsung.com?token=pk_JDhCwGeiQhSfmFm3rzWecw&size=512&retina=true&format=png", source: "Concept", extra: true },
+    { id: "concept_global_brand_sony", answer: "سوني", alternatives: ["Sony"], category: "ماركات عالمية", image: "https://img.logo.dev/sony.com?token=pk_JDhCwGeiQhSfmFm3rzWecw&size=512&retina=true&format=png", source: "Concept", extra: true },
+    { id: "concept_global_brand_toyota", answer: "تويوتا", alternatives: ["Toyota"], category: "ماركات عالمية", image: "https://img.logo.dev/toyota.com?token=pk_JDhCwGeiQhSfmFm3rzWecw&size=512&retina=true&format=png", source: "Concept", extra: true },
+    { id: "concept_global_brand_ford", answer: "فورد", alternatives: ["Ford"], category: "ماركات عالمية", image: "https://img.logo.dev/ford.com?token=pk_JDhCwGeiQhSfmFm3rzWecw&size=512&retina=true&format=png", source: "Concept", extra: true },
+    { id: "concept_global_brand_mercedes", answer: "مرسيدس", alternatives: ["Mercedes-Benz", "Mercedes"], category: "ماركات عالمية", image: "https://img.logo.dev/mercedes-benz.com?token=pk_JDhCwGeiQhSfmFm3rzWecw&size=512&retina=true&format=png", source: "Concept", extra: true },
+    { id: "concept_global_brand_ferrari", answer: "فيراري", alternatives: ["Ferrari"], category: "ماركات عالمية", image: "https://img.logo.dev/ferrari.com?token=pk_JDhCwGeiQhSfmFm3rzWecw&size=512&retina=true&format=png", source: "Concept", extra: true },
+    { id: "concept_global_brand_netflix", answer: "نتفليكس", alternatives: ["Netflix"], category: "ماركات عالمية", image: "https://img.logo.dev/netflix.com?token=pk_JDhCwGeiQhSfmFm3rzWecw&size=512&retina=true&format=png", source: "Concept", extra: true },
+    { id: "concept_global_brand_spotify", answer: "سبوتيفاي", alternatives: ["Spotify"], category: "ماركات عالمية", image: "https://img.logo.dev/spotify.com?token=pk_JDhCwGeiQhSfmFm3rzWecw&size=512&retina=true&format=png", source: "Concept", extra: true },
+    { id: "concept_global_brand_meta", answer: "ميتا", alternatives: ["Meta"], category: "ماركات عالمية", image: "https://img.logo.dev/meta.com?token=pk_JDhCwGeiQhSfmFm3rzWecw&size=512&retina=true&format=png", source: "Concept", extra: true },
+    { id: "concept_global_brand_facebook", answer: "فيسبوك", alternatives: ["Facebook"], category: "ماركات عالمية", image: "https://img.logo.dev/facebook.com?token=pk_JDhCwGeiQhSfmFm3rzWecw&size=512&retina=true&format=png", source: "Concept", extra: true },
+    { id: "concept_global_brand_starbucks", answer: "ستاربكس", alternatives: ["Starbucks"], category: "ماركات عالمية", image: "https://img.logo.dev/starbucks.com?token=pk_JDhCwGeiQhSfmFm3rzWecw&size=512&retina=true&format=png", source: "Concept", extra: true },
+    { id: "concept_global_brand_mcdonalds", answer: "ماكدونالدز", alternatives: ["McDonald's", "McDonalds"], category: "ماركات عالمية", image: "https://img.logo.dev/mcdonalds.com?token=pk_JDhCwGeiQhSfmFm3rzWecw&size=512&retina=true&format=png", source: "Concept", extra: true },
+  ],
 }
 
 const EXTRA_DECK = {
@@ -572,7 +596,7 @@ let CHALLENGE_CONCEPT_CATALOG = { targetConcepts: 5000, verifiedApprovedConcepts
 if (fs.existsSync(CONCEPT_CATALOG_PATH)) {
   CHALLENGE_CONCEPT_CATALOG = require(CONCEPT_CATALOG_PATH)
   for (const category of ALL_CHALLENGE_CATEGORIES) {
-    const deck = []
+    const deck = category === "ماركات عالمية" ? [...(ITEM_DECK[category] || [])] : []
     const concepts = CHALLENGE_CONCEPT_CATALOG.categories?.[category] || []
     for (const concept of concepts) {
       const official = concept.officialImage?.imageUrl
