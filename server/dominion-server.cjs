@@ -338,7 +338,7 @@ function listChallengeCatalogPage({ category = "", search = "", offset = 0, limi
   for (const currentCategory of categories) {
     for (const item of ITEM_DECK[currentCategory] || []) {
       const image = resolveChallengeImage(item)
-      if (!image || (item.source !== "Concept" && item.source !== "Openverse")) continue
+      if (!image) continue
       const conceptId = item.id?.startsWith("concept_")
         ? item.id
         : `legacy_${currentCategory}_${normalizeConceptAnswer(item.answer)}`
@@ -389,15 +389,21 @@ function listChallengeCatalogPage({ category = "", search = "", offset = 0, limi
   for (const currentCategory of CHALLENGE_CATEGORIES) {
     const seen = new Set()
     for (const item of ITEM_DECK[currentCategory] || []) {
-      if (item.source !== "Concept" || !resolveChallengeImage(item)) continue
-      seen.add(item.id)
+      const image = resolveChallengeImage(item)
+      if (!image) continue
+      seen.add(item.id?.startsWith("concept_")
+        ? item.id
+        : `legacy_${currentCategory}_${normalizeConceptAnswer(item.answer)}`)
     }
     categoryCounts[currentCategory] = seen.size
   }
   const allConceptIds = new Set()
   for (const countCategory of CHALLENGE_CATEGORIES) {
     for (const item of ITEM_DECK[countCategory] || []) {
-      if (item.source === "Concept" && item.id) allConceptIds.add(item.id)
+      if (!resolveChallengeImage(item)) continue
+      allConceptIds.add(item.id?.startsWith("concept_")
+        ? item.id
+        : `legacy_${countCategory}_${normalizeConceptAnswer(item.answer)}`)
     }
   }
   const verifiedApprovedConcepts = allConceptIds.size
