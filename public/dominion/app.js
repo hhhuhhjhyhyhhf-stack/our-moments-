@@ -402,9 +402,6 @@ async function openImageEditor(item) {
     canvas.height = Math.max(1, Math.round(image.naturalHeight * scale))
     editorBaseImage = image
     restoreEditorSnapshot()
-    requestAnimationFrame(() => {
-      $("#image-editor-stage")?.scrollIntoView({ block: "center", behavior: "instant" })
-    })
   }).catch((error) => showToast(error.message))
 }
 

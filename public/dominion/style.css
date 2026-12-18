@@ -284,16 +284,20 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--peach); out
     grid-column: auto;
   }
   .image-editor-modal {
-    padding: 8px;
+    align-items: stretch;
+    padding: 0;
   }
   .image-editor-card {
     position: relative;
     width: 100%;
-    height: calc(100dvh - 16px);
-    max-height: calc(100dvh - 16px);
+    height: 100svh;
+    height: 100dvh;
+    max-height: 100svh;
+    max-height: 100dvh;
+    border-radius: 0;
   }
   .image-editor-toolbar {
-    padding-inline: 10px;
+    padding: 8px 10px;
   }
   .image-editor-toolbar button {
     flex: 1 1 130px;
