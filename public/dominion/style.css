@@ -154,6 +154,13 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--peach); out
 .review-approve { background: #3E5A3F; }
 .review-reject { background: #5A1F00; }
 .review-edit { background: #A63A00; }
+.review-rename { width: 100%; min-height: 42px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255,106,0,.12); color: var(--peach); font-size: 11px; font-weight: 800; }
+.review-answer-form { display: grid; gap: 7px; }
+.review-answer-form label { display: grid; gap: 5px; color: var(--peach); font-size: 10px; }
+.review-answer-form input { width: 100%; min-height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 9px; background: rgba(42,14,0,.58); color: var(--cream); font-size: 16px; }
+.review-answer-form-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.review-answer-form-actions button { min-width: 0; min-height: 42px; padding-inline: 8px; }
+.review-answer-error { min-height: 0; color: #FFB36B; font-size: 10px; }
 .review-pagination { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 14px; }
 .review-pagination span { color: var(--peach); font-size: 11px; }
 .custom-photo-form { display: grid; grid-template-columns: 1fr 1fr 1fr auto; align-items: end; gap: 8px; margin: 12px 0; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: rgba(90,31,0,.38); }

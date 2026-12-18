@@ -322,6 +322,16 @@ function normalizeConceptAnswer(value) {
     .trim()
 }
 
+function getEditedAnswerOverrides(message) {
+  return new Map(
+    (Array.isArray(message.editedAnswerOverrides) ? message.editedAnswerOverrides : [])
+      .filter((entry) => entry && typeof entry.id === "string" && entry.id.length <= 160)
+      .filter((entry) => typeof entry.answer === "string")
+      .map((entry) => [entry.id, entry.answer.trim()])
+      .filter(([, answer]) => answer.length > 0 && answer.length <= 80)
+  )
+}
+
 const FLAG_REVIEW_CANDIDATES_PATH = path.join(__dirname, "challenge-flag-review-candidates.json")
 let FLAG_REVIEW_CANDIDATES = { candidates: [] }
 if (fs.existsSync(FLAG_REVIEW_CANDIDATES_PATH)) {
@@ -766,12 +776,13 @@ async function nextItem(room) {
     let image = resolveChallengeImage(item)
     const conceptId = item.id?.startsWith("concept_")
       ? item.id
-      : `legacy_${category}_${String(item.answer || "").trim()}`
+      : `legacy_${category}_${normalizeConceptAnswer(item.answer)}`
     const editedImage = room.editedImageOverrides?.get(conceptId)
+    const editedAnswer = room.editedAnswerOverrides?.get(conceptId)
     if (typeof editedImage === "string" && (editedImage.startsWith("data:image/") || editedImage.startsWith("/dominion/"))) {
       image = editedImage
     }
-    return image ? { ...item, id: conceptId, image, category } : null
+    return image ? { ...item, id: conceptId, image, answer: editedAnswer || item.answer, category } : null
   }).filter(Boolean))
   if (pool.length === 0) {
     throw new Error("لا توجد صور صالحة في التصنيفات المختارة.")
@@ -933,6 +944,7 @@ async function handleCreate(socket, message) {
       .filter((entry) => entry.image.length <= 7 * 1024 * 1024)
       .map((entry) => [entry.id, entry.image])
   )
+  const editedAnswerOverrides = getEditedAnswerOverrides(message)
   const teamNames = { A: "الفريق الأول", B: "الفريق الثاني" }
   const authenticatedMember = await authenticateMember(message.accessToken)
   const code = roomCode()
@@ -945,6 +957,7 @@ async function handleCreate(socket, message) {
     selectedCategories,
     teamDurationSeconds,
     editedImageOverrides,
+    editedAnswerOverrides,
     approvedImageIds: message.reviewMode === "selected" && Array.isArray(message.approvedImageIds)
       ? new Set(message.approvedImageIds.map((id) => String(id)).filter(Boolean))
       : null,
@@ -974,6 +987,7 @@ async function handlePreview(socket, message) {
       .filter((entry) => entry.image.length <= 7 * 1024 * 1024)
       .map((entry) => [entry.id, entry.image])
   )
+  const editedAnswerOverrides = getEditedAnswerOverrides(message)
   const code = "TEST" + roomCode().slice(0, 1)
   const hostId = `preview-${randomUUID()}`
   const approvedImageIds = message.reviewMode === "selected" && Array.isArray(message.approvedImageIds)
@@ -986,6 +1000,7 @@ async function handlePreview(socket, message) {
     selectedCategories,
     teamDurationSeconds,
     editedImageOverrides,
+    editedAnswerOverrides,
     approvedImageIds,
     members: new Map([[hostId, { id: hostId, name, team: null, isHost: true }]]),
     sockets: new Set([socket]),

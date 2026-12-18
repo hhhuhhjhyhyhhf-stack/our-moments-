@@ -480,6 +480,33 @@ test("standalone preview applies an edited image override", async () => {
   assert.equal(state.item.image, "data:image/png;base64,aGVsbG8=")
 })
 
+test("standalone preview applies a renamed answer to the selected image", async () => {
+  const lion = listChallengeCatalogPage({ category: "الحيوانات", search: "أسد" }).items[0]
+  assert.ok(lion)
+  const host = makeClient()
+  await new Promise((resolve, reject) => {
+    host.socket.once("open", resolve)
+    host.socket.once("error", reject)
+  })
+  send(host, {
+    type: "preview",
+    name: "محرر أسماء الصور",
+    categories: ["الحيوانات"],
+    approvedImageIds: [lion.id],
+    reviewMode: "selected",
+    editedAnswerOverrides: [{
+      id: lion.id,
+      answer: "ملك الغابة",
+    }],
+  })
+  await waitFor(host, (message) => message.type === "lobby")
+  send(host, { type: "start" })
+  const state = await waitFor(host, (message) => message.type === "state")
+  assert.equal(state.phase, "playing")
+  assert.equal(state.item.image, lion.image)
+  assert.equal(state.item.answer, "ملك الغابة")
+})
+
 test("standalone preview applies the configured team duration", async () => {
   const host = makeClient()
   await new Promise((resolve, reject) => {

@@ -21,6 +21,7 @@ let approvedReviewIds = new Set()
 let rejectedReviewIds = new Set()
 let customReviewPhotos = []
 let editedReviewImages = new Map()
+let editedReviewAnswers = new Map()
 let activeEditorItem = null
 let editorTool = "mask"
 let editorBaseImage = null
@@ -29,6 +30,7 @@ let editorDrawing = false
 let editorStart = null
 let editorPreviewBox = null
 const editedImagesStorageKey = "challenge-edited-images-v1"
+const editedAnswersStorageKey = "challenge-edited-answers-v1"
 const CHALLENGE_CATEGORIES_FOR_STATS = [
   "أعلام الدول", "الحيوانات", "الفواكه", "الخضروات", "ماركات السيارات", "وسائل النقل", "الرياضات",
   "أشهر المباني", "الأطعمة", "الحرف والأدوات", "الطيور", "الكائنات البحرية",
@@ -257,6 +259,7 @@ async function createRoom(event) {
   if (!selectedCategories.length) { $("#setup-error").textContent = "اختر تصنيفًا واحدًا على الأقل."; return }
   const approvedImageIds = [...approvedReviewIds]
   const editedImageOverrides = [...editedReviewImages.entries()].map(([id, image]) => ({ id, image }))
+  const editedAnswerOverrides = [...editedReviewAnswers.entries()].map(([id, answer]) => ({ id, answer }))
   if (window.parent === window) {
     ensureConnection()
     const sendPreview = () => send({
@@ -266,6 +269,7 @@ async function createRoom(event) {
       teamDurationSeconds,
       approvedImageIds,
       editedImageOverrides,
+      editedAnswerOverrides,
       reviewMode: approvedReviewIds.size > 0 || rejectedReviewIds.size > 0 ? "selected" : "all",
     })
     if (socket.readyState === WebSocket.OPEN) sendPreview()
@@ -282,6 +286,7 @@ async function createRoom(event) {
     teamDurationSeconds,
     approvedImageIds,
     editedImageOverrides,
+    editedAnswerOverrides,
     reviewMode: approvedReviewIds.size > 0 || rejectedReviewIds.size > 0 ? "selected" : "all",
     accessToken,
   })
@@ -346,6 +351,21 @@ function loadEditedReviewImages() {
 
 function saveEditedReviewImages() {
   localStorage.setItem(editedImagesStorageKey, JSON.stringify(Object.fromEntries(editedReviewImages)))
+}
+
+function loadEditedReviewAnswers() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(editedAnswersStorageKey) || "{}")
+    editedReviewAnswers = new Map(
+      Object.entries(stored).filter(([, answer]) => typeof answer === "string" && answer.trim() && answer.length <= 80),
+    )
+  } catch {
+    editedReviewAnswers = new Map()
+  }
+}
+
+function saveEditedReviewAnswers() {
+  localStorage.setItem(editedAnswersStorageKey, JSON.stringify(Object.fromEntries(editedReviewAnswers)))
 }
 
 function restoreEditorSnapshot() {
@@ -452,12 +472,23 @@ async function loadReviewPage() {
         return `<article class="category-stat"><span>${escapeHtml(category)}</span><strong>${count}</strong></article>`
       }).join("")
     }
-    const remoteItems = (Array.isArray(data.items) ? data.items : []).filter((item) => !rejectedReviewIds.has(item.id))
+    const remoteItems = (Array.isArray(data.items) ? data.items : [])
+      .filter((item) => !rejectedReviewIds.has(item.id))
+      .map((item) => ({
+        ...item,
+        originalAnswer: item.answer,
+        answer: editedReviewAnswers.get(item.id) || item.answer,
+      }))
     const customItems = customReviewPhotos
       .filter((item) => !reviewCategory || item.category === reviewCategory)
       .filter((item) => !reviewSearch || item.answer.toLowerCase().includes(reviewSearch.toLowerCase()))
       .filter((item) => !rejectedReviewIds.has(item.id))
-      .map((item) => ({ ...item, custom: true }))
+      .map((item) => ({
+        ...item,
+        custom: true,
+        originalAnswer: item.answer,
+        answer: editedReviewAnswers.get(item.id) || item.answer,
+      }))
     reviewItems = [...customItems, ...remoteItems]
     const grid = $("#review-grid")
     grid.innerHTML = reviewItems.map((item) => {
@@ -466,7 +497,7 @@ async function loadReviewPage() {
       return `<article class="review-card ${selected ? "selected" : ""} ${rejected ? "rejected" : ""}" data-id="${escapeHtml(item.id)}">
         <img src="${escapeHtml(editedReviewImages.get(item.id) || item.image)}" data-fallback="${escapeHtml(item.originalUrl || "")}" alt="${escapeHtml(item.answer)}" loading="lazy">
         <div class="review-card-meta">
-          <strong>${escapeHtml(item.answer)}</strong>
+          <strong class="review-answer">${escapeHtml(item.answer)}</strong>
           <small>${escapeHtml(item.category)}</small>
           ${item.pendingFlagCandidate ? `<small class="pending-license">مرشح علم — الترخيص يحتاج تحققًا</small>` : ""}
           <div class="review-card-actions">
@@ -474,6 +505,17 @@ async function loadReviewPage() {
             <button type="button" class="review-reject" data-action="reject">رفض</button>
             <button type="button" class="review-edit" data-action="edit">تعديل</button>
           </div>
+          <button type="button" class="review-rename" data-action="rename">تغيير الاسم</button>
+          <form class="review-answer-form hidden">
+            <label>اسم الصورة
+              <input type="text" name="answer" maxlength="80" value="${escapeHtml(item.answer)}" required>
+            </label>
+            <div class="review-answer-form-actions">
+              <button type="submit" class="secondary-button">حفظ الاسم</button>
+              <button type="button" class="ghost-button" data-action="cancel-rename">إلغاء</button>
+            </div>
+            <small class="review-answer-error" role="alert"></small>
+          </form>
         </div>
       </article>`
     }).join("")
@@ -488,11 +530,52 @@ async function loadReviewPage() {
       })
     })
     grid.querySelectorAll(".review-card").forEach((card) => {
+      const id = card.dataset.id
+      const item = reviewItems.find((entry) => entry.id === id)
+      const answerForm = card.querySelector(".review-answer-form")
+      const answerInput = answerForm.querySelector('input[name="answer"]')
+      answerForm.addEventListener("submit", (event) => {
+        event.preventDefault()
+        const answer = answerInput.value.trim()
+        const error = answerForm.querySelector(".review-answer-error")
+        if (!answer) {
+          error.textContent = "أدخل اسمًا للصورة."
+          answerInput.focus()
+          return
+        }
+        const previousAnswer = editedReviewAnswers.get(id)
+        if (answer === item.originalAnswer) editedReviewAnswers.delete(id)
+        else editedReviewAnswers.set(id, answer)
+        try {
+          saveEditedReviewAnswers()
+        } catch {
+          if (previousAnswer === undefined) editedReviewAnswers.delete(id)
+          else editedReviewAnswers.set(id, previousAnswer)
+          error.textContent = "تعذّر حفظ الاسم في المتصفح."
+          return
+        }
+        item.answer = answer
+        card.querySelector(".review-answer").textContent = answer
+        card.querySelector("img").alt = answer
+        answerForm.classList.add("hidden")
+        showToast("تم حفظ اسم الصورة.")
+      })
       card.querySelectorAll("button").forEach((button) => {
         button.addEventListener("click", () => {
-          const id = card.dataset.id
+          if (!button.dataset.action) return
+          if (button.dataset.action === "rename") {
+            answerForm.classList.remove("hidden")
+            answerForm.querySelector(".review-answer-error").textContent = ""
+            answerInput.value = item.answer
+            answerInput.focus()
+            answerInput.select()
+            return
+          }
+          if (button.dataset.action === "cancel-rename") {
+            answerForm.classList.add("hidden")
+            return
+          }
           if (button.dataset.action === "edit") {
-            const item = reviewItems.find((entry) => entry.id === id)
             if (item) void openImageEditor(item)
             return
           }
@@ -536,6 +619,7 @@ function leaveRoom() {
 
 async function initialize() {
   loadEditedReviewImages()
+  loadEditedReviewAnswers()
   const categories = [
     "أعلام الدول", "الحيوانات", "الفواكه", "الخضروات", "ماركات السيارات", "وسائل النقل", "الرياضات",
     "أشهر المباني", "الأطعمة", "الحرف والأدوات", "الطيور",
