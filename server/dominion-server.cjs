@@ -602,7 +602,7 @@ let CHALLENGE_CONCEPT_CATALOG = { targetConcepts: 5000, verifiedApprovedConcepts
 if (fs.existsSync(CONCEPT_CATALOG_PATH)) {
   CHALLENGE_CONCEPT_CATALOG = require(CONCEPT_CATALOG_PATH)
   for (const category of ALL_CHALLENGE_CATEGORIES) {
-    const deck = category === "ماركات عالمية" ? [...(ITEM_DECK[category] || [])] : []
+    const deck = [...(ITEM_DECK[category] || [])]
     const concepts = CHALLENGE_CONCEPT_CATALOG.categories?.[category] || []
     for (const concept of concepts) {
       const official = concept.officialImage?.imageUrl
