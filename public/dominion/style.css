@@ -205,6 +205,81 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--peach); out
   }
 }
 
+@media (max-width: 560px) {
+  .challenge-shell {
+    width: 100%;
+    max-width: 100%;
+    padding-inline: 12px;
+  }
+  .review-view {
+    max-width: 100%;
+    width: 100%;
+  }
+  .review-header {
+    align-items: stretch;
+  }
+  .review-header h1 {
+    font-size: 28px;
+  }
+  .review-toolbar {
+    grid-template-columns: 1fr;
+    width: 100%;
+  }
+  .review-toolbar select,
+  .review-toolbar input,
+  .review-toolbar button {
+    width: 100%;
+    max-width: 100%;
+  }
+  .review-summary {
+    flex-wrap: wrap;
+  }
+  .review-summary strong {
+    width: 100%;
+    margin-inline-end: 0;
+  }
+  .review-summary button {
+    flex: 1 1 140px;
+  }
+  .review-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .category-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .review-grid {
+    grid-template-columns: 1fr;
+  }
+  .review-card-actions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .review-card-actions button {
+    min-height: 44px;
+  }
+  .custom-photo-form {
+    grid-template-columns: 1fr;
+  }
+  .custom-photo-form h3 {
+    grid-column: auto;
+  }
+  .image-editor-modal {
+    padding: 8px;
+  }
+  .image-editor-card {
+    width: 100%;
+    max-height: calc(100dvh - 16px);
+  }
+  .image-editor-toolbar {
+    padding-inline: 10px;
+  }
+  .image-editor-toolbar button {
+    flex: 1 1 130px;
+  }
+  .image-editor-stage {
+    max-height: 55dvh;
+  }
+}
+
 .brandfetch-attribution {
   padding: 10px 16px 18px;
   text-align: center;
