@@ -1285,7 +1285,11 @@ const server = http.createServer((request, response) => {
       response.writeHead(400).end("This image cannot be loaded for editing.")
       return
     }
-    void fetch(item.image, { redirect: "follow", signal: AbortSignal.timeout(15000) })
+    const brandfetchDomain = item.image.match(/cdn\.brandfetch\.io\/domain\/([^/?#]+)/)?.[1]
+    const sourceUrl = brandfetchDomain
+      ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(brandfetchDomain)}&sz=256`
+      : item.image
+    void fetch(sourceUrl, { redirect: "follow", signal: AbortSignal.timeout(15000) })
       .then(async (imageResponse) => {
         if (!imageResponse.ok) throw new Error(`Image request failed (${imageResponse.status}).`)
         const contentType = imageResponse.headers.get("content-type") || ""
