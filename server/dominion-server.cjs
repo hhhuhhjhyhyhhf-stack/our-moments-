@@ -427,6 +427,21 @@ function listChallengeCatalogPage({ category = "", search = "", offset = 0, limi
   }
 }
 
+function findChallengeCatalogItem(id) {
+  const wanted = String(id || "")
+  for (const [category, items] of Object.entries(ITEM_DECK)) {
+    for (const item of items || []) {
+      const image = resolveChallengeImage(item)
+      if (!image) continue
+      const conceptId = item.id?.startsWith("concept_")
+        ? item.id
+        : `legacy_${category}_${normalizeConceptAnswer(item.answer)}`
+      if (conceptId === wanted) return { ...item, id: conceptId, category, image }
+    }
+  }
+  return null
+}
+
 function emojiImage(emoji) {
   return realPhoto(emoji)
 }
@@ -1102,4 +1117,4 @@ function attachDominionServer() {
   return webSocketServer
 }
 
-module.exports = { attachDominionServer, authenticateMember, assertRoomFriends, CHALLENGE_CATEGORIES, ITEM_DECK, PHOTO_BY_ANSWER, COUNTRY_FLAGS, resolveChallengeImage, listChallengeCatalogPage, CHALLENGE_CONCEPT_CATALOG }
+module.exports = { attachDominionServer, authenticateMember, assertRoomFriends, CHALLENGE_CATEGORIES, ITEM_DECK, PHOTO_BY_ANSWER, COUNTRY_FLAGS, resolveChallengeImage, findChallengeCatalogItem, listChallengeCatalogPage, CHALLENGE_CONCEPT_CATALOG }

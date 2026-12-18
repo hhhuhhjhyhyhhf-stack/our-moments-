@@ -380,15 +380,9 @@ async function openImageEditor(item) {
   const canvas = $("#image-editor-canvas")
   const context = canvas.getContext("2d")
   const source = editedReviewImages.get(item.id) || item.image
-  let imageUrl = source
-  try {
-    if (/^https?:/.test(source)) {
-      const response = await fetch(source, { mode: "cors", cache: "no-store" })
-      if (response.ok) imageUrl = URL.createObjectURL(await response.blob())
-    }
-  } catch {
-    imageUrl = source
-  }
+  const imageUrl = /^https?:/.test(source) && !editedReviewImages.has(item.id)
+    ? `/dominion/api/edit-image?id=${encodeURIComponent(item.id)}`
+    : source
 
   await new Promise((resolve, reject) => {
     const image = new Image()

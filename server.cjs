@@ -12,7 +12,7 @@ if (fs.existsSync(localEnvFile)) {
   }
   process.loadEnvFile(localEnvFile);
 }
-const { attachDominionServer, CHALLENGE_CATEGORIES, listChallengeCatalogPage } = require("./server/dominion-server.cjs");
+const { attachDominionServer, CHALLENGE_CATEGORIES, listChallengeCatalogPage, findChallengeCatalogItem } = require("./server/dominion-server.cjs");
 const { attachActorServer } = require("./server/actor-server.cjs");
 const { MAX_PLAYERS: ACTOR_MAX_PLAYERS, MAX_ROUNDS: ACTOR_MAX_ROUNDS } = require("./server/actor-engine.cjs");
 const { createPushDelivery } = require("./server/push-delivery.cjs");
@@ -1272,6 +1272,37 @@ const server = http.createServer((request, response) => {
       "Cache-Control": "no-store",
     })
     response.end(JSON.stringify(page))
+    return
+  }
+
+  if (request.method === "GET" && pathname === "/dominion/api/edit-image") {
+    const item = findChallengeCatalogItem(requestUrl.searchParams.get("id") || "")
+    if (!item?.image) {
+      response.writeHead(404).end("Image not found.")
+      return
+    }
+    if (typeof item.image !== "string" || !item.image.startsWith("https://")) {
+      response.writeHead(400).end("This image cannot be loaded for editing.")
+      return
+    }
+    void fetch(item.image, { redirect: "follow", signal: AbortSignal.timeout(15000) })
+      .then(async (imageResponse) => {
+        if (!imageResponse.ok) throw new Error(`Image request failed (${imageResponse.status}).`)
+        const contentType = imageResponse.headers.get("content-type") || ""
+        if (!/^image\/(?:jpeg|png|webp|gif|avif)/i.test(contentType)) throw new Error("The source is not an image.")
+        const bytes = Buffer.from(await imageResponse.arrayBuffer())
+        if (bytes.length > 20 * 1024 * 1024) throw new Error("The source image is too large.")
+        response.writeHead(200, {
+          "Content-Type": contentType,
+          "Cache-Control": "no-store",
+        })
+        response.end(bytes)
+      })
+      .catch((error) => {
+        if (response.headersSent) { response.destroy(); return }
+        response.writeHead(502, { "Content-Type": "text/plain; charset=utf-8" })
+        response.end(error instanceof Error ? error.message : "Could not load image.")
+      })
     return
   }
 
