@@ -376,6 +376,10 @@ async function openImageEditor(item) {
   })
   $("#image-editor-title").textContent = `تعديل ${item.answer}`
   $("#image-editor-modal").classList.remove("hidden")
+  requestAnimationFrame(() => {
+    $("#image-editor-modal").scrollTop = 0
+    $("#image-editor-card")?.scrollTo?.(0, 0)
+  })
 
   const canvas = $("#image-editor-canvas")
   const context = canvas.getContext("2d")
