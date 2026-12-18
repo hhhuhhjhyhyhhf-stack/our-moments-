@@ -359,8 +359,12 @@ function restoreEditorSnapshot() {
 function pushEditorSnapshot() {
   const canvas = $("#image-editor-canvas")
   if (!canvas) return
-  editorHistory.push(canvas.toDataURL("image/png"))
-  if (editorHistory.length > 20) editorHistory.shift()
+  try {
+    editorHistory.push(canvas.toDataURL("image/png"))
+    if (editorHistory.length > 20) editorHistory.shift()
+  } catch {
+    showToast("تعذّر حفظ خطوة التراجع لهذه الصورة.")
+  }
 }
 
 async function openImageEditor(item) {
