@@ -375,10 +375,13 @@ async function openImageEditor(item) {
     button.classList.toggle("active", button.dataset.editorTool === "mask")
   })
   $("#image-editor-title").textContent = `تعديل ${item.answer}`
-  $("#image-editor-modal").classList.remove("hidden")
+  const editorModal = $("#image-editor-modal")
+  if (editorModal.parentElement !== document.body) document.body.appendChild(editorModal)
+  editorModal.classList.remove("hidden")
   document.body.classList.add("editor-open")
   requestAnimationFrame(() => {
-    $("#image-editor-modal").scrollTop = 0
+    editorModal.scrollTop = 0
+    window.scrollTo({ top: 0, behavior: "instant" })
     $("#image-editor-card")?.scrollTo?.(0, 0)
   })
 
