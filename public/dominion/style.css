@@ -294,6 +294,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--peach); out
     height: 100dvh;
     max-height: 100svh;
     max-height: 100dvh;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
     border-radius: 0;
   }
   .image-editor-toolbar {
@@ -302,15 +303,20 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--peach); out
   .image-editor-toolbar button {
     flex: 1 1 130px;
   }
+  .image-editor-header,
+  .image-editor-footer {
+    padding: 8px 10px;
+  }
   .image-editor-stage {
     min-height: 0;
-    height: 100%;
+    height: auto;
     max-height: none;
   }
   .image-editor-stage canvas {
     width: auto;
+    height: auto;
     max-width: 100%;
-    max-height: 100%;
+    max-height: calc(100dvh - 260px);
   }
 }
 
