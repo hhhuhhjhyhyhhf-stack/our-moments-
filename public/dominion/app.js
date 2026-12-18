@@ -376,6 +376,7 @@ async function openImageEditor(item) {
   })
   $("#image-editor-title").textContent = `تعديل ${item.answer}`
   $("#image-editor-modal").classList.remove("hidden")
+  document.body.classList.add("editor-open")
   requestAnimationFrame(() => {
     $("#image-editor-modal").scrollTop = 0
     $("#image-editor-card")?.scrollTo?.(0, 0)
@@ -401,11 +402,15 @@ async function openImageEditor(item) {
     canvas.height = Math.max(1, Math.round(image.naturalHeight * scale))
     editorBaseImage = image
     restoreEditorSnapshot()
+    requestAnimationFrame(() => {
+      $("#image-editor-stage")?.scrollIntoView({ block: "center", behavior: "instant" })
+    })
   }).catch((error) => showToast(error.message))
 }
 
 function closeImageEditor() {
   $("#image-editor-modal").classList.add("hidden")
+  document.body.classList.remove("editor-open")
   activeEditorItem = null
   editorPreviewBox = null
   editorBaseImage = null
