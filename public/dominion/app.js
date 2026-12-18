@@ -696,7 +696,21 @@ async function initialize() {
     context.strokeStyle = "#FF6A00"
     context.lineWidth = 3
     context.setLineDash([10, 7])
-    context.strokeRect(editorPreviewBox.x, editorPreviewBox.y, editorPreviewBox.width, editorPreviewBox.height)
+    if (editorTool === "circle-mask") {
+      context.beginPath()
+      context.ellipse(
+        editorPreviewBox.x + editorPreviewBox.width / 2,
+        editorPreviewBox.y + editorPreviewBox.height / 2,
+        editorPreviewBox.width / 2,
+        editorPreviewBox.height / 2,
+        0,
+        0,
+        Math.PI * 2,
+      )
+      context.stroke()
+    } else {
+      context.strokeRect(editorPreviewBox.x, editorPreviewBox.y, editorPreviewBox.width, editorPreviewBox.height)
+    }
     context.restore()
   })
   editorCanvas.addEventListener("pointerup", (event) => {
@@ -718,7 +732,23 @@ async function initialize() {
       const context = editorCanvas.getContext("2d")
       context.fillStyle = $("#editor-mask-color").value
       context.fillRect(box.x, box.y, box.width, box.height)
-    } else {
+    } else if (editorTool === "circle-mask") {
+      const context = editorCanvas.getContext("2d")
+      context.save()
+      context.fillStyle = $("#editor-mask-color").value
+      context.beginPath()
+      context.ellipse(
+        box.x + box.width / 2,
+        box.y + box.height / 2,
+        box.width / 2,
+        box.height / 2,
+        0,
+        0,
+        Math.PI * 2,
+      )
+      context.fill()
+      context.restore()
+    } else if (editorTool === "crop") {
       const cropped = document.createElement("canvas")
       cropped.width = Math.max(1, Math.round(box.width))
       cropped.height = Math.max(1, Math.round(box.height))
