@@ -142,6 +142,25 @@ const formatPublishedAt = (value?: string) => {
   const date = new Date(value)
   return Number.isNaN(date.getTime()) ? null : date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 }
+const uploadFileWithProgress = (signedUrl: string, file: File, onProgress: (progress: number) => void, onRequest: (request: XMLHttpRequest | null) => void) => new Promise<void>((resolve, reject) => {
+  const request = new XMLHttpRequest()
+  request.open('PUT', signedUrl)
+  request.setRequestHeader('cache-control', 'max-age=3600')
+  request.setRequestHeader('content-type', file.type)
+  request.setRequestHeader('x-upsert', 'false')
+  request.upload.onprogress = (event) => {
+    if (event.lengthComputable) onProgress(Math.round((event.loaded / event.total) * 100))
+  }
+  request.onload = () => {
+    onRequest(null)
+    if (request.status >= 200 && request.status < 300) resolve()
+    else reject(new Error(`Storage upload failed with status ${request.status}.`))
+  }
+  request.onerror = () => { onRequest(null); reject(new Error('Storage upload request failed.')) }
+  request.onabort = () => { onRequest(null); reject(new DOMException('Upload canceled.', 'AbortError')) }
+  onRequest(request)
+  request.send(file)
+})
 const decodeVapidPublicKey = (value: string) => {
   const padded = value.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - value.length % 4) % 4)
   return Uint8Array.from(atob(padded), (character) => character.charCodeAt(0))
@@ -185,6 +204,7 @@ function App() {
   const [uploadOpen, setUploadOpen] = useState(false)
   const [selectedUploadFile, setSelectedUploadFile] = useState<File | null>(null)
   const [preparedUploadFile, setPreparedUploadFile] = useState<File | null>(null)
+  const [uploadPreviewUrl, setUploadPreviewUrl] = useState<string | null>(null)
   const [preparingUpload, setPreparingUpload] = useState(false)
   const [uploadMemoryDate, setUploadMemoryDate] = useState(() => localDateValue(new Date()))
   const [faceTags, setFaceTags] = useState<string[]>([])
@@ -214,8 +234,12 @@ function App() {
   const [newCollectionTitle, setNewCollectionTitle] = useState('')
   const [collectionSaving, setCollectionSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null)
   const gameIframeRef = useRef<HTMLIFrameElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
+  const uploadInputRef = useRef<HTMLInputElement>(null)
+  const uploadPreviewUrlRef = useRef<string | null>(null)
+  const uploadXhrRef = useRef<XMLHttpRequest | null>(null)
   const notificationAudioRef = useRef<AudioContext | null>(null)
   const soundAlertsRef = useRef(soundAlertsEnabled)
   const uploadPreparationId = useRef(0)
@@ -1014,13 +1038,23 @@ function App() {
     const memoryDate = takenAtValue ? new Date(`${takenAtValue}T12:00:00`).toISOString() : new Date().toISOString()
     const id = crypto.randomUUID()
     setUploading(true)
+    setUploadProgress(null)
+    uploadXhrRef.current = null
+    let uploadedPath: string | null = null
     try {
       let imageUrl: string
       if (supabase && sessionEmail) {
         const { data: userData, error: userError } = await supabase.auth.getUser()
         if (userError || !userData.user) throw new Error(userError?.message ?? 'Please sign in again to upload.')
-        const { error: uploadError } = await supabase.storage.from('moments').upload(`${userData.user.id}/${id}`, file, { contentType: file.type, upsert: false })
-        if (uploadError) throw uploadError
+        uploadedPath = `${userData.user.id}/${id}`
+        const { data: signedUpload, error: signedUploadError } = await supabase.storage.from('moments').createSignedUploadUrl(uploadedPath)
+        if (signedUploadError || !signedUpload) throw signedUploadError ?? new Error('Could not prepare a secure upload.')
+        setUploadProgress(0)
+        await uploadFileWithProgress(signedUpload.signedUrl, file, setUploadProgress, (request) => { uploadXhrRef.current = request })
+        setUploadProgress(null)
+        const { data: signed, error: signedUrlError } = await supabase.storage.from('moments').createSignedUrl(uploadedPath, 3600)
+        if (signedUrlError || !signed?.signedUrl) throw signedUrlError ?? new Error('Could not prepare a photo preview.')
+        imageUrl = file.type.startsWith('video/') ? `video:${signed.signedUrl}` : signed.signedUrl
         const { error: insertError } = await supabase.from('posts').insert({
           id, user_id: userData.user.id, caption: String(data.get('caption') || ''),
           album: String(data.get('album') || 'All moments'), location: String(data.get('location') || ''),
@@ -1028,13 +1062,8 @@ function App() {
           taken_at: memoryDate,
           face_tags: faceTags,
         })
-        if (insertError) {
-          await supabase.storage.from('moments').remove([`${userData.user.id}/${id}`])
-          throw insertError
-        }
-        const { data: signed } = await supabase.storage.from('moments').createSignedUrl(`${userData.user.id}/${id}`, 3600)
-        if (!signed?.signedUrl) throw new Error('Your photo was saved but a preview link could not be created. Refresh to see it.')
-        imageUrl = file.type.startsWith('video/') ? `video:${signed.signedUrl}` : signed.signedUrl
+        if (insertError) throw insertError
+        uploadedPath = null
       } else {
         if (cloudReady) {
           setAuthOpen(true)
@@ -1060,12 +1089,24 @@ function App() {
       form.reset()
       setNotice('Your moment is in the gallery.')
     } catch (error) {
+      if (uploadedPath && supabase) {
+        try {
+          const { error: cleanupError } = await supabase.storage.from('moments').remove([uploadedPath])
+          if (cleanupError) console.error('Could not remove incomplete moment upload:', cleanupError)
+        } catch (cleanupError) {
+          console.error('Could not remove incomplete moment upload:', cleanupError)
+        }
+      }
+      if (error instanceof DOMException && error.name === 'AbortError') return
       console.error('Moment upload failed:', error)
       setNotice("Couldn't share your moment. Please try again.")
     } finally {
+      uploadXhrRef.current = null
+      setUploadProgress(null)
       setUploading(false)
     }
   }
+  const cancelUpload = () => uploadXhrRef.current?.abort()
 
   const enablePhoneAlerts = async () => {
     if (!supabase || !hasSession) {
@@ -1193,6 +1234,10 @@ function App() {
   }
   const updateUploadFile = (file: File | null) => {
     const requestId = ++uploadPreparationId.current
+    if (uploadPreviewUrlRef.current) URL.revokeObjectURL(uploadPreviewUrlRef.current)
+    const previewUrl = file ? URL.createObjectURL(file) : null
+    uploadPreviewUrlRef.current = previewUrl
+    setUploadPreviewUrl(previewUrl)
     setSelectedUploadFile(file)
     setPreparedUploadFile(null)
     setPreparingUpload(Boolean(file))
@@ -1202,15 +1247,23 @@ function App() {
     void toBrowserCompatibleImage(file).then((prepared) => {
       if (requestId !== uploadPreparationId.current) return
       setPreparedUploadFile(prepared)
+      if (uploadPreviewUrlRef.current) URL.revokeObjectURL(uploadPreviewUrlRef.current)
+      const preparedPreviewUrl = URL.createObjectURL(prepared)
+      uploadPreviewUrlRef.current = preparedPreviewUrl
+      setUploadPreviewUrl(preparedPreviewUrl)
       setPreparingUpload(false)
     }).catch((error: unknown) => {
       if (requestId !== uploadPreparationId.current) return
       setPreparingUpload(false)
-      setNotice(error instanceof Error ? error.message : 'Could not prepare this photo.')
+      console.error('Could not prepare selected photo:', error)
+      setNotice("Couldn't prepare this photo. Try a JPEG, PNG, or another supported format.")
     })
   }
   const openUpload = () => { updateUploadFile(null); setUploadOpen(true) }
   const closeUpload = () => { setUploadOpen(false); updateUploadFile(null) }
+  useEffect(() => () => {
+    if (uploadPreviewUrlRef.current) URL.revokeObjectURL(uploadPreviewUrlRef.current)
+  }, [])
   const inviteFriend = async () => {
     if (!supabase) {
       console.error('Secure invitations are unavailable because cloud services are not configured.')
@@ -1460,8 +1513,9 @@ function App() {
       </main>
 
       <AnimatePresence>
-        {uploadOpen && <Modal onClose={closeUpload} title="Keep this moment"><form className="upload-form" onSubmit={(event) => void handleUpload(event)}>
+        {uploadOpen && <Modal onClose={() => { if (!uploading) closeUpload() }} dismissible={!uploading} showCloseButton={!uploading} title="Keep this moment"><form className="upload-form" onSubmit={(event) => void handleUpload(event)}>
           <label className="dropzone" onDragOver={(event) => event.preventDefault()} onDrop={(event) => {
+            if (uploading) return
             event.preventDefault()
             const input = event.currentTarget.querySelector<HTMLInputElement>('input[name="photo"]')
             const file = event.dataTransfer.files[0]
@@ -1471,13 +1525,19 @@ function App() {
               input.files = transfer.files
               updateUploadFile(file)
             }
-          }}><Upload size={23} /><b>{selectedUploadFile?.name ?? 'Choose a photo or video'}</b><span>{preparingUpload ? 'Preparing your photo…' : selectedUploadFile && isHeicFile(selectedUploadFile) ? 'HEIC photo ready as JPEG · up to 50 MB' : 'Click or drop · HEIC, JPEG, PNG, WebP, GIF, MP4 · up to 50 MB'}</span><input name="photo" type="file" accept=".heic,.heif,image/heic,image/heif,image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime" onChange={(event) => updateUploadFile(event.currentTarget.files?.[0] ?? null)} required /></label>
+          }}><Upload size={23} /><b>{selectedUploadFile?.name ?? 'Choose a photo or video'}</b>{preparingUpload ? <span className="upload-preparing"><i />Preparing your photo…</span> : <span>{window.matchMedia('(pointer: coarse)').matches ? 'Tap to choose a photo or video' : 'Click or drop a photo or video'}</span>}<small className="dropzone-formats">HEIC, JPEG, PNG, WebP, GIF, MP4 · Up to 50 MB</small><input ref={uploadInputRef} name="photo" type="file" disabled={uploading} accept=".heic,.heif,image/heic,image/heif,image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime" onChange={(event) => updateUploadFile(event.currentTarget.files?.[0] ?? null)} required /></label>
+          {selectedUploadFile && uploadPreviewUrl && <div className="upload-preview">
+            <div className="upload-preview-media">{selectedUploadFile.type.startsWith('video/') ? <video src={uploadPreviewUrl} controls playsInline aria-label="Selected video preview" /> : <img src={uploadPreviewUrl} alt="Preview of selected photo" />}</div>
+            <div className="upload-preview-actions"><span>{selectedUploadFile.name}</span><button type="button" className="secondary-btn" disabled={uploading} onClick={() => { if (uploadInputRef.current) uploadInputRef.current.value = ''; updateUploadFile(null) }}>Remove</button></div>
+          </div>}
           <FaceTaggingControls key={preparedUploadFile ? `${preparedUploadFile.name}:${preparedUploadFile.size}:${preparedUploadFile.lastModified}` : 'none'} file={preparedUploadFile?.type.startsWith('image/') ? preparedUploadFile : null} onPeopleChange={setFaceTags} />
           <label className="form-label">A little caption<input dir="auto" name="caption" placeholder="What should we remember?" maxLength={140} /></label>
           <label className="form-label">Memory date<input name="taken_at" type="date" value={uploadMemoryDate} onChange={(event) => setUploadMemoryDate(event.currentTarget.value)} /></label>
           <div className="form-pair"><label className="form-label">Album<select name="album"><option>Little escapes</option><option>Around the table</option><option>Good nights</option></select></label><label className="form-label">Where?<input dir="auto" name="location" placeholder="Add a place" maxLength={80} /></label></div>
           <p className="privacy-note"><Shield size={14} /> Shared only with your private space.</p>
+          {uploading && uploadProgress !== null && <div className="upload-progress" role="status"><div><span>Uploading your moment…</span><b>{uploadProgress}%</b></div><progress max="100" value={uploadProgress} aria-label="Upload progress" /><button type="button" className="secondary-btn" onClick={cancelUpload}>Cancel</button></div>}
           <button className="primary-btn modal-submit" disabled={uploading || preparingUpload || !preparedUploadFile}>{uploading ? 'Saving your moment…' : preparingUpload ? 'Preparing your photo…' : <><Plus size={16} /> Share this moment</>}</button>
+          {!selectedUploadFile && <p className="upload-submit-help">Choose a photo or video first.</p>}
         </form></Modal>}
         {gameOpen && <Modal onClose={() => { setGameOpen(false); setDominionInviteCode(''); setActorInviteCode('') }} title={selectedGameId === 'dominion' ? 'تحدي الصور — لعبة الفرق' : selectedGameId === 'actor' ? 'الممثل — لعبة الأدوار السرية' : selectedGameId === 'image-game' ? 'لمحة — تحدّي الصور' : 'لعبتي — تحدي الإجابات'} wide fullScreen><iframe ref={selectedGameId === 'dominion' || selectedGameId === 'actor' || selectedGameId === 'image-game' ? gameIframeRef : undefined} className="game-iframe" src={selectedGameId === 'dominion' ? `/dominion/${dominionInviteCode ? `?room=${encodeURIComponent(dominionInviteCode)}` : ''}` : selectedGameId === 'actor' ? `/actor/${actorInviteCode ? `?room=${encodeURIComponent(actorInviteCode)}` : ''}` : selectedGameId === 'image-game' ? '/image-game/' : '/game/'} title={selectedGameId === 'image-game' ? 'لمحة، تحدّي الصور' : selectedGameId === 'dominion' ? 'تحدي الصور — لعبة الفرق' : selectedGameId === 'actor' ? 'الممثل، لعبة الأدوار السرية' : 'لعبتي، لعبة استطلاع جماعية'} allow="clipboard-write" /></Modal>}
         {authOpen && <AuthModal initialMode={passwordRecovery ? 'update' : 'signin'} onClose={() => { setAuthOpen(false); setPasswordRecovery(false) }} onNotice={setNotice} />}

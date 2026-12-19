@@ -280,6 +280,16 @@
 .dropzone { position: relative; display: grid; justify-items: center; gap: 7px; min-height: 132px; padding: 20px; border: 1px dashed var(--peach); border-radius: 10px; background: var(--surface-soft); color: var(--burnt); cursor: pointer; }
 .dropzone b { color: var(--ink); font-size: 11px; }.dropzone span { color: var(--muted); font-size: 9px; }
 .dropzone input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.dropzone-formats { color: var(--muted); font-size: 8px; line-height: 1.4; }
+.upload-preparing { display: inline-flex; align-items: center; gap: 7px; }
+.upload-preparing i { width: 13px; height: 13px; border: 2px solid var(--line); border-top-color: var(--orange); border-radius: 50%; animation: upload-spin .8s linear infinite; }
+@keyframes upload-spin { to { transform: rotate(360deg); } }
+.upload-preview { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-soft); }
+.upload-preview-media { display: grid; max-height: 220px; overflow: hidden; place-items: center; border-radius: 6px; background: var(--canvas); }
+.upload-preview-media img,.upload-preview-media video { display: block; max-width: 100%; max-height: 220px; object-fit: contain; }
+.upload-preview-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; }.upload-preview-actions>span { min-width: 0; overflow: hidden; color: var(--muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.upload-progress { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px 12px; color: var(--ink); font-size: 12px; }.upload-progress>div { display: flex; justify-content: space-between; grid-column: 1 / -1; gap: 12px; }.upload-progress progress { width: 100%; height: 8px; accent-color: var(--orange); }.upload-progress .secondary-btn { min-height: 44px; }
+.upload-submit-help { margin: -7px 0 0; color: var(--muted); font-size: 12px; text-align: center; }
 .form-label { display: grid; gap: 6px; color: var(--muted); font-size: 9px; font-weight: 600; }
 .form-label input,.form-label select { width: 100%; min-height: 37px; padding: 0 10px; border: 1px solid var(--line); border-radius: 7px; outline: none; background: var(--surface); color: var(--ink); font-size: 10px; }
 .form-label input:focus,.form-label select:focus { border-color: var(--peach); }
