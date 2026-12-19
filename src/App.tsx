@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
 import {
   ArrowDown, ArrowLeft, ArrowRight, Bell, BellRing, Bookmark, CalendarDays, Camera, Check,
   ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Compass, FileText, FolderPlus,
@@ -200,6 +200,7 @@ const readStored = (): Post[] => {
 function App() {
   const [activeView, setActiveView] = useState<View>('Home')
   const [posts, setPosts] = useState<Post[]>(readStored)
+  const [postsLoading, setPostsLoading] = useState(Boolean(supabase))
   const [memoryNotes, setMemoryNotes] = useState<Record<string, string>>(readLocalNotes)
   const [memoryCollections, setMemoryCollections] = useState<MemoryCollection[]>(readLocalCollections)
   const [query, setQuery] = useState('')
@@ -806,8 +807,12 @@ function App() {
   }, [sessionEmail, setNotice])
 
   // Hydrate the private feed after the auth session is available.
-  // oxlint-disable-next-line react/set-state-in-effect
-  useEffect(() => { void loadCloudPosts() }, [loadCloudPosts])
+  useEffect(() => {
+    if (!sessionEmail) return
+    // oxlint-disable-next-line react/set-state-in-effect
+    setPostsLoading(true)
+    void loadCloudPosts().finally(() => setPostsLoading(false))
+  }, [loadCloudPosts, sessionEmail])
 
   useEffect(() => {
     let mounted = true
@@ -1325,14 +1330,17 @@ function App() {
   }
   const closeAuthGate = () => { setAuthOpen(false); setPasswordRecovery(false) }
 
-  if (authLoading) return <AuthAccessScreen loading />
-  if (!cloudReady) return <AuthAccessScreen loading={false} />
+  if (authLoading) return <MotionConfig reducedMotion="user"><AuthAccessScreen loading /></MotionConfig>
+  if (!cloudReady) return <MotionConfig reducedMotion="user"><AuthAccessScreen loading={false} /></MotionConfig>
   if (!hasSession || passwordRecovery) return <>
-    <AuthModal key={passwordRecovery ? 'password-update' : 'sign-in'} initialMode={passwordRecovery ? 'update' : 'signin'} onClose={closeAuthGate} onNotice={setNotice} required />
-    <AnimatePresence>{notice && <motion.div className="toast auth-gate-toast" role="status" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }}><Check size={16} />{notice}<button onClick={() => setNotice('')} aria-label="Dismiss"><X size={15} /></button></motion.div>}</AnimatePresence>
+    <MotionConfig reducedMotion="user">
+      <AuthModal key={passwordRecovery ? 'password-update' : 'sign-in'} initialMode={passwordRecovery ? 'update' : 'signin'} onClose={closeAuthGate} onNotice={setNotice} required />
+      <AnimatePresence>{notice && <motion.div className="toast auth-gate-toast" role="status" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }}><Check size={16} />{notice}<button onClick={() => setNotice('')} aria-label="Dismiss"><X size={15} /></button></motion.div>}</AnimatePresence>
+    </MotionConfig>
   </>
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="app-shell">
       <aside className={`sidebar ${menuOpen ? 'sidebar-open' : ''}`}>
         <button className="brand" onClick={() => selectView('Home')} aria-label="Our Moments home">
@@ -1401,7 +1409,7 @@ function App() {
                 {phonePushSupported && Notification.permission === 'denied' && <p className="notification-help">Notifications are blocked by your browser. Allow them in browser settings to enable phone alerts.</p>}
                 {!phonePushSupported && <p className="notification-help">Background alerts require a supported browser. On iPhone, install Our Moments to your Home Screen.</p>}
                 <div className="notification-list">
-                  {notificationsLoading ? <p className="notification-empty">Loading your notifications…</p> : notifications.length === 0 ? <p className="notification-empty">You're all caught up</p> : notifications.map((item) => <button key={item.id} className={`notification-item ${item.readAt ? '' : 'unread'}`} onClick={() => void openNotification(item)}>
+                  {notificationsLoading ? <div className="notification-skeletons" role="status" aria-label="Loading notifications">{Array.from({ length: 4 }, (_, index) => <div className="skeleton-notification" key={index} aria-hidden="true"><span className="skeleton-pulse skeleton-avatar" /><span className="skeleton-notification-copy"><i className="skeleton-pulse skeleton-line" /><i className="skeleton-pulse skeleton-line short" /><i className="skeleton-pulse skeleton-line tiny" /></span></div>)}</div> : notifications.length === 0 ? <p className="notification-empty">You're all caught up</p> : notifications.map((item) => <button key={item.id} className={`notification-item ${item.readAt ? '' : 'unread'}`} onClick={() => void openNotification(item)}>
                     <span className="notification-avatar">{item.actorName.slice(0, 1).toUpperCase()}</span>
                     <span className="notification-copy">
                       <b>{item.actorName}{item.kind === 'friend_request' ? ' sent you a friend request' : item.kind === 'like' ? ' liked your photo' : ' commented on your photo'}</b>
@@ -1443,7 +1451,9 @@ function App() {
             </div>
             <div className="hero-art">
               <div className="hero-orbit orbit-one" /><div className="hero-orbit orbit-two" />
-              {recentUserMoments.length > 0
+              {postsLoading
+                ? <div className="hero-latest-moments hero-latest-skeletons" role="status" aria-label="Loading your latest moments">{Array.from({ length: 3 }, (_, index) => <span className="skeleton-pulse hero-latest-skeleton" key={index} aria-hidden="true" />)}</div>
+                : recentUserMoments.length > 0
                 ? <div className="hero-latest-moments">{recentUserMoments.map((post) => <button key={post.id} className="hero-latest-item" onClick={() => openViewer(post, recentUserMoments)}>
                   <span className="hero-latest-image">{post.image && !isLocalMediaPending(post.image) ? (post.image.startsWith('video:') ? <video src={post.image.slice(6)} muted /> : <img src={post.image} alt={post.title} />) : <MediaPlaceholder />}</span>
                   <span className="hero-latest-copy"><b dir="auto">{post.title}</b><small>{formatMemoryDate(post.memoryDate ?? post.createdAt)}</small></span>
@@ -1496,7 +1506,7 @@ function App() {
               {albumNames.map((album) => {
                 const cover = posts.find((post) => post.album === album && post.image && !post.image.startsWith('video:') && !isLocalMediaPending(post.image))
                 return <button key={album} className="album-card" onClick={() => { setSelectedAlbum(album); setActiveView('My Gallery') }}>
-                  <span className="album-art">{cover?.image ? <img src={cover.image} alt="" /> : <Images size={24} />}</span>
+                  <span className="album-art">{cover?.image ? <img src={cover.image} alt={cover.title} /> : <Images size={24} />}</span>
                   <b>{album}</b><small>{posts.filter((post) => post.album === album).length} memories <ArrowRight size={13} /></small>
                 </button>
               })}
@@ -1510,14 +1520,14 @@ function App() {
               <span className="memory-year">{todayDate.getFullYear()} <ArrowDown size={14} /></span>
             </div>
             {onThisDayPosts.length > 0 && <div className="day-memory-grid">{onThisDayPosts.map((post) => <button className="day-memory-card" key={post.id} onClick={() => openViewer(post, onThisDayPosts)}>
-              <span className="day-memory-image">{post.image && !isLocalMediaPending(post.image) ? (post.image.startsWith('video:') ? <video src={post.image.slice(6)} muted /> : <img src={post.image} alt="" />) : <MediaPlaceholder />}</span>
+              <span className="day-memory-image">{post.image && !isLocalMediaPending(post.image) ? (post.image.startsWith('video:') ? <video src={post.image.slice(6)} muted aria-label={post.title} /> : <img src={post.image} alt={post.title} />) : <MediaPlaceholder />}</span>
               <span className="day-memory-copy"><b dir="auto">{post.title}</b><small>{formatMemoryDate(post.memoryDate ?? post.createdAt)} · {post.author}</small></span><ArrowRight size={15} />
             </button>)}</div>}
             {onThisDayPosts.length > 0 && recentMemory && <div className="memory-compare">
               <div><p className="eyebrow">THEN & NOW</p><h2>Look how far a little time can take you.</h2></div>
-              <button onClick={() => openViewer(onThisDayPosts[0]!, onThisDayPosts)}><span className="compare-image">{onThisDayPosts[0]!.image && !isLocalMediaPending(onThisDayPosts[0]!.image) ? (onThisDayPosts[0]!.image.startsWith('video:') ? <video src={onThisDayPosts[0]!.image.slice(6)} muted /> : <img src={onThisDayPosts[0]!.image} alt="" />) : <MediaPlaceholder />}</span><b>Then · {formatMemoryDate(onThisDayPosts[0]!.memoryDate ?? onThisDayPosts[0]!.createdAt)}</b></button>
+              <button onClick={() => openViewer(onThisDayPosts[0]!, onThisDayPosts)}><span className="compare-image">{onThisDayPosts[0]!.image && !isLocalMediaPending(onThisDayPosts[0]!.image) ? (onThisDayPosts[0]!.image.startsWith('video:') ? <video src={onThisDayPosts[0]!.image.slice(6)} muted aria-label={onThisDayPosts[0]!.title} /> : <img src={onThisDayPosts[0]!.image} alt={onThisDayPosts[0]!.title} />) : <MediaPlaceholder />}</span><b>Then · {formatMemoryDate(onThisDayPosts[0]!.memoryDate ?? onThisDayPosts[0]!.createdAt)}</b></button>
               <span className="compare-divider">✳</span>
-              <button onClick={() => openViewer(recentMemory)}><span className="compare-image">{recentMemory.image?.startsWith('video:') ? <video src={recentMemory.image.slice(6)} muted /> : <img src={recentMemory.image} alt="" />}</span><b>Now · {formatMemoryDate(recentMemory.memoryDate ?? recentMemory.createdAt)}</b></button>
+              <button onClick={() => openViewer(recentMemory)}><span className="compare-image">{recentMemory.image?.startsWith('video:') ? <video src={recentMemory.image.slice(6)} muted aria-label={recentMemory.title} /> : <img src={recentMemory.image} alt={recentMemory.title} />}</span><b>Now · {formatMemoryDate(recentMemory.memoryDate ?? recentMemory.createdAt)}</b></button>
             </div>}
             <div className="memory-archive-heading"><div><p className="eyebrow">YOUR PRIVATE MEMORY BOX</p><h2>Little things, kept close.</h2></div><button className="secondary-btn" onClick={() => { setCollectionFor(null); setNewCollectionTitle(''); setCollectionManagerOpen(true) }}><FolderPlus size={15} /> New collection</button></div>
             <div className="memory-toolbar">
@@ -1532,11 +1542,18 @@ function App() {
           {['Friends', 'Messages', 'Profile', 'Settings'].includes(activeView) && <UtilityPanel view={activeView} email={sessionEmail} onlineMembers={onlineMembers} avatarUrl={profileAvatarUrl} avatarPath={profileAvatarPath} onAvatarChange={(url, path) => { if (sessionEmail) setProfileAvatar({ email: sessionEmail, url, path }) }} onSignIn={() => setAuthOpen(true)} onNotice={setNotice} onInvite={() => void inviteFriend()} onFriends={() => selectView('Friends')} />}
 
           {activeView !== 'Friends' && activeView !== 'Messages' && activeView !== 'Profile' && activeView !== 'Settings' && activeView !== 'Games' && <>
-            <div className={`gallery-grid ${activeView === 'Home' ? '' : 'gallery-page'}`}>
+            {postsLoading
+              ? <div className={`gallery-grid gallery-loading ${activeView === 'Home' ? '' : 'gallery-page'}`} role="status" aria-label="Loading moments">
+                {Array.from({ length: 6 }, (_, index) => <div className="skeleton-memory-card" key={index} aria-hidden="true">
+                  <div className="skeleton-pulse skeleton-memory-image" />
+                  <div className="skeleton-memory-copy"><span className="skeleton-pulse skeleton-line" /><span className="skeleton-pulse skeleton-line short" /><span className="skeleton-pulse skeleton-line" /></div>
+                </div>)}
+              </div>
+              : <div className={`gallery-grid ${activeView === 'Home' ? '' : 'gallery-page'}`}>
               <AnimatePresence mode="popLayout">
                 {visiblePosts.map((post, index) => <motion.article key={post.id} layout initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: .96 }} transition={{ duration: .32, delay: Math.min(index * .035, .18) }} className="memory-card">
                   <button className={`memory-image ${post.image && !isLocalMediaPending(post.image) ? 'has-image' : 'media-empty'}`} onClick={() => openViewer(post)} aria-label={`Open ${post.title}`}>
-                    {post.image && !isLocalMediaPending(post.image) ? (post.image.startsWith('video:') ? <video src={post.image.slice(6)} /> : <img src={post.image} alt={post.title} />) : <MediaPlaceholder />}
+                    {post.image && !isLocalMediaPending(post.image) ? (post.image.startsWith('video:') ? <video src={post.image.slice(6)} aria-label={post.title} /> : <img src={post.image} alt={post.title} />) : <MediaPlaceholder />}
                     <span className="image-date">{post.date}</span><span className="image-open"><ZoomIn size={15} /></span>
                   </button>
                   <div className="card-content"><div className="card-title-row"><div><h3 dir="auto">{post.title}</h3>{post.location && <p className="card-location" dir="auto"><MapPin size={12} />{post.location}</p>}</div><button className={`icon-btn save-btn ${post.saved ? 'saved' : ''}`} onClick={() => savePost(post)} aria-label={post.saved ? 'Remove saved moment' : 'Save moment'}><Bookmark size={17} fill={post.saved ? 'currentColor' : 'none'} /></button></div>
@@ -1547,8 +1564,8 @@ function App() {
                   </div>
                 </motion.article>)}
               </AnimatePresence>
-            </div>
-            {visiblePosts.length === 0 && <div className="empty-gallery"><span><Image size={24} /></span><h3>No moments here yet</h3><p>{query ? 'Try a different search, or add a new memory.' : 'The best memories start with a little share.'}</p><button className="primary-btn" onClick={openUpload}><Plus size={16} /> Add your first moment</button></div>}
+              </div>}
+            {!postsLoading && visiblePosts.length === 0 && <div className="empty-gallery"><span><Image size={24} /></span><h3>No moments here yet</h3><p>{query ? 'Try a different search, or add a new memory.' : 'The best memories start with a little share.'}</p><button className="primary-btn" onClick={openUpload}><Plus size={16} /> Add your first moment</button></div>}
             {activeView === 'Home' && <section className="game-promo">
               <span className="game-promo-icon"><Gamepad2 size={21} /></span>
               <div className="game-promo-copy"><p className="eyebrow">A LITTLE FRIENDLY COMPETITION</p><h2>Game night, together.</h2><p>Bring your friends into a lively team quiz, with a room for everyone to join.</p></div>
@@ -1604,6 +1621,7 @@ function App() {
       </AnimatePresence>
       <AnimatePresence>{notice && <motion.div className="toast" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }}><Check size={16} />{notice}<button onClick={() => setNotice('')} aria-label="Dismiss"><X size={15} /></button></motion.div>}</AnimatePresence>
     </div>
+    </MotionConfig>
   )
 }
 
@@ -1735,7 +1753,7 @@ function AuthAccessScreen({ loading }: { loading: boolean }) {
 
 function PhotoViewer({ post, posts, onClose, onNext, onLike, onComment }: { post: Post; posts: Post[]; onClose: () => void; onNext: (post: Post) => void; onLike: () => void; onComment: () => void }) {
   const [zoomed, setZoomed] = useState(false)
-  const touchStart = useRef<number | null>(null)
+  const touchStart = useRef<{ x: number; y: number } | null>(null)
   const index = posts.findIndex((item) => item.id === post.id)
   const publishedAt = formatPublishedAt(post.createdAt)
   const move = useCallback((offset: number) => { const next = posts[(index + offset + posts.length) % posts.length]; if (next) onNext(next) }, [index, onNext, posts])
@@ -1747,11 +1765,17 @@ function PhotoViewer({ post, posts, onClose, onNext, onLike, onComment }: { post
   return <motion.div className="viewer-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
     <button className="viewer-close" onClick={onClose} aria-label="Close photo"><X size={20} /></button>
     <button className="viewer-prev" onClick={(event) => { event.stopPropagation(); move(-1) }} aria-label="Previous photo"><ChevronLeft size={25} /></button>
-    <div className={`viewer-image ${zoomed ? 'zoomed' : ''}`} onClick={(event) => event.stopPropagation()} onTouchStart={(event) => { touchStart.current = event.touches[0]?.clientX ?? null }} onTouchEnd={(event) => {
-      const endX = event.changedTouches[0]?.clientX
-      if (touchStart.current !== null && endX !== undefined && Math.abs(endX - touchStart.current) > 55) move(endX < touchStart.current ? 1 : -1)
+    <div className={`viewer-image ${zoomed ? 'zoomed' : ''}`} onClick={(event) => event.stopPropagation()} onTouchStart={(event) => {
+      const touch = event.touches[0]
+      touchStart.current = touch ? { x: touch.clientX, y: touch.clientY } : null
+    }} onTouchEnd={(event) => {
+      const start = touchStart.current
+      const touch = event.changedTouches[0]
+      const deltaX = start && touch ? touch.clientX - start.x : 0
+      const deltaY = start && touch ? touch.clientY - start.y : 0
+      if (!zoomed && Math.abs(deltaX) > 55 && Math.abs(deltaX) > Math.abs(deltaY) * 1.25) move(deltaX < 0 ? 1 : -1)
       touchStart.current = null
-    }}>{post.image && !isLocalMediaPending(post.image) ? (post.image.startsWith('video:') ? <video src={post.image.slice(6)} controls playsInline /> : <img src={post.image} alt={post.title} />) : <MediaPlaceholder />}</div>
+    }} onTouchCancel={() => { touchStart.current = null }}>{post.image && !isLocalMediaPending(post.image) ? (post.image.startsWith('video:') ? <video src={post.image.slice(6)} controls playsInline aria-label={post.title} /> : <img src={post.image} alt={post.title} />) : <MediaPlaceholder />}</div>
     <button className="viewer-next" onClick={(event) => { event.stopPropagation(); move(1) }} aria-label="Next photo"><ChevronRight size={25} /></button>
     <div className="viewer-caption"><div><span dir="auto">{publishedAt ? `Posted ${publishedAt}` : post.date}{post.location ? ` · ${post.location}` : ''}</span>{hasCaptionText(post.title) && <h3 dir="auto">{post.title}</h3>}<small>Shared by {post.author}</small>{!!post.people?.length && <small className="viewer-people" dir="auto"><UserRound size={12} /> {post.people.join(', ')}</small>}</div><button className={`viewer-like ${post.liked ? 'liked' : ''}`} onClick={(event) => { event.stopPropagation(); onLike() }} aria-label={post.liked ? 'Unlike this memory' : 'Like this memory'}><Heart size={18} fill={post.liked ? 'currentColor' : 'none'} /> {post.likes}</button><button className="viewer-comment" onClick={(event) => { event.stopPropagation(); onComment() }} aria-label="Comment on this memory"><MessageCircle size={17} />{post.comments}</button><button className="viewer-zoom" onClick={(event) => { event.stopPropagation(); setZoomed(!zoomed) }} aria-label="Zoom photo"><ZoomIn size={18} /></button></div>
   </motion.div>
@@ -1863,7 +1887,7 @@ function CommentsModal({ post, onClose, onNotice }: { post: Post; onClose: () =>
     }
   }
   return <Modal title="Leave a little note" onClose={onClose} aboveViewer>
-    <div className="comment-memory"><div className="comment-thumb">{post.image && !isLocalMediaPending(post.image) ? (post.image.startsWith('video:') ? <video src={post.image.slice(6)} muted /> : <img src={post.image} alt="" />) : <MediaPlaceholder />}</div><div><b dir="auto">{post.title}</b><span>Shared by {post.author}</span></div></div>
+    <div className="comment-memory"><div className="comment-thumb">{post.image && !isLocalMediaPending(post.image) ? (post.image.startsWith('video:') ? <video src={post.image.slice(6)} muted aria-label={post.title} /> : <img src={post.image} alt={post.title} />) : <MediaPlaceholder />}</div><div><b dir="auto">{post.title}</b><span>Shared by {post.author}</span></div></div>
     <div className="comment-list">{comments.length === 0 ? <div className="comment-placeholder"><MessageCircle size={17} /><span>Be the first to say something lovely.</span></div> : comments.map((item) => <article className="comment-item" key={item.id}><ProfileAvatar url={item.avatarUrl} fallback={item.author.slice(0, 1).toUpperCase()} /><div><b>{item.author} <small>{item.date}</small></b><p dir="auto">{item.body}</p></div></article>)}</div>
     <form className="comment-form" onSubmit={(event) => void sendComment(event)}><input dir="auto" value={comment} onChange={(event) => setComment(event.target.value)} maxLength={500} placeholder="Write a little something…" aria-label="Your comment" /><button className="primary-btn" disabled={sending || !comment.trim()} aria-label="Send comment"><Send size={16} /></button></form>
   </Modal>
@@ -1978,14 +2002,16 @@ function FriendsPanel({ email, onlineMembers, onSignIn, onNotice, onInvite }: { 
 
   return <><div className="utility-grid"><section className="utility-card friends-card"><span className="utility-icon"><Users size={20} /></span><p className="eyebrow">YOUR INNER CIRCLE</p><h2>Better, together.</h2><p>Find someone already in your private space, or invite a friend to join.</p><button className="primary-btn" onClick={onInvite}><Plus size={16} /> Invite a friend</button>
     <label className="member-search"><Search size={15} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Find someone in your space" /></label>
-    <div className="member-list">{loading ? <small>Finding your people…</small> : matchingMembers.length === 0 ? <small>{search ? 'No matching members.' : 'Everyone here is already your friend.'}</small> : matchingMembers.map((person) => {
+    <div className="member-list">{loading ? <div className="friends-skeleton-list" role="status" aria-label="Loading members">{Array.from({ length: 3 }, (_, index) => <div className="skeleton-friend-row" key={index} aria-hidden="true"><span className="skeleton-pulse skeleton-avatar" /><span className="skeleton-friend-copy"><i className="skeleton-pulse skeleton-line" /><i className="skeleton-pulse skeleton-line short" /></span></div>)}</div> : matchingMembers.length === 0 ? <small>{search ? 'No matching members.' : 'Everyone here is already your friend.'}</small> : matchingMembers.map((person) => {
       const request = requests.find((item) => item.senderId === person.id)
       const sent = outgoing.includes(person.id)
       return <div className="member-row" key={person.id}><span className="avatar">{person.name.slice(0, 1).toUpperCase()}</span><div><b className="name-with-presence">{person.name}{onlineMemberIds.has(person.id) && <span className="online-dot" role="img" aria-label="Online" />}</b><small>{request ? 'Wants to connect' : sent ? 'Request sent' : 'Member of your private space'}</small></div>{request ? <button className="secondary-btn" onClick={() => void respond(request.id, 'accepted')}><Check size={14} /> Accept</button> : <button className="secondary-btn" disabled={sent} onClick={() => void requestFriend(person.id)}>{sent ? 'Pending' : 'Add friend'}</button>}</div>
     })}</div>
   </section><section className="utility-card friends-list"><p className="eyebrow">YOUR PEOPLE · {friends.length}</p>
-    {requests.length > 0 && <div className="requests-block"><b>Friend requests</b>{requests.map((request) => <div className="member-row" key={request.id}><span className="avatar">{request.name.slice(0, 1).toUpperCase()}</span><div><b className="name-with-presence">{request.name}{onlineMemberIds.has(request.senderId) && <span className="online-dot" role="img" aria-label="Online" />}</b><small>Wants to connect</small></div><button className="secondary-btn" onClick={() => void respond(request.id, 'accepted')}><Check size={14} /> Accept</button><button className="icon-btn tiny" onClick={() => void respond(request.id, 'declined')} aria-label={`Decline ${request.name}'s request`}><X size={15} /></button></div>)}</div>}
-    {friends.length === 0 ? <div className="empty-friends"><Users size={20} /><span>Your friends will show up here.</span></div> : friends.map((friend) => <div className="friend-row" key={friend.id}><span className="avatar">{friend.avatarUrl ? <img src={friend.avatarUrl} alt="" /> : friend.name.slice(0, 1).toUpperCase()}</span><div><b className="name-with-presence">{friend.name}{onlineMemberIds.has(friend.id) && <span className="online-dot" role="img" aria-label="Online" />}</b><small>{onlineMemberIds.has(friend.id) ? 'Online now' : 'Part of your little corner'}</small></div><button className="icon-btn tiny" onClick={() => setFriendToRemove(friend)} aria-label={`Remove ${friend.name}`}><X size={15} /></button></div>)}
+    {loading ? <div className="friends-skeleton-list" role="status" aria-label="Loading friends">{Array.from({ length: 4 }, (_, index) => <div className="skeleton-friend-row" key={index} aria-hidden="true"><span className="skeleton-pulse skeleton-avatar" /><span className="skeleton-friend-copy"><i className="skeleton-pulse skeleton-line" /><i className="skeleton-pulse skeleton-line short" /></span></div>)}</div> : <>
+      {requests.length > 0 && <div className="requests-block"><b>Friend requests</b>{requests.map((request) => <div className="member-row" key={request.id}><span className="avatar">{request.name.slice(0, 1).toUpperCase()}</span><div><b className="name-with-presence">{request.name}{onlineMemberIds.has(request.senderId) && <span className="online-dot" role="img" aria-label="Online" />}</b><small>Wants to connect</small></div><button className="secondary-btn" onClick={() => void respond(request.id, 'accepted')}><Check size={14} /> Accept</button><button className="icon-btn tiny" onClick={() => void respond(request.id, 'declined')} aria-label={`Decline ${request.name}'s request`}><X size={15} /></button></div>)}</div>}
+      {friends.length === 0 ? <div className="empty-friends"><Users size={20} /><span>Your friends will show up here.</span></div> : friends.map((friend) => <div className="friend-row" key={friend.id}><span className="avatar">{friend.avatarUrl ? <img src={friend.avatarUrl} alt="" /> : friend.name.slice(0, 1).toUpperCase()}</span><div><b className="name-with-presence">{friend.name}{onlineMemberIds.has(friend.id) && <span className="online-dot" role="img" aria-label="Online" />}</b><small>{onlineMemberIds.has(friend.id) ? 'Online now' : 'Part of your little corner'}</small></div><button className="icon-btn tiny" onClick={() => setFriendToRemove(friend)} aria-label={`Remove ${friend.name}`}><X size={15} /></button></div>)}
+    </>}
   </section></div>
     {friendToRemove && <ConfirmDialog title="Remove friend?" message={`Remove ${friendToRemove.name} from your friends?`} confirmLabel="Remove friend" danger busy={removingFriend} aboveViewer onCancel={() => setFriendToRemove(null)} onConfirm={() => removeFriend(friendToRemove)} />}
   </>
@@ -2027,6 +2053,7 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
   const [groupMemberNames, setGroupMemberNames] = useState<Record<string, string>>({})
   const [groupMemberAvatarUrls, setGroupMemberAvatarUrls] = useState<Record<string, string>>({})
   const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [messagesLoading, setMessagesLoading] = useState(false)
   const [draft, setDraft] = useState('')
   const [groupDialogMode, setGroupDialogMode] = useState<'create' | 'add' | null>(null)
   const [groupTitle, setGroupTitle] = useState('')
@@ -2219,7 +2246,8 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
   const selectedFriendId = selectedFriend?.id
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect
-    void loadMessages()
+    setMessagesLoading(true)
+    void loadMessages().finally(() => setMessagesLoading(false))
     const client = supabase
     if (!client || !currentUserId || (!selectedFriendId && !selectedGroupId)) return
     let active = true
@@ -2414,6 +2442,7 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
   const selectFriend = (friend: FriendProfile) => {
     discardVoiceRecording()
     setMessageActionsId(null)
+    setMessagesLoading(true)
     setSelectedFriend(friend)
     setSelectedGroup(null)
     setMessages([])
@@ -2425,6 +2454,7 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
   const selectGroup = (group: ChatGroup) => {
     discardVoiceRecording()
     setMessageActionsId(null)
+    setMessagesLoading(true)
     setSelectedFriend(null)
     setSelectedGroup(group)
     setMessages([])
@@ -2557,7 +2587,7 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
             {selectedGroup?.created_by === currentUserId && selectedGroup.memberCount < 30 && <button className="secondary-btn chat-add-members" onClick={openAddGroupMembers}><Plus size={14} /> Add people</button>}
           </header>
           <div className="chat-messages">
-            {messages.length === 0 ? <div className="chat-placeholder"><MessageCircle size={19} /><span>A little hello can go a long way.</span></div> : messages.map((message, index) => {
+            {messagesLoading ? <div className="chat-message-skeletons" role="status" aria-label="Loading messages">{Array.from({ length: 4 }, (_, index) => <div className={`skeleton-chat-row${index % 2 ? ' mine' : ''}`} key={index} aria-hidden="true"><span className="skeleton-pulse skeleton-avatar" /><span className="skeleton-chat-bubble"><i className="skeleton-pulse skeleton-line" /><i className="skeleton-pulse skeleton-line short" /></span></div>)}</div> : messages.length === 0 ? <div className="chat-placeholder"><MessageCircle size={19} /><span>A little hello can go a long way.</span></div> : messages.map((message, index) => {
               const isMine = message.sender_id === currentUserId
               const senderName = isMine ? 'You' : selectedGroup ? groupMemberNames[message.sender_id] || 'A friend' : selectedFriend?.name || 'A friend'
               const senderAvatarUrl = isMine ? avatarUrl : selectedGroup ? groupMemberAvatarUrls[message.sender_id] : selectedFriend?.avatarUrl
@@ -2576,7 +2606,7 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
                   }
                 }}>
                 {sameSenderAsPrevious ? <span className="chat-message-avatar chat-avatar-spacer" aria-hidden="true" /> : <ProfileAvatar url={senderAvatarUrl} fallback={senderName.slice(0, 1).toUpperCase()} className="chat-message-avatar" />}
-                <div className={`chat-bubble ${isMine ? 'mine' : ''}`}>{selectedGroup && !isMine && !sameSenderAsPrevious && <b className="chat-sender">{senderName}</b>}{message.mediaUrl && (message.mediaUrl.startsWith('video:') ? <video src={message.mediaUrl.slice(6)} controls playsInline /> : message.mediaUrl.startsWith('audio:') ? <audio className="chat-audio" src={message.mediaUrl.slice(6)} controls preload="metadata" aria-label="Voice message" /> : <img src={message.mediaUrl} alt="Shared in chat" />)}{message.body && <p dir="auto">{message.body}</p>}<small>{new Date(message.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}{message.updated_at !== message.created_at && ' · edited'}</small>{isMine && <div className="chat-message-actions" onClick={(event) => event.stopPropagation()}>{message.body.trim() && <button className="icon-btn tiny" onClick={() => editMessage(message)} aria-label="Edit message" title="Edit message" disabled={Boolean(deletingMessageId)}><Pencil size={13} /></button>}<button className="icon-btn tiny" onClick={() => setDeleteMessageTarget(message)} aria-label="Delete message" title="Delete message" disabled={deletingMessageId === message.id}><Trash2 size={13} /></button></div>}</div>
+                <div className={`chat-bubble ${isMine ? 'mine' : ''}`}>{selectedGroup && !isMine && !sameSenderAsPrevious && <b className="chat-sender">{senderName}</b>}{message.mediaUrl && (message.mediaUrl.startsWith('video:') ? <video src={message.mediaUrl.slice(6)} controls playsInline aria-label={message.body || 'Video shared in chat'} /> : message.mediaUrl.startsWith('audio:') ? <audio className="chat-audio" src={message.mediaUrl.slice(6)} controls preload="metadata" aria-label="Voice message" /> : <img src={message.mediaUrl} alt={message.body || 'Photo shared in chat'} />)}{message.body && <p dir="auto">{message.body}</p>}<small>{new Date(message.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}{message.updated_at !== message.created_at && ' · edited'}</small>{isMine && <div className="chat-message-actions" onClick={(event) => event.stopPropagation()}>{message.body.trim() && <button className="icon-btn tiny" onClick={() => editMessage(message)} aria-label="Edit message" title="Edit message" disabled={Boolean(deletingMessageId)}><Pencil size={13} /></button>}<button className="icon-btn tiny" onClick={() => setDeleteMessageTarget(message)} aria-label="Delete message" title="Delete message" disabled={deletingMessageId === message.id}><Trash2 size={13} /></button></div>}</div>
               </div>
             })}<div ref={bottomRef} />
           </div>
