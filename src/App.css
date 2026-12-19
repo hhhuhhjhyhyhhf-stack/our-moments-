@@ -581,3 +581,48 @@
     font-size: 16px;
   }
 }
+
+.notification-panel { display: flex; max-height: min(82vh, 640px); flex-direction: column; }
+.notification-panel>header,.notification-mark-read-row,.notification-preferences,.notification-help { flex-shrink: 0; }
+.notification-mark-read-row { display: flex; justify-content: flex-end; padding: 3px 12px; border-bottom: 1px solid var(--line); }
+.notification-mark-read { min-height: 36px; }
+.notification-mark-read:disabled { opacity: .6; cursor: wait; }
+.notification-list { min-height: 80px; max-height: min(420px, 45vh); flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; }
+
+.hero-latest-moments { position: relative; z-index: 1; display: grid; width: min(100%, 300px); gap: 7px; }
+.hero-latest-item { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 62px; padding: 6px; border: 1px solid rgba(255, 226, 194, .72); border-radius: 11px; background: rgba(255, 226, 194, .55); color: #5A1F00; text-align: left; cursor: pointer; backdrop-filter: blur(12px); }
+.hero-latest-image { display: grid; flex: 0 0 52px; width: 52px; height: 48px; overflow: hidden; place-items: center; border-radius: 7px; background: rgba(255, 226, 194, .75); }
+.hero-latest-image img,.hero-latest-image video { width: 100%; height: 100%; object-fit: cover; }
+.hero-latest-image>.media-placeholder { min-height: 0; }
+.hero-latest-copy { display: grid; min-width: 0; gap: 3px; }
+.hero-latest-copy b { overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.hero-latest-copy small { color: #5A1F00; font-size: 12px; }
+
+.game-promo { margin: 14px 0; padding: 13px 15px; }
+.game-promo-icon { flex-basis: 40px; width: 40px; height: 40px; }
+.game-promo-copy h2 { font-size: 16px; }
+.game-promo-copy>p:last-child { font-size: 12px; }
+.games-library { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.game-card-art { min-height: 116px; }
+.game-card-icon { width: 62px; height: 62px; border-radius: 19px; }
+.game-card-details { gap: 6px; padding: 12px; }
+.game-card-description { min-height: 0; }
+.profile-cover-empty { display: inline-flex; align-items: center; gap: 7px; color: rgba(255, 226, 194, .76) !important; font-size: 12px !important; }
+.profile-cover-empty>span { font-size: 12px !important; }
+.profile-info { padding-bottom: 13px; }
+.profile-stats { margin-top: 12px; padding-top: 10px; }
+
+@media (max-width: 600px) {
+  .games-library { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .game-card-art { min-height: 102px; }
+  .game-card-details { gap: 5px; padding: 9px; }
+  .game-card-details>b { font-size: 16px !important; }
+  .game-card-description { line-height: 1.4; }
+  .game-card-action { gap: 4px; font-size: 12px; }
+  .hero-latest-moments { gap: 5px; }
+  .hero-latest-item { min-height: 55px; }
+  .hero-latest-image { flex-basis: 46px; width: 46px; height: 43px; }
+}
+@media (max-width: 360px) {
+  .games-library { grid-template-columns: 1fr; }
+}

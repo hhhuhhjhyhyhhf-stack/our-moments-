@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import {
-  ArrowDown, ArrowLeft, ArrowRight, Bell, BellRing, Bookmark, CalendarDays, Check,
+  ArrowDown, ArrowLeft, ArrowRight, Bell, BellRing, Bookmark, CalendarDays, Camera, Check,
   ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Compass, FileText, FolderPlus,
   Eye, EyeOff, Gamepad2, Heart, Image, Images, LogOut, MapPin, Menu, MessageCircle, Mic, Pencil, Plus, Search, Shuffle,
   Send, Settings, Shield, Sparkles, Square, Sun, Moon, Trash2, Upload, UserRound, Users,
@@ -142,6 +142,23 @@ const formatPublishedAt = (value?: string) => {
   const date = new Date(value)
   return Number.isNaN(date.getTime()) ? null : date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 }
+const formatNotificationTime = (value: string) => {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return { label: value, fullDate: value }
+  const locale = navigator.language
+  const fullDate = date.toLocaleString(locale, { dateStyle: 'full', timeStyle: 'short' })
+  const seconds = (date.getTime() - Date.now()) / 1000
+  const absoluteSeconds = Math.abs(seconds)
+  if (absoluteSeconds > 7 * 24 * 60 * 60) {
+    const sameYear = date.getFullYear() === new Date().getFullYear()
+    return { label: date.toLocaleDateString(locale, { month: 'short', day: 'numeric', ...(!sameYear ? { year: 'numeric' } : {}) }), fullDate }
+  }
+  const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
+  if (absoluteSeconds < 60) return { label: locale.toLowerCase().startsWith('en') ? 'just now' : relative.format(0, 'second'), fullDate }
+  if (absoluteSeconds < 60 * 60) return { label: relative.format(Math.round(seconds / 60), 'minute'), fullDate }
+  if (absoluteSeconds < 24 * 60 * 60) return { label: relative.format(Math.round(seconds / 3600), 'hour'), fullDate }
+  return { label: relative.format(Math.round(seconds / 86400), 'day'), fullDate }
+}
 const uploadFileWithProgress = (signedUrl: string, file: File, onProgress: (progress: number) => void, onRequest: (request: XMLHttpRequest | null) => void) => new Promise<void>((resolve, reject) => {
   const request = new XMLHttpRequest()
   request.open('PUT', signedUrl)
@@ -219,6 +236,7 @@ function App() {
   const [notifications, setNotifications] = useState<NotificationItem[]>([])
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [notificationsLoading, setNotificationsLoading] = useState(false)
+  const [markingAllNotifications, setMarkingAllNotifications] = useState(false)
   const [soundAlertsEnabled, setSoundAlertsEnabled] = useState(() => localStorage.getItem('our-moments-sound-alerts') === 'true')
   const [phoneAlertsEnabled, setPhoneAlertsEnabled] = useState(false)
   const [phoneAlertsBusy, setPhoneAlertsBusy] = useState(false)
@@ -854,6 +872,10 @@ function App() {
     return [...friendsByName.values()].slice(0, 5)
   }, [posts])
 
+  const recentUserMoments = useMemo(() => posts.filter((post) => post.author === 'You')
+    .sort((a, b) => new Date(b.createdAt ?? b.memoryDate ?? 0).getTime() - new Date(a.createdAt ?? a.memoryDate ?? 0).getTime())
+    .slice(0, 3), [posts])
+
   const albumNames = useMemo(() => [...new Set(posts.map((post) => post.album).filter(Boolean))].sort(), [posts])
 
   const memoryYears = useMemo(() => [...new Set(posts.flatMap((post) => {
@@ -1199,19 +1221,39 @@ function App() {
   }
 
   const selectView = (view: View) => { setActiveView(view); setSelectedAlbum('All moments'); setMenuOpen(false) }
+  const markAllNotificationsAsRead = async () => {
+    if (!supabase || markingAllNotifications || unreadNotificationCount === 0) return
+    setMarkingAllNotifications(true)
+    try {
+      const { data: userData, error: userError } = await supabase.auth.getUser()
+      if (userError || !userData.user) throw userError ?? new Error('No signed-in user.')
+      const readAt = new Date().toISOString()
+      const { error } = await supabase.from('notifications').update({ read_at: readAt })
+        .eq('recipient_id', userData.user.id).is('read_at', null)
+      if (error) throw error
+      setNotifications((current) => current.map((item) => item.readAt ? item : { ...item, readAt }))
+    } catch (error) {
+      console.error('Could not mark all notifications as read:', error)
+      setNotice("Couldn't mark all notifications as read. Please try again.")
+    } finally {
+      setMarkingAllNotifications(false)
+    }
+  }
   const openNotification = async (item: NotificationItem) => {
     if (!supabase) return
     if (!item.readAt) {
       const { data: userData, error: userError } = await supabase.auth.getUser()
       if (userError || !userData.user) {
-        setNotice(`Couldn't mark this notification as read: ${userError?.message ?? 'Please sign in again.'}`)
+        console.error('Could not confirm notification recipient:', userError)
+        setNotice("Couldn't open this notification. Please try again.")
         return
       }
       const readAt = new Date().toISOString()
       const { error } = await supabase.from('notifications').update({ read_at: readAt })
         .eq('id', item.id).eq('recipient_id', userData.user.id)
       if (error) {
-        setNotice(`Couldn't mark this notification as read: ${error.message}`)
+        console.error('Could not mark notification as read:', error)
+        setNotice("Couldn't open this notification. Please try again.")
         return
       }
       setNotifications((current) => current.map((notification) => notification.id === item.id ? { ...notification, readAt } : notification))
@@ -1344,6 +1386,7 @@ function App() {
               </button>
               {notificationsOpen && <section className="notification-panel" aria-label="Notifications">
                 <header><div><b>Notifications</b><small>Your latest activity</small></div><button className="icon-btn tiny" onClick={() => setNotificationsOpen(false)} aria-label="Close notifications"><X size={15} /></button></header>
+                {unreadNotificationCount > 0 && <div className="notification-mark-read-row"><button type="button" className="text-link notification-mark-read" onClick={() => void markAllNotificationsAsRead()} disabled={markingAllNotifications}>{markingAllNotifications ? 'Marking…' : 'Mark all as read'}</button></div>}
                 <div className="notification-preferences">
                   <button type="button" className={soundAlertsEnabled ? 'enabled' : ''} onClick={toggleSoundAlerts} aria-pressed={soundAlertsEnabled}>
                     {soundAlertsEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
@@ -1358,13 +1401,13 @@ function App() {
                 {phonePushSupported && Notification.permission === 'denied' && <p className="notification-help">Notifications are blocked by your browser. Allow them in browser settings to enable phone alerts.</p>}
                 {!phonePushSupported && <p className="notification-help">Background alerts require a supported browser. On iPhone, install Our Moments to your Home Screen.</p>}
                 <div className="notification-list">
-                  {notificationsLoading ? <p className="notification-empty">Loading your notifications…</p> : notifications.length === 0 ? <p className="notification-empty">You’re all caught up. Good things are happening quietly.</p> : notifications.map((item) => <button key={item.id} className={`notification-item ${item.readAt ? '' : 'unread'}`} onClick={() => void openNotification(item)}>
+                  {notificationsLoading ? <p className="notification-empty">Loading your notifications…</p> : notifications.length === 0 ? <p className="notification-empty">You're all caught up</p> : notifications.map((item) => <button key={item.id} className={`notification-item ${item.readAt ? '' : 'unread'}`} onClick={() => void openNotification(item)}>
                     <span className="notification-avatar">{item.actorName.slice(0, 1).toUpperCase()}</span>
                     <span className="notification-copy">
                       <b>{item.actorName}{item.kind === 'friend_request' ? ' sent you a friend request' : item.kind === 'like' ? ' liked your photo' : ' commented on your photo'}</b>
                       {item.kind !== 'friend_request' && <small>{item.postCaption}</small>}
                       {item.kind === 'comment' && item.commentExcerpt && <small className="notification-excerpt">“{item.commentExcerpt}”</small>}
-                      <time>{new Date(item.createdAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</time>
+                      <time dateTime={item.createdAt} title={formatNotificationTime(item.createdAt).fullDate}>{formatNotificationTime(item.createdAt).label}</time>
                     </span>
                     {!item.readAt && <i aria-label="Unread" />}
                   </button>)}
@@ -1400,19 +1443,18 @@ function App() {
             </div>
             <div className="hero-art">
               <div className="hero-orbit orbit-one" /><div className="hero-orbit orbit-two" />
-              <div className="hero-empty-card">
-                <span className="hero-empty-icon"><Images size={22} /></span>
-                <div><b>Your moments belong here</b><span>Photos you share will appear in your gallery.</span></div>
-                <button className="hero-empty-add" onClick={openUpload} aria-label="Add your first moment"><Plus size={17} /></button>
-              </div>
+              {recentUserMoments.length > 0
+                ? <div className="hero-latest-moments">{recentUserMoments.map((post) => <button key={post.id} className="hero-latest-item" onClick={() => openViewer(post, recentUserMoments)}>
+                  <span className="hero-latest-image">{post.image && !isLocalMediaPending(post.image) ? (post.image.startsWith('video:') ? <video src={post.image.slice(6)} muted /> : <img src={post.image} alt={post.title} />) : <MediaPlaceholder />}</span>
+                  <span className="hero-latest-copy"><b dir="auto">{post.title}</b><small>{formatMemoryDate(post.memoryDate ?? post.createdAt)}</small></span>
+                </button>)}</div>
+                : <div className="hero-empty-card">
+                  <span className="hero-empty-icon"><Images size={22} /></span>
+                  <div><b>Your moments belong here</b><span>Photos you share will appear in your gallery.</span></div>
+                  <button className="hero-empty-add" onClick={openUpload} aria-label="Add your first moment"><Plus size={17} /></button>
+                </div>}
             </div>
             <span className="hero-asterisk">✳</span>
-          </section>}
-
-          {activeView === 'Home' && <section className="game-promo">
-            <span className="game-promo-icon"><Gamepad2 size={21} /></span>
-            <div className="game-promo-copy"><p className="eyebrow">A LITTLE FRIENDLY COMPETITION</p><h2>Game night, together.</h2><p>Bring your friends into a lively team quiz, with a room for everyone to join.</p></div>
-            <button className="primary-btn game-promo-button" onClick={() => openGame('laabati')}>Play with friends <ArrowRight size={15} /></button>
           </section>}
 
           {activeView === 'Home' && <section className="memory-strip">
@@ -1443,7 +1485,7 @@ function App() {
             <div className="games-library-heading"><div><p className="eyebrow">YOUR GAME LIBRARY</p><h2>Pick a game to play.</h2></div><span>{gameLibrary.length} {gameLibrary.length === 1 ? 'GAME' : 'GAMES'}</span></div>
             <div className="games-library">
               {gameLibrary.map(({ id, name, category, description, icon: Icon }) => <button key={id} className="game-library-card" onClick={() => openGame(id)}>
-                <span className="game-card-art"><span className="game-card-icon"><Icon size={34} strokeWidth={1.7} /></span><span className="game-card-spark game-card-spark-one">✦</span><span className="game-card-spark game-card-spark-two">✧</span><span className={`game-card-play-label${id === 'actor' ? ' game-card-new-label' : ''}`}>{id === 'actor' ? 'لعبة جديدة' : 'READY TO PLAY'}</span></span>
+                <span className="game-card-art"><span className="game-card-icon"><Icon size={34} strokeWidth={1.7} /></span><span className="game-card-spark game-card-spark-one">✦</span><span className="game-card-spark game-card-spark-two">✧</span><span className={`game-card-play-label${id === 'actor' ? ' game-card-new-label' : ''}`}>{id === 'actor' ? 'NEW GAME' : 'READY TO PLAY'}</span></span>
                 <span className="game-card-details"><span className="game-card-category">{category}</span><b>{name}</b><span className="game-card-description">{description}</span><span className="game-card-action">{id === 'actor' ? 'العبوا مع الأصدقاء' : 'Play with friends'} <ArrowRight size={15} /></span></span>
               </button>)}
             </div>
@@ -1507,6 +1549,11 @@ function App() {
               </AnimatePresence>
             </div>
             {visiblePosts.length === 0 && <div className="empty-gallery"><span><Image size={24} /></span><h3>No moments here yet</h3><p>{query ? 'Try a different search, or add a new memory.' : 'The best memories start with a little share.'}</p><button className="primary-btn" onClick={openUpload}><Plus size={16} /> Add your first moment</button></div>}
+            {activeView === 'Home' && <section className="game-promo">
+              <span className="game-promo-icon"><Gamepad2 size={21} /></span>
+              <div className="game-promo-copy"><p className="eyebrow">A LITTLE FRIENDLY COMPETITION</p><h2>Game night, together.</h2><p>Bring your friends into a lively team quiz, with a room for everyone to join.</p></div>
+              <button className="primary-btn game-promo-button" onClick={() => openGame('laabati')}>Play with friends <ArrowRight size={15} /></button>
+            </section>}
             <footer className="page-footer"><span>Made for the people who make life feel like life.</span><span>OUR MOMENTS <b>✳</b></span></footer>
           </>}
         </div>
@@ -2722,7 +2769,7 @@ function ProfilePanel({ email, avatarUrl, avatarPath, onAvatarChange, onSignIn, 
   }
 
   return <>
-    <div className="profile-card utility-card"><div className="profile-cover"><span>✳</span></div><div className="profile-info"><span className="avatar avatar-user profile-avatar">{avatarUrl ? <img src={avatarUrl} alt={`${name}'s profile`} /> : name.slice(0, 1).toUpperCase()}</span><h2>{name}</h2><p>{bio || email || 'A little about you, if you like.'}</p><div className="profile-actions"><button className="secondary-btn" onClick={email ? () => setEditing(true) : onSignIn}><UserRound size={15} /> {email ? 'Edit profile' : 'Sign in to edit'}</button>{email && <><button type="button" className="secondary-btn profile-photo-button" onClick={() => avatarInputRef.current?.click()} disabled={avatarUploading} aria-label={avatarUploading ? 'Updating profile photo' : avatarUrl ? 'Change profile photo' : 'Add profile photo'}><Upload size={15} /> {avatarUploading ? 'Updating…' : avatarUrl ? 'Change photo' : 'Add photo'}</button><input ref={avatarInputRef} className="profile-photo-input" type="file" accept=".heic,.heif,image/heic,image/heif,image/jpeg,image/png,image/webp,image/gif" onChange={(event) => void uploadAvatar(event)} disabled={avatarUploading} aria-label="Select a profile photo" />{avatarPath && <button className="secondary-btn" onClick={() => setConfirmRemovePhoto(true)} disabled={avatarUploading}><Trash2 size={14} /> Remove photo</button>}</>}</div><div className="profile-stats"><span><b>{stats.photos}</b> moments</span><span><b>{stats.albums}</b> albums</span><span><b>{stats.friends}</b> friends</span></div></div></div>
+    <div className="profile-card utility-card"><div className="profile-cover"><span className="profile-cover-empty"><Camera size={16} /><span>Add a cover</span></span></div><div className="profile-info"><span className="avatar avatar-user profile-avatar">{avatarUrl ? <img src={avatarUrl} alt={`${name}'s profile`} /> : name.slice(0, 1).toUpperCase()}</span><h2>{name}</h2><p>{bio || email || 'A little about you, if you like.'}</p><div className="profile-actions"><button className="secondary-btn" onClick={email ? () => setEditing(true) : onSignIn}><UserRound size={15} /> {email ? 'Edit profile' : 'Sign in to edit'}</button>{email && <><button type="button" className="secondary-btn profile-photo-button" onClick={() => avatarInputRef.current?.click()} disabled={avatarUploading} aria-label={avatarUploading ? 'Updating profile photo' : avatarUrl ? 'Change profile photo' : 'Add profile photo'}><Upload size={15} /> {avatarUploading ? 'Updating…' : avatarUrl ? 'Change photo' : 'Add photo'}</button><input ref={avatarInputRef} className="profile-photo-input" type="file" accept=".heic,.heif,image/heic,image/heif,image/jpeg,image/png,image/webp,image/gif" onChange={(event) => void uploadAvatar(event)} disabled={avatarUploading} aria-label="Select a profile photo" />{avatarPath && <button className="secondary-btn" onClick={() => setConfirmRemovePhoto(true)} disabled={avatarUploading}><Trash2 size={14} /> Remove photo</button>}</>}</div><div className="profile-stats"><span><b>{stats.photos}</b> moments</span><span><b>{stats.albums}</b> albums</span><span><b>{stats.friends}</b> friends</span></div></div></div>
     {editing && <Modal title="A little about you" onClose={() => setEditing(false)}><form className="auth-form" onSubmit={(event) => void saveProfile(event)}><label className="form-label">Display name<input name="display_name" maxLength={60} defaultValue={name} required /></label><label className="form-label">A little bio<textarea className="profile-bio-input" name="bio" maxLength={240} defaultValue={bio} placeholder="What should your friends know about you?" /></label><button className="primary-btn modal-submit" disabled={saving}>{saving ? 'Saving…' : 'Save profile'}</button></form></Modal>}
     {confirmRemovePhoto && <ConfirmDialog title="Remove profile photo?" message="Your profile will show your initials instead." confirmLabel="Remove photo" danger busy={avatarUploading} aboveViewer onCancel={() => setConfirmRemovePhoto(false)} onConfirm={removeAvatar} />}
   </>
