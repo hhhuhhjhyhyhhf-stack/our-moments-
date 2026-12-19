@@ -13,7 +13,7 @@
   font-feature-settings: "ss01" on;
   --ink: #2A0E00;
   --brown: #5A1F00;
-  --burnt: #A63A00;
+  --burnt: #963600;
   --orange: #FF6A00;
   --peach: #FFB36B;
   --cream: #FFE2C2;
@@ -23,14 +23,14 @@
   --surface-tint: color-mix(in srgb, #FFE2C2 58%, #FFB36B);
   --line: color-mix(in srgb, #5A1F00 13%, #FFE2C2);
   --muted: #5A1F00;
-  --subtle: #A63A00;
+  --subtle: #923400;
   --shadow: 0 12px 38px rgba(90, 31, 0, .055);
   --shadow-card: 0 5px 22px rgba(90, 31, 0, .055);
   --neon-soft: rgba(255, 106, 0, .16);
   --neon-strong: rgba(255, 106, 0, .3);
-  --action-start: #A63A00;
-  --action-end: #FF6A00;
-  --action-ink: #FFE2C2;
+  --action-start: #FF6A00;
+  --action-end: #FF8A00;
+  --action-ink: #2A0E00;
   color-scheme: light;
 }
 
@@ -48,14 +48,14 @@
   --surface-tint: color-mix(in srgb, #5A1F00 62%, #A63A00);
   --line: color-mix(in srgb, #FFE2C2 17%, #5A1F00);
   --muted: #FFB36B;
-  --subtle: color-mix(in srgb, #FFE2C2 68%, #5A1F00);
+  --subtle: color-mix(in srgb, #FFE2C2 72%, #5A1F00);
   --shadow: 0 12px 38px rgba(42, 14, 0, .18);
   --shadow-card: 0 5px 22px rgba(42, 14, 0, .14);
   --neon-soft: rgba(255, 106, 0, .25);
   --neon-strong: rgba(255, 106, 0, .46);
-  --action-start: #A63A00;
-  --action-end: #FF6A00;
-  --action-ink: #FFE2C2;
+  --action-start: #FF6A00;
+  --action-end: #FF8A00;
+  --action-ink: #2A0E00;
 }
 
 * { box-sizing: border-box; }
