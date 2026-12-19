@@ -670,3 +670,7 @@
   .skeleton-pulse { animation: none; background-position: 0 0; }
   .brand-mark,.online-dot,.hero-card:hover,.game-library-card:hover,.game-card-icon,.hero-empty-add:hover { box-shadow: none !important; }
 }
+
+@media (max-width: 600px) {
+  .hero-art { position: relative; inset: auto; min-height: 205px; padding: 16px 20px 20px; }
+}
