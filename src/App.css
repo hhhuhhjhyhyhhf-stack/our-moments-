@@ -673,4 +673,20 @@
 
 @media (max-width: 600px) {
   .hero-art { position: relative; inset: auto; min-height: 205px; padding: 16px 20px 20px; }
+  .story-row { min-width: 0; overflow-x: auto; }
+  .story-add,.story-person { flex: 0 0 58px; width: 58px; min-width: 0; }
+  .story-person > span:last-child {
+    display: -webkit-box;
+    width: 100%;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    line-height: 1.2;
+    text-align: center;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .online-members-strip { min-width: 0; }
+  .online-member { max-width: 100%; overflow-wrap: anywhere; }
+  .friend-row>div { min-width: 0; }
+  .friend-row b { overflow-wrap: anywhere; }
 }
