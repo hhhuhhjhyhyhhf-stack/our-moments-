@@ -18,6 +18,8 @@ const { MAX_PLAYERS: ACTOR_MAX_PLAYERS, MAX_ROUNDS: ACTOR_MAX_ROUNDS } = require
 const { createPushDelivery } = require("./server/push-delivery.cjs");
 const pushDelivery = createPushDelivery({ webPush: require("web-push") });
 const { createImageGameServer } = require("./server/image-game-server.cjs");
+const { AccessToken } = require("livekit-server-sdk");
+const { createLiveKitCallTokenService } = require("./server/livekit-call-token.cjs");
 
 const PORT = Number(process.env.PORT) || 3000;
 const GAME_PUBLIC_DIR = path.join(__dirname, "public", "game");
@@ -37,6 +39,37 @@ const MIME_TYPES = {
   ".wasm": "application/wasm",
 };
 const IMAGE_UPLOAD_LIMIT = 20 * 1024 * 1024;
+const liveKitCallTokens = createLiveKitCallTokenService({ AccessToken });
+
+function readJsonBody(request, limit = 4096) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    let exceeded = false;
+    request.on("data", (chunk) => {
+      if (exceeded) return;
+      size += chunk.length;
+      if (size > limit) {
+        exceeded = true;
+        reject(new Error("Request body is too large."));
+        request.resume();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    request.on("end", () => {
+      if (exceeded) return;
+      try {
+        resolve(JSON.parse(Buffer.concat(chunks, size).toString("utf8")));
+      } catch {
+        reject(new Error("Request body is not valid JSON."));
+      }
+    });
+    request.on("error", (error) => {
+      if (!exceeded) reject(error);
+    });
+  });
+}
 
 function readImageUpload(request) {
   return new Promise((resolve, reject) => {
@@ -1218,10 +1251,10 @@ const server = http.createServer((request, response) => {
   response.setHeader("X-Content-Type-Options", "nosniff");
   response.setHeader("X-Frame-Options", isEmbeddedGamePath ? "SAMEORIGIN" : "DENY");
   response.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
-  response.setHeader("Permissions-Policy", "camera=(), microphone=(self), geolocation=()");
+  response.setHeader("Permissions-Policy", "camera=(self), microphone=(self), geolocation=()");
   response.setHeader(
     "Content-Security-Policy",
-    `default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors ${frameAncestors}; form-action 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; worker-src 'self' blob:; manifest-src 'self'${request.headers["x-forwarded-proto"] === "https" ? "; upgrade-insecure-requests" : ""}`,
+    `default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors ${frameAncestors}; form-action 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.giphy.com https://*.giphy.com https://*.livekit.cloud wss://*.livekit.cloud; worker-src 'self' blob:; manifest-src 'self'${request.headers["x-forwarded-proto"] === "https" ? "; upgrade-insecure-requests" : ""}`,
   );
   if (request.headers["x-forwarded-proto"] === "https") {
     response.setHeader("Strict-Transport-Security", "max-age=31536000");
@@ -1242,6 +1275,62 @@ const server = http.createServer((request, response) => {
       enabled: pushDelivery.enabled,
       publicKey: pushDelivery.enabled ? pushDelivery.publicKey : null,
     }));
+    return;
+  }
+
+  if (request.method === "GET" && pathname === "/api/chat/calls/config") {
+    response.writeHead(200, {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+    });
+    response.end(JSON.stringify({ enabled: liveKitCallTokens.enabled }));
+    return;
+  }
+
+  if (pathname === "/api/chat/calls/token") {
+    if (request.method !== "POST") {
+      response.writeHead(405, { Allow: "POST", "Cache-Control": "no-store" });
+      response.end(JSON.stringify({ message: "Method not allowed." }));
+      return;
+    }
+    const origin = request.headers.origin;
+    if (origin) {
+      let parsedOrigin;
+      try {
+        parsedOrigin = new URL(origin);
+      } catch {
+        response.writeHead(403, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+        response.end(JSON.stringify({ message: "This request is not allowed." }));
+        return;
+      }
+      if (parsedOrigin.host !== request.headers.host) {
+        response.writeHead(403, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+        response.end(JSON.stringify({ message: "This request is not allowed." }));
+        return;
+      }
+    }
+    void readJsonBody(request)
+      .then((body) => liveKitCallTokens.issueToken({
+        authorization: request.headers.authorization,
+        callId: body && typeof body === "object" ? body.callId : null,
+      }))
+      .then(({ status, body }) => {
+        response.writeHead(status, {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store",
+        });
+        response.end(JSON.stringify(body));
+      })
+      .catch((error) => {
+        console.error("Could not read a LiveKit token request:", error instanceof Error ? error.message : "Invalid call-token request.");
+        if (!response.headersSent) {
+          response.writeHead(400, {
+            "Content-Type": "application/json; charset=utf-8",
+            "Cache-Control": "no-store",
+          });
+          response.end(JSON.stringify({ message: "Could not connect to the call service. Please try again." }));
+        }
+      });
     return;
   }
 

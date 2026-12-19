@@ -17,6 +17,8 @@
     "@supabase/supabase-js": "^2.119.2",
     "framer-motion": "^14.14.0",
     "heic-to": "^1.6.7",
+    "livekit-client": "^2.26.3",
+    "livekit-server-sdk": "^2.21.0",
     "lucide-react": "^1.84.0",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
