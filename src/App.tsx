@@ -2105,6 +2105,10 @@ const isChatCall = (value: unknown): value is ChatCall => {
     && typeof row.created_at === 'string'
 }
 
+const isMissingChatRpc = (error: { code?: string } | null) => error?.code === 'PGRST202' || error?.code === '42883'
+const isMissingColumn = (error: { code?: string; message?: string } | null, column: string) =>
+  (error?.code === 'PGRST204' || error?.code === '42703') && error.message?.toLowerCase().includes(column)
+
 async function signChatAttachments(client: NonNullable<typeof supabase>, rows: ChatMessage[], onNotice: (message: string) => void) {
   return Promise.all(rows.map(async (message) => {
     if (!message.media_path) return message
@@ -2132,6 +2136,7 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
   const [groupMemberAvatarUrls, setGroupMemberAvatarUrls] = useState<Record<string, string>>({})
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [inboxItems, setInboxItems] = useState<ChatInboxItem[]>([])
+  const [chatUpgradeAvailable, setChatUpgradeAvailable] = useState(false)
   const [callActionBusy, setCallActionBusy] = useState(false)
   const [callServiceAvailable, setCallServiceAvailable] = useState(false)
   const [conversationFilter, setConversationFilter] = useState('')
@@ -2227,9 +2232,25 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
       client.from('chat_groups').select('id,title,created_by,avatar_path').in('id', groupIds),
       client.from('chat_group_members').select('group_id,user_id').in('group_id', groupIds),
     ])
-    const error = groupsResult.error || membersResult.error
-    if (error || !groupsResult.data || !membersResult.data) {
-      onNotice(`Couldn't load your group chats: ${error?.message ?? 'The server returned incomplete data.'}`)
+    let groupRows: Array<{ id: string; title: string; created_by: string; avatar_path: string | null }>
+    if (groupsResult.error && isMissingColumn(groupsResult.error, 'avatar_path')) {
+      console.warn('Group avatar column is unavailable; loading legacy group details.', groupsResult.error)
+      const legacyGroups = await client.from('chat_groups').select('id,title,created_by').in('id', groupIds)
+      if (legacyGroups.error) {
+        onNotice("Couldn't load your group chats. Please try again.")
+        return []
+      }
+      groupRows = legacyGroups.data.map((group) => ({ ...group, avatar_path: null }))
+    } else if (groupsResult.error || !groupsResult.data) {
+      console.error('Could not load group details:', groupsResult.error ?? 'The server returned incomplete data.')
+      onNotice("Couldn't load your group chats. Please try again.")
+      return []
+    } else {
+      groupRows = groupsResult.data
+    }
+    if (membersResult.error || !membersResult.data) {
+      console.error('Could not load group members:', membersResult.error ?? 'The server returned incomplete data.')
+      onNotice("Couldn't load your group chats. Please try again.")
       return []
     }
     const memberIdsByGroup = new Map<string, string[]>()
@@ -2238,7 +2259,7 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
       current.push(member.user_id)
       memberIdsByGroup.set(member.group_id, current)
     })
-    const groupsWithMembers = groupsResult.data.map((group) => {
+    const groupsWithMembers = groupRows.map((group) => {
       const memberIds = memberIdsByGroup.get(group.id) ?? []
       return { ...group, memberIds, memberCount: memberIds.length }
     })
@@ -2260,17 +2281,109 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
     const client = supabase
     if (!client) return
     const { data, error } = await client.rpc('read_chat_inbox', { result_limit: 200 })
+    if (error && isMissingChatRpc(error)) {
+      setChatUpgradeAvailable(false)
+      console.warn('Chat inbox RPC is unavailable; using the legacy inbox query.', error)
+      try {
+        const { data: userData, error: userError } = await client.auth.getUser()
+        if (userError || !userData.user) throw userError ?? new Error('No signed-in user.')
+        const userId = userData.user.id
+        const { data: friendshipRows, error: friendshipError } = await client.from('friendships').select('friend_id').eq('user_id', userId)
+        if (friendshipError) throw friendshipError
+        const friendIds = friendshipRows.map((row) => row.friend_id)
+        const items = new Map<string, ChatInboxItem>(friendIds.map((friendId) => [friendId, {
+          conversation_type: 'direct',
+          conversation_id: friendId,
+          peer_id: friendId,
+          group_id: null,
+          title: '',
+          avatar_path: null,
+          last_message_id: null,
+          last_message_body: null,
+          last_message_media_path: null,
+          last_message_created_at: null,
+          unread_count: 0,
+          pinned: false,
+        }]))
+        if (friendIds.length) {
+          const [sentResult, receivedResult] = await Promise.all([
+            client.from('messages').select('id,sender_id,receiver_id,body,media_path,created_at,read_at').eq('sender_id', userId).in('receiver_id', friendIds),
+            client.from('messages').select('id,sender_id,receiver_id,body,media_path,created_at,read_at').eq('receiver_id', userId).in('sender_id', friendIds),
+          ])
+          if (sentResult.error) throw sentResult.error
+          if (receivedResult.error) throw receivedResult.error
+          const directMessages = [...(sentResult.data ?? []), ...(receivedResult.data ?? [])]
+            .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
+          for (const message of directMessages) {
+            const peerId = message.sender_id === userId ? message.receiver_id : message.sender_id
+            const item = items.get(peerId)
+            if (!item) continue
+            if (!item.last_message_created_at) {
+              item.last_message_id = message.id
+              item.last_message_body = message.body
+              item.last_message_media_path = message.media_path
+              item.last_message_created_at = message.created_at
+            }
+            if (message.receiver_id === userId && !message.read_at) item.unread_count += 1
+          }
+        }
+        const groupItems: ChatInboxItem[] = []
+        try {
+          const { data: memberships, error: membershipError } = await client.from('chat_group_members').select('group_id').eq('user_id', userId)
+          if (membershipError) throw membershipError
+          const groupIds = [...new Set(memberships.map((membership) => membership.group_id))]
+          if (groupIds.length) {
+            const { data: groupMessages, error: groupMessagesError } = await client.from('chat_group_messages')
+              .select('id,group_id,body,media_path,created_at')
+              .in('group_id', groupIds)
+              .order('created_at', { ascending: false })
+              .limit(1000)
+            if (groupMessagesError) throw groupMessagesError
+            const latestByGroup = new Map<string, typeof groupMessages[number]>()
+            for (const message of groupMessages) {
+              if (!latestByGroup.has(message.group_id)) latestByGroup.set(message.group_id, message)
+            }
+            for (const groupId of groupIds) {
+              const latest = latestByGroup.get(groupId)
+              groupItems.push({
+                conversation_type: 'group',
+                conversation_id: groupId,
+                peer_id: null,
+                group_id: groupId,
+                title: '',
+                avatar_path: null,
+                last_message_id: latest?.id ?? null,
+                last_message_body: latest?.body ?? null,
+                last_message_media_path: latest?.media_path ?? null,
+                last_message_created_at: latest?.created_at ?? null,
+                unread_count: 0,
+                pinned: false,
+              })
+            }
+          }
+        } catch (groupError) {
+          console.error('Could not refresh group summaries using the legacy query:', groupError)
+          onNotice("Couldn't refresh group conversations. Please try again.")
+        }
+        setInboxItems([...items.values(), ...groupItems])
+      } catch (fallbackError) {
+        console.error('Could not refresh chat summaries using the legacy query:', fallbackError)
+        onNotice("Couldn't refresh your conversation list. Please try again.")
+      }
+      return
+    }
     if (error || !Array.isArray(data)) {
       console.error('Could not refresh chat summaries:', error ?? 'The server returned incomplete data.')
       onNotice("Couldn't refresh your conversation list. Please try again.")
       return
     }
+    setChatUpgradeAvailable(true)
     setInboxItems(data as ChatInboxItem[])
   }, [onNotice])
 
   const markMessageDelivered = useCallback(async (messageId: string, groupMessage: boolean) => {
     const client = supabase
-    if (!client || !currentUserId) return
+    if (!client || !currentUserId || !chatUpgradeAvailable) return
     const result = groupMessage
       ? await client.from('chat_group_message_receipts')
         .update({ delivered_at: new Date().toISOString() })
@@ -2281,7 +2394,7 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
     if (result.error) {
       console.error('Could not mark a message delivered:', result.error)
     }
-  }, [currentUserId])
+  }, [chatUpgradeAvailable, currentUserId])
 
   useEffect(() => {
     if (!supabase || !email) return
@@ -2361,9 +2474,12 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
           }
           void loadChatInbox()
         })
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_group_message_receipts' }, () => { void loadChatInbox() })
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_pins', filter: `user_id=eq.${currentUserId}` }, () => { void loadChatInbox() })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_groups' }, () => { void loadChatInbox(); void loadGroups(currentUserId) })
+      if (chatUpgradeAvailable) {
+        currentChannel
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_group_message_receipts' }, () => { void loadChatInbox() })
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_pins', filter: `user_id=eq.${currentUserId}` }, () => { void loadChatInbox() })
+      }
       channel = currentChannel
       currentChannel.subscribe((status) => {
         if (!active || (status !== 'CHANNEL_ERROR' && status !== 'TIMED_OUT')) return
@@ -2383,7 +2499,7 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
       if (retryTimer !== undefined) window.clearTimeout(retryTimer)
       if (channel) void client.removeChannel(channel)
     }
-  }, [currentUserId, loadChatInbox, loadGroups, markMessageDelivered])
+  }, [chatUpgradeAvailable, currentUserId, loadChatInbox, loadGroups, markMessageDelivered])
 
   const selectedGroupId = selectedGroup?.id
   useEffect(() => {
@@ -2409,34 +2525,61 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
     const client = supabase
     if (!client || !currentUserId || (!selectedFriend && !selectedGroup)) return
     let rows: ChatMessage[]
+    let legacyRead = false
     if (selectedGroup) {
       const { data, error } = await client.rpc('read_group_conversation_page', {
         target_group: selectedGroup.id, before_created_at: null, before_message_id: null, page_size: 50,
       })
-      if (error) {
+      if (error && isMissingChatRpc(error)) {
+        console.warn('Group conversation page RPC is unavailable; using the legacy query.', error)
+        const legacy = await client.from('chat_group_messages').select('*')
+          .eq('group_id', selectedGroup.id).order('created_at', { ascending: false }).limit(50)
+        if (legacy.error) {
+          console.error('Could not load this group chat using the legacy query:', legacy.error)
+          onNotice("Couldn't load this group chat. Please try again.")
+          return
+        }
+        legacyRead = true
+        rows = (legacy.data ?? []).filter(isGroupChatMessage).reverse()
+        if (rows.length !== (legacy.data ?? []).length) { onNotice('The server returned an invalid group message.'); return }
+      } else if (error) {
         console.error('Could not load this group chat:', error)
         onNotice("Couldn't load this group chat. Please try again.")
         return
+      } else {
+        if (!Array.isArray(data)) { onNotice('The server returned an invalid group chat.'); return }
+        rows = data.filter(isGroupChatMessage).reverse()
+        if (rows.length !== data.length) { onNotice('The server returned an invalid group message.'); return }
       }
-      if (!Array.isArray(data)) { onNotice('The server returned an invalid group chat.'); return }
-      rows = data.filter(isGroupChatMessage).reverse()
-      if (rows.length !== data.length) { onNotice('The server returned an invalid group message.'); return }
     } else {
       const { data, error } = await client.rpc('read_conversation_page', {
         other_user: selectedFriend!.id, before_created_at: null, before_message_id: null, page_size: 50,
       })
-      if (error) {
+      if (error && isMissingChatRpc(error)) {
+        console.warn('Conversation page RPC is unavailable; using the legacy conversation RPC.', error)
+        const legacy = await client.rpc('read_conversation', { other_user: selectedFriend!.id, page_size: 200 })
+        if (legacy.error) {
+          console.error('Could not load this conversation using the legacy RPC:', legacy.error)
+          onNotice("Couldn't load this conversation. Please try again.")
+          return
+        }
+        legacyRead = true
+        if (!Array.isArray(legacy.data)) { onNotice('The server returned an invalid conversation.'); return }
+        rows = legacy.data.filter(isChatMessage)
+        if (rows.length !== legacy.data.length) { onNotice('The server returned an invalid message.'); return }
+      } else if (error) {
         console.error('Could not load this conversation:', error)
         onNotice("Couldn't load this conversation. Please apply the chat update and try again.")
         return
+      } else {
+        if (!Array.isArray(data)) { onNotice('The server returned an invalid conversation.'); return }
+        rows = data.filter(isChatMessage).reverse()
+        if (rows.length !== data.length) { onNotice('The server returned an invalid message.'); return }
       }
-      if (!Array.isArray(data)) { onNotice('The server returned an invalid conversation.'); return }
-      rows = data.filter(isChatMessage).reverse()
-      if (rows.length !== data.length) { onNotice('The server returned an invalid message.'); return }
     }
-    setHasOlderMessages(rows.length === 50)
+    setHasOlderMessages(!legacyRead && rows.length === 50)
     const messageIds = rows.map((message) => message.id)
-    const [reactionsResult, receiptsResult] = messageIds.length ? await Promise.all([
+    const [reactionsResult, receiptsResult] = messageIds.length && !legacyRead ? await Promise.all([
       client.from(selectedGroup ? 'chat_group_message_reactions' : 'chat_message_reactions')
         .select('message_id,user_id,emoji').in('message_id', messageIds),
       selectedGroup
@@ -2476,7 +2619,7 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
       const undelivered = received.filter((message) => !message.delivered_at).map((message) => message.id)
       const unread = received.filter((message) => !message.read_at).map((message) => message.id)
       const now = new Date().toISOString()
-      if (undelivered.length) {
+      if (!legacyRead && undelivered.length) {
         const { error: deliveredError } = await client.from('messages').update({ delivered_at: now }).in('id', undelivered)
         if (deliveredError) {
           console.error('Could not update message delivery status:', deliveredError)
@@ -2490,7 +2633,7 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
           onNotice("Couldn't mark messages as read. Please try again.")
         }
       }
-    } else if (selectedGroup && messageIds.length) {
+    } else if (selectedGroup && messageIds.length && !legacyRead) {
       const { error: receiptError } = await client.rpc('mark_group_messages_seen', { target_group: selectedGroup.id, message_ids: messageIds })
       if (receiptError) {
         console.error('Could not mark group messages as seen:', receiptError)
@@ -2513,11 +2656,14 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
       const currentChannel = client.channel(`messages-${currentUserId}-${selectedGroupId || selectedFriendId}`)
       if (selectedGroupId) {
         currentChannel.on('postgres_changes', { event: '*', schema: 'public', table: 'chat_group_messages', filter: `group_id=eq.${selectedGroupId}` }, () => { void loadMessages(); void loadChatInbox() })
-        currentChannel.on('postgres_changes', { event: '*', schema: 'public', table: 'chat_group_message_reactions' }, () => { void loadMessages() })
-        currentChannel.on('postgres_changes', { event: '*', schema: 'public', table: 'chat_group_message_receipts' }, () => { void loadMessages() })
+        if (chatUpgradeAvailable) {
+          currentChannel
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_group_message_reactions' }, () => { void loadMessages() })
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_group_message_receipts' }, () => { void loadMessages() })
+        }
       } else {
         currentChannel.on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, () => { void loadMessages(); void loadChatInbox() })
-        currentChannel.on('postgres_changes', { event: '*', schema: 'public', table: 'chat_message_reactions' }, () => { void loadMessages() })
+        if (chatUpgradeAvailable) currentChannel.on('postgres_changes', { event: '*', schema: 'public', table: 'chat_message_reactions' }, () => { void loadMessages() })
       }
       channel = currentChannel
       currentChannel.subscribe((status) => {
@@ -2539,7 +2685,7 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
       if (retryTimer !== undefined) window.clearTimeout(retryTimer)
       if (channel) void client.removeChannel(channel)
     }
-  }, [currentUserId, loadChatInbox, loadMessages, selectedFriendId, selectedGroupId])
+  }, [chatUpgradeAvailable, currentUserId, loadChatInbox, loadMessages, selectedFriendId, selectedGroupId])
   useEffect(() => {
     if (!currentUserId || (!selectedFriendId && !selectedGroupId)) return
     const refresh = window.setInterval(() => { void loadMessages(); void loadChatInbox() }, 30000)
@@ -3045,11 +3191,11 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
       const { error } = selectedGroup
         ? await supabase.from('chat_group_messages').insert({
           group_id: selectedGroup.id, sender_id: currentUserId, body: draft.trim(), media_path: mediaPath,
-          reply_to_message_id: replyingTo?.id ?? null,
+          ...(replyingTo ? { reply_to_message_id: replyingTo.id } : {}),
         })
         : await supabase.from('messages').insert({
           sender_id: currentUserId, receiver_id: selectedFriend!.id, body: draft.trim(), media_path: mediaPath,
-          reply_to_message_id: replyingTo?.id ?? null,
+          ...(replyingTo ? { reply_to_message_id: replyingTo.id } : {}),
         })
       if (error) {
         if (mediaPath) await supabase.storage.from('moments').remove([mediaPath])
@@ -3064,7 +3210,8 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
       await loadMessages()
       await loadChatInbox()
     } catch (error) {
-      onNotice(`Couldn't send your message: ${error instanceof Error ? error.message : 'Something went wrong.'}`)
+      console.error('Could not send your message:', error)
+      onNotice("Couldn't send your message. Please check your connection and try again.")
     } finally { setSending(false) }
   }
 
