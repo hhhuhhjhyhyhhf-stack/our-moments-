@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import {
   ArrowDown, ArrowLeft, ArrowRight, Bell, BellRing, Bookmark, CalendarDays, Check,
   ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Compass, FileText, FolderPlus,
-  Gamepad2, Heart, Image, Images, LogOut, MapPin, Menu, MessageCircle, Mic, Pencil, Plus, Search, Shuffle,
+  Eye, EyeOff, Gamepad2, Heart, Image, Images, LogOut, MapPin, Menu, MessageCircle, Mic, Pencil, Plus, Search, Shuffle,
   Send, Settings, Shield, Sparkles, Square, Sun, Moon, Trash2, Upload, UserRound, Users,
   Volume2, VolumeX, X, ZoomIn,
 } from 'lucide-react'
@@ -69,11 +69,14 @@ const normalizePeople = (value: unknown) => Array.isArray(value)
   : []
 const loadProfileNames = async (ids: string[]) => {
   const names = new Map<string, string>()
-  if (!supabase) return { names, error: new Error('Supabase is not connected.') }
+  if (!supabase) return { names, error: new Error('Profile names are unavailable right now.') }
   const uniqueIds = [...new Set(ids)]
   if (uniqueIds.length === 0) return { names, error: null }
   const { data, error } = await supabase.from('profiles').select('id,display_name').in('id', uniqueIds)
-  if (error) return { names, error }
+  if (error) {
+    console.error('Could not load profile names:', error)
+    return { names, error: new Error("Couldn't load profile names. Please try again.") }
+  }
   data.forEach((profile) => {
     const name = profile.display_name.trim()
     if (name) names.set(profile.id, name)
@@ -83,12 +86,13 @@ const loadProfileNames = async (ids: string[]) => {
 const loadProfileAvatars = async (ids: string[], onError: (message: string) => void) => {
   const avatars = new Map<string, string>()
   const client = supabase
-  if (!client) { onError('Supabase is not connected.'); return avatars }
+  if (!client) { onError('Profile photos are unavailable right now.'); return avatars }
   const uniqueIds = [...new Set(ids)]
   if (uniqueIds.length === 0) return avatars
   const { data, error } = await client.from('profiles').select('id,avatar_path').in('id', uniqueIds)
   if (error || !data) {
-    onError(`Couldn't load profile photos: ${error?.message ?? 'The server returned incomplete data.'}`)
+    console.error('Could not load profile photos:', error ?? 'The server returned incomplete data.')
+    onError("Couldn't load profile photos. Please try again.")
     return avatars
   }
   const signedAvatars = await Promise.all(data.map(async (profile) => {
@@ -472,11 +476,13 @@ function App() {
     let lastMemberSignature = ''
     let memberRequest = 0
 
-    const startPresence = async () => {
+    let presenceRetryTimer: number | undefined
+    const startPresence = async (retryAttempt = 0) => {
       const { data: userData, error: userError } = await client.auth.getUser()
       if (!active) return
       if (userError || !userData.user) {
-        setNotice(`Couldn't start online status: ${userError?.message ?? 'Please sign in again.'}`)
+        console.error('Could not start online status:', userError)
+        setNotice("Couldn't start online status. Please try again.")
         return
       }
 
@@ -502,7 +508,8 @@ function App() {
         const { data, error } = await client.from('profiles').select('id,display_name').in('id', memberIds)
         if (!active || request !== memberRequest) return
         if (error) {
-          onPresenceError(`Couldn't load online members: ${error.message}`)
+          console.error('Could not load online members:', error)
+          onPresenceError("Couldn't load online members. Please try again.")
           return
         }
         setOnlineMembers((data ?? []).map((member) => ({
@@ -516,10 +523,24 @@ function App() {
         if (!active) return
         if (status === 'SUBSCRIBED') {
           void channel.track({ userId: userData.user.id }).then((trackResult) => {
-            if (active && trackResult !== 'ok') onPresenceError(`Couldn't share your online status: ${trackResult}.`)
+            if (active && trackResult !== 'ok') {
+              console.error('Could not share online status:', trackResult)
+              onPresenceError("Couldn't share your online status. Please try again.")
+            }
           })
         } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-          onPresenceError(`Couldn't connect online status: ${error?.message ?? status}. Apply the online-presence Supabase migration.`)
+          console.warn('Online presence channel failed:', status, error)
+          if (retryAttempt === 0) {
+            presenceRetryTimer = window.setTimeout(() => {
+              if (!active) return
+              void client.removeChannel(channel)
+              void startPresence(1).catch((retryError: unknown) => {
+                if (!active) return
+                console.error('Online presence retry failed:', retryError)
+                onPresenceError("Couldn't start online status. Please try again.")
+              })
+            }, 5000)
+          }
         }
       })
     }
@@ -529,11 +550,15 @@ function App() {
     }
 
     void startPresence().catch((error: unknown) => {
-      if (active) onPresenceError(`Couldn't start online status: ${error instanceof Error ? error.message : 'Please try again.'}`)
+      if (active) {
+        console.error('Could not start online status:', error)
+        onPresenceError("Couldn't start online status. Please try again.")
+      }
     })
 
     return () => {
       active = false
+      if (presenceRetryTimer !== undefined) window.clearTimeout(presenceRetryTimer)
       removeChannel?.()
     }
   }, [hasSession])
@@ -545,6 +570,8 @@ function App() {
     let active = true
     let notificationChannel: ReturnType<typeof client.channel> | undefined
     let activityChannel: ReturnType<typeof client.channel> | undefined
+    let notificationRetryTimer: number | undefined
+    let activityRetryTimer: number | undefined
 
     const loadNotifications = async (recipientId: string) => {
       const { data, error } = await client.from('notifications')
@@ -554,7 +581,8 @@ function App() {
         .limit(50)
       if (!active) return
       if (error) {
-        setNotice(`Couldn't load notifications. Apply the notifications migration: ${error.message}`)
+        console.error('Could not load notifications:', error)
+        setNotice("Couldn't load your notifications. Please try again.")
         return
       }
 
@@ -566,11 +594,13 @@ function App() {
       ])
       if (!active) return
       if (profilesResult.error) {
-        setNotice(`Couldn't load notification names: ${profilesResult.error.message}`)
+        console.error('Could not load notification names:', profilesResult.error)
+        setNotice("Couldn't load notification details. Please try again.")
         return
       }
       if (postsResult.error) {
-        setNotice(`Couldn't load notification photos: ${postsResult.error.message}`)
+        console.error('Could not load notification photos:', postsResult.error)
+        setNotice("Couldn't load notification details. Please try again.")
         return
       }
       const actorNames = new Map(profilesResult.data.map((profile) => [profile.id, profile.display_name.trim() || 'A friend']))
@@ -592,38 +622,61 @@ function App() {
       const { data: userData, error: userError } = await client.auth.getUser()
       if (!active) return
       if (userError || !userData.user) {
-        setNotice(`Couldn't open notifications: ${userError?.message ?? 'Please sign in again.'}`)
+        console.error('Could not open notifications:', userError)
+        setNotice("Couldn't open your notifications. Please try again.")
         setNotificationsLoading(false)
         return
       }
       const recipientId = userData.user.id
-      notificationChannel = client.channel(`notifications-${recipientId}`)
-        .on('postgres_changes', {
+      const subscribeNotificationChannel = (retryAttempt = 0) => {
+        const channel = client.channel(`notifications-${recipientId}`)
+          .on('postgres_changes', {
           event: '*',
           schema: 'public',
           table: 'notifications',
           filter: `recipient_id=eq.${recipientId}`,
-        }, () => { void loadNotifications(recipientId) })
-        .subscribe((status) => {
-          if (active && (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT')) setNotice('Live notifications are unavailable. Apply the notifications migration and refresh.')
+          }, () => { void loadNotifications(recipientId) })
+        notificationChannel = channel
+        channel.subscribe((status) => {
+          if (!active || (status !== 'CHANNEL_ERROR' && status !== 'TIMED_OUT')) return
+          console.warn('Notifications channel failed:', status)
+          if (retryAttempt === 0) {
+            notificationRetryTimer = window.setTimeout(() => {
+              if (!active) return
+              void client.removeChannel(channel)
+              subscribeNotificationChannel(1)
+            }, 5000)
+          }
         })
-      activityChannel = client.channel(`push-events-${recipientId}`)
-        .on('postgres_changes', {
+      }
+      const subscribeActivityChannel = (retryAttempt = 0) => {
+        const channel = client.channel(`push-events-${recipientId}`)
+          .on('postgres_changes', {
           event: 'INSERT',
           schema: 'public',
           table: 'push_events',
           filter: `recipient_id=eq.${recipientId}`,
-        }, (payload) => {
-          const event = payload.new as { recipient_id?: unknown; kind?: unknown }
-          if (active && event.recipient_id === recipientId && soundAlertsRef.current && document.visibilityState === 'visible') {
-            playNotificationChime()
+          }, (payload) => {
+            const event = payload.new as { recipient_id?: unknown; kind?: unknown }
+            if (active && event.recipient_id === recipientId && soundAlertsRef.current && document.visibilityState === 'visible') {
+              playNotificationChime()
+            }
+          })
+        activityChannel = channel
+        channel.subscribe((status) => {
+          if (!active || (status !== 'CHANNEL_ERROR' && status !== 'TIMED_OUT')) return
+          console.warn('Phone alert channel failed:', status)
+          if (retryAttempt === 0) {
+            activityRetryTimer = window.setTimeout(() => {
+              if (!active) return
+              void client.removeChannel(channel)
+              subscribeActivityChannel(1)
+            }, 5000)
           }
         })
-        .subscribe((status) => {
-          if (active && (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT')) {
-            setNotice('Live sound alerts are unavailable. Apply the phone notifications migration and refresh.')
-          }
-        })
+      }
+      subscribeNotificationChannel()
+      subscribeActivityChannel()
       await loadNotifications(recipientId)
       if (active) setNotificationsLoading(false)
     }
@@ -631,10 +684,13 @@ function App() {
     void startNotifications().catch((error: unknown) => {
       if (!active) return
       setNotificationsLoading(false)
-      setNotice(`Couldn't open notifications: ${error instanceof Error ? error.message : 'Please try again.'}`)
+      console.error('Could not open notifications:', error)
+      setNotice("Couldn't open your notifications. Please try again.")
     })
     return () => {
       active = false
+      if (notificationRetryTimer !== undefined) window.clearTimeout(notificationRetryTimer)
+      if (activityRetryTimer !== undefined) window.clearTimeout(activityRetryTimer)
       if (notificationChannel) void client.removeChannel(notificationChannel)
       if (activityChannel) void client.removeChannel(activityChannel)
     }
@@ -672,10 +728,14 @@ function App() {
       supabase.from('memory_collections').select('id,title').eq('owner_id', userData.user.id).order('created_at', { ascending: false }),
     ])
     let collectionItems: { collection_id: string; post_id: string }[] = []
-    if (notesResult.error) setNotice(`Private memory notes are unavailable. Apply the memory features migration: ${notesResult.error.message}`)
+    if (notesResult.error) {
+      console.error('Could not load private memory notes:', notesResult.error)
+      setNotice('Private notes are temporarily unavailable. Please try again.')
+    }
     else setMemoryNotes(Object.fromEntries(notesResult.data.map((note) => [note.post_id, note.body])))
     if (collectionsResult.error) {
-      setNotice(`Private collections are unavailable. Apply the memory features migration: ${collectionsResult.error.message}`)
+      console.error('Could not load private collections:', collectionsResult.error)
+      setNotice('Private collections are temporarily unavailable. Please try again.')
       setMemoryCollections([])
     } else if (collectionsResult.data.length > 0) {
       const { data: itemData, error: itemError } = await supabase.from('memory_collection_items').select('collection_id,post_id').in('collection_id', collectionsResult.data.map((item) => item.id))
@@ -858,7 +918,11 @@ function App() {
           { user_id: user.user.id, post_id: noteFor.id, body, updated_at: new Date().toISOString() },
           { onConflict: 'user_id,post_id' },
         )
-        if (error) { setNotice(`Couldn't save your private note. Check that the memory features migration is applied: ${error.message}`); return }
+        if (error) {
+          console.error('Could not save private memory note:', error)
+          setNotice("Couldn't save your private note. Please try again.")
+          return
+        }
       }
       setMemoryNotes((current) => ({ ...current, [noteFor.id]: body }))
       setNoteFor(null)
@@ -890,6 +954,7 @@ function App() {
 
   const createMemoryCollection = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (collectionSaving) return
     const title = newCollectionTitle.trim()
     if (!title || title.length > 60) { setNotice('Name your collection using 1 to 60 characters.'); return }
     setCollectionSaving(true)
@@ -907,7 +972,8 @@ function App() {
       setNewCollectionTitle('')
       setNotice('Your private collection is ready.')
     } catch (error) {
-      setNotice(`Couldn't create your private collection. Check that the memory features migration is applied: ${error instanceof Error ? error.message : 'Please try again.'}`)
+      console.error('Could not create private collection:', error)
+      setNotice("Couldn't create your collection. Please try again.")
     } finally {
       setCollectionSaving(false)
     }
@@ -932,6 +998,7 @@ function App() {
 
   const handleUpload = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (uploading) return
     const form = event.currentTarget
     const data = new FormData(form)
     const sourceFile = data.get('photo')
@@ -993,7 +1060,8 @@ function App() {
       form.reset()
       setNotice('Your moment is in the gallery.')
     } catch (error) {
-      setNotice(`Upload failed: ${error instanceof Error ? error.message : 'Something went wrong.'}`)
+      console.error('Moment upload failed:', error)
+      setNotice("Couldn't share your moment. Please try again.")
     } finally {
       setUploading(false)
     }
@@ -1144,7 +1212,11 @@ function App() {
   const openUpload = () => { updateUploadFile(null); setUploadOpen(true) }
   const closeUpload = () => { setUploadOpen(false); updateUploadFile(null) }
   const inviteFriend = async () => {
-    if (!supabase) { setNotice('Connect Supabase to create secure invitations.'); return }
+    if (!supabase) {
+      console.error('Secure invitations are unavailable because cloud services are not configured.')
+      setNotice('Invitations are unavailable right now. Please try again later.')
+      return
+    }
     if (!sessionEmail) { setAuthOpen(true); return }
     const { data: code, error } = await supabase.rpc('create_invitation')
     if (error) { setNotice(`Couldn't create an invitation: ${error.message}`); return }
@@ -1229,7 +1301,7 @@ function App() {
                     {phoneAlertsBusy ? 'Updating…' : phoneAlertsEnabled ? 'Phone alerts on' : 'Enable phone alerts'}
                   </button>
                 </div>
-                {phonePushConfig && !phonePushConfig.enabled && <p className="notification-help">Background phone alerts need server push keys and the Supabase migration.</p>}
+                {phonePushConfig && !phonePushConfig.enabled && <p className="notification-help">Phone alerts aren't available right now.</p>}
                 {phonePushSupported && Notification.permission === 'denied' && <p className="notification-help">Notifications are blocked by your browser. Allow them in browser settings to enable phone alerts.</p>}
                 {!phonePushSupported && <p className="notification-help">Background alerts require a supported browser. On iPhone, install Our Moments to your Home Screen.</p>}
                 <div className="notification-list">
@@ -1253,7 +1325,7 @@ function App() {
         <div className="page-wrap">
           {cloudReady && <div className={`connection-banner ${sessionEmail ? 'connected' : ''}`}>
             <Shield size={15} />
-            {sessionEmail ? <>Private cloud connected · signed in as <b>{sessionEmail}</b></> : <>Cloud is set up · <button onClick={() => setAuthOpen(true)}>Sign in</button> to access your private memories.</>}
+            {sessionEmail ? <>Private cloud connected</> : <>Cloud is set up · <button onClick={() => setAuthOpen(true)}>Sign in</button> to access your private memories.</>}
           </div>}
           {!cloudReady && <div className="preview-banner"><Sparkles size={14} /> Private preview · your uploads stay on this device <button onClick={() => setAuthOpen(true)}>Connect your private space</button></div>}
           {hasSession && onlineMembers.length > 0 && <div className="online-members-strip" role="status" aria-label="Members online">
@@ -1344,7 +1416,7 @@ function App() {
             </div>
             {onThisDayPosts.length > 0 && <div className="day-memory-grid">{onThisDayPosts.map((post) => <button className="day-memory-card" key={post.id} onClick={() => openViewer(post, onThisDayPosts)}>
               <span className="day-memory-image">{post.image && !isLocalMediaPending(post.image) ? (post.image.startsWith('video:') ? <video src={post.image.slice(6)} muted /> : <img src={post.image} alt="" />) : <MediaPlaceholder />}</span>
-              <span className="day-memory-copy"><b>{post.title}</b><small>{formatMemoryDate(post.memoryDate ?? post.createdAt)} · {post.author}</small></span><ArrowRight size={15} />
+              <span className="day-memory-copy"><b dir="auto">{post.title}</b><small>{formatMemoryDate(post.memoryDate ?? post.createdAt)} · {post.author}</small></span><ArrowRight size={15} />
             </button>)}</div>}
             {onThisDayPosts.length > 0 && recentMemory && <div className="memory-compare">
               <div><p className="eyebrow">THEN & NOW</p><h2>Look how far a little time can take you.</h2></div>
@@ -1372,7 +1444,7 @@ function App() {
                     {post.image && !isLocalMediaPending(post.image) ? (post.image.startsWith('video:') ? <video src={post.image.slice(6)} /> : <img src={post.image} alt={post.title} />) : <MediaPlaceholder />}
                     <span className="image-date">{post.date}</span><span className="image-open"><ZoomIn size={15} /></span>
                   </button>
-                  <div className="card-content"><div className="card-title-row"><div><h3>{post.title}</h3>{post.location && <p className="card-location"><MapPin size={12} />{post.location}</p>}</div><button className={`icon-btn save-btn ${post.saved ? 'saved' : ''}`} onClick={() => savePost(post)} aria-label={post.saved ? 'Remove saved moment' : 'Save moment'}><Bookmark size={17} fill={post.saved ? 'currentColor' : 'none'} /></button></div>
+                  <div className="card-content"><div className="card-title-row"><div><h3 dir="auto">{post.title}</h3>{post.location && <p className="card-location" dir="auto"><MapPin size={12} />{post.location}</p>}</div><button className={`icon-btn save-btn ${post.saved ? 'saved' : ''}`} onClick={() => savePost(post)} aria-label={post.saved ? 'Remove saved moment' : 'Save moment'}><Bookmark size={17} fill={post.saved ? 'currentColor' : 'none'} /></button></div>
                     {!!post.people?.length && <div className="face-tag-list"><UserRound size={12} /><span>{post.people.join(', ')}</span></div>}
                     {activeView === 'Memories' && <div className="memory-card-actions"><button onClick={() => openMemoryNote(post)}><FileText size={13} />{memoryNotes[post.id] ? 'Edit private note' : 'Private note'}</button><button onClick={() => { setCollectionFor(post); setCollectionManagerOpen(true) }}><FolderPlus size={13} />Collections</button></div>}
                     {activeView === 'Memories' && memoryNotes[post.id] && <p className="memory-note-preview">{memoryNotes[post.id]}</p>}
@@ -1401,9 +1473,9 @@ function App() {
             }
           }}><Upload size={23} /><b>{selectedUploadFile?.name ?? 'Choose a photo or video'}</b><span>{preparingUpload ? 'Preparing your photo…' : selectedUploadFile && isHeicFile(selectedUploadFile) ? 'HEIC photo ready as JPEG · up to 50 MB' : 'Click or drop · HEIC, JPEG, PNG, WebP, GIF, MP4 · up to 50 MB'}</span><input name="photo" type="file" accept=".heic,.heif,image/heic,image/heif,image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime" onChange={(event) => updateUploadFile(event.currentTarget.files?.[0] ?? null)} required /></label>
           <FaceTaggingControls key={preparedUploadFile ? `${preparedUploadFile.name}:${preparedUploadFile.size}:${preparedUploadFile.lastModified}` : 'none'} file={preparedUploadFile?.type.startsWith('image/') ? preparedUploadFile : null} onPeopleChange={setFaceTags} />
-          <label className="form-label">A little caption<input name="caption" placeholder="What should we remember?" maxLength={140} /></label>
+          <label className="form-label">A little caption<input dir="auto" name="caption" placeholder="What should we remember?" maxLength={140} /></label>
           <label className="form-label">Memory date<input name="taken_at" type="date" value={uploadMemoryDate} onChange={(event) => setUploadMemoryDate(event.currentTarget.value)} /></label>
-          <div className="form-pair"><label className="form-label">Album<select name="album"><option>Little escapes</option><option>Around the table</option><option>Good nights</option></select></label><label className="form-label">Where?<input name="location" placeholder="Add a place" maxLength={80} /></label></div>
+          <div className="form-pair"><label className="form-label">Album<select name="album"><option>Little escapes</option><option>Around the table</option><option>Good nights</option></select></label><label className="form-label">Where?<input dir="auto" name="location" placeholder="Add a place" maxLength={80} /></label></div>
           <p className="privacy-note"><Shield size={14} /> Shared only with your private space.</p>
           <button className="primary-btn modal-submit" disabled={uploading || preparingUpload || !preparedUploadFile}>{uploading ? 'Saving your moment…' : preparingUpload ? 'Preparing your photo…' : <><Plus size={16} /> Share this moment</>}</button>
         </form></Modal>}
@@ -1441,6 +1513,13 @@ function MediaPlaceholder() {
   return <span className="media-placeholder" aria-hidden="true"><Image size={24} /></span>
 }
 
+function hasCaptionText(value: string) {
+  const text = value
+    .replace(/[#*0-9]\uFE0F?\u20E3/gu, '')
+    .replace(/[\p{Extended_Pictographic}\p{Emoji_Presentation}\p{Regional_Indicator}\p{Emoji_Modifier}\uFE0F\u200D]/gu, '')
+  return /[\p{L}\p{N}]/u.test(text)
+}
+
 function Modal({ title, children, onClose, aboveViewer = false, wide = false, fullScreen = false, dismissible = true, showCloseButton = true }: { title: string; children: ReactNode; onClose: () => void; aboveViewer?: boolean; wide?: boolean; fullScreen?: boolean; dismissible?: boolean; showCloseButton?: boolean }) {
   return <motion.div className={`modal-backdrop ${aboveViewer ? 'modal-above-viewer' : ''} ${fullScreen ? 'modal-backdrop-fullscreen' : ''}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={(event) => { if (dismissible && event.target === event.currentTarget) onClose() }}>
     <motion.section className={`modal-card ${wide ? 'modal-card-wide' : ''} ${fullScreen ? 'modal-card-fullscreen' : ''}`} initial={{ opacity: 0, y: 22, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 12, scale: .98 }} transition={{ duration: .22 }} role="dialog" aria-modal="true" aria-label={title}>
@@ -1449,12 +1528,38 @@ function Modal({ title, children, onClose, aboveViewer = false, wide = false, fu
   </motion.div>
 }
 
+function ConfirmDialog({ title, message, confirmLabel, cancelLabel = 'Cancel', danger = false, busy = false, aboveViewer = false, onConfirm, onCancel }: {
+  title: string
+  message: string
+  confirmLabel: string
+  cancelLabel?: string
+  danger?: boolean
+  busy?: boolean
+  aboveViewer?: boolean
+  onConfirm: () => void | Promise<void>
+  onCancel: () => void
+}) {
+  return <Modal title={title} aboveViewer={aboveViewer} dismissible={!busy} showCloseButton={false} onClose={onCancel}>
+    <p className="confirm-dialog-message">{message}</p>
+    <div className="confirm-dialog-actions">
+      <button type="button" className="secondary-btn" autoFocus disabled={busy} onClick={onCancel}>{cancelLabel}</button>
+      <button type="button" className={`primary-btn${danger ? ' danger-btn' : ''}`} disabled={busy} onClick={() => void onConfirm()}>{busy ? 'Please wait…' : confirmLabel}</button>
+    </div>
+  </Modal>
+}
+
 function AuthModal({ initialMode, onClose, onNotice, required = false }: { initialMode: 'signin' | 'update'; onClose: () => void; onNotice: (message: string) => void; required?: boolean }) {
   const [mode, setMode] = useState<'signin' | 'signup' | 'reset' | 'update'>(initialMode)
   const [busy, setBusy] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
   const handleAuth = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (!supabase) { onNotice('Add your Supabase URL and anon key to .env.local to enable secure sign-in.'); return }
+    if (busy) return
+    if (!supabase) {
+      console.error('Secure sign-in is unavailable because cloud authentication is not configured.')
+      onNotice('Secure sign-in is unavailable right now. Please try again later.')
+      return
+    }
     const form = new FormData(event.currentTarget)
     const email = String(form.get('email') || '')
     const password = String(form.get('password') || '')
@@ -1468,9 +1573,14 @@ function AuthModal({ initialMode, onClose, onNotice, required = false }: { initi
             ? await supabase.auth.signUp({ email, password, options: { data: { invite_code: String(form.get('invite') || '') } } })
             : await supabase.auth.resetPasswordForEmail(email)
       if (result.error) {
+        console.error('Authentication request failed:', result.error)
         onNotice(mode === 'reset'
           ? 'Could not send a reset email. If this account exists, check the address and try again later.'
-          : `Couldn't ${mode === 'signin' ? 'sign in' : mode === 'signup' ? 'create your account' : 'update your password'}: ${result.error.message}`)
+          : mode === 'signin'
+            ? "Couldn't sign in. Check your details and try again."
+            : mode === 'signup'
+              ? "Couldn't create your account. Please try again."
+              : "Couldn't update your password. Please try again.")
         return
       }
       if (mode === 'update') { onNotice('Your password has been updated.'); onClose() }
@@ -1478,9 +1588,10 @@ function AuthModal({ initialMode, onClose, onNotice, required = false }: { initi
       else if (mode === 'reset') onNotice('If that email belongs to an account, a reset link is on its way.')
       else { onNotice('Welcome back to your little corner.'); onClose() }
     } catch (error) {
+      console.error('Authentication request failed:', error)
       onNotice(mode === 'reset'
         ? 'Could not send a reset email. If this account exists, check the address and try again later.'
-        : `Authentication failed: ${error instanceof Error ? error.message : 'Please try again.'}`)
+        : "Couldn't complete sign-in. Please try again.")
     } finally {
       setBusy(false)
     }
@@ -1490,7 +1601,7 @@ function AuthModal({ initialMode, onClose, onNotice, required = false }: { initi
       {required && <p className="auth-intro">Sign in to enter this private space. Only invited members can join.</p>}
       {mode === 'signup' && <p className="auth-intro">This space is for invited friends only. Ask your host for an invitation code.</p>}
       {mode !== 'update' && <label className="form-label">Email address<input name="email" type="email" autoComplete="email" maxLength={254} required placeholder="you@example.com" /></label>}
-      {mode !== 'reset' && <label className="form-label">{mode === 'update' ? 'New password' : 'Password'}<input name="password" type="password" autoComplete={mode === 'signup' || mode === 'update' ? 'new-password' : 'current-password'} minLength={8} maxLength={128} required placeholder="At least 8 characters" /></label>}
+      {mode !== 'reset' && <label className="form-label">{mode === 'update' ? 'New password' : 'Password'}<span className="password-input-wrap"><input name="password" type={showPassword ? 'text' : 'password'} autoComplete={mode === 'signup' || mode === 'update' ? 'new-password' : 'current-password'} minLength={8} maxLength={128} required placeholder={mode === 'signin' ? 'Your password' : 'At least 8 characters'} /><button type="button" className="password-toggle" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? 'Hide password' : 'Show password'}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button></span></label>}
       {mode === 'signup' && <label className="form-label">Invitation code<input name="invite" maxLength={128} required placeholder="Your private invite code" /></label>}
       <button className="primary-btn modal-submit" disabled={busy}>{busy ? 'One moment…' : mode === 'signin' ? 'Sign in privately' : mode === 'signup' ? 'Create your account' : mode === 'update' ? 'Update password' : 'Send reset link'}</button>
     </form>
@@ -1509,7 +1620,7 @@ function AuthAccessScreen({ loading }: { loading: boolean }) {
       <h1>{loading ? 'Checking your private space' : 'Secure sign-in is unavailable'}</h1>
       {loading
         ? <p className="auth-access-message">Please wait while we confirm your membership.</p>
-        : <div className="auth-access-config"><p>The app stays locked until Supabase authentication is configured.</p><p>Set <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> in the deployment environment, then redeploy.</p></div>}
+        : <div className="auth-access-config"><p>Secure sign-in is unavailable right now. Please try again later.</p></div>}
       {loading && <span className="auth-access-spinner" aria-hidden="true" />}
     </section>
   </main>
@@ -1535,7 +1646,7 @@ function PhotoViewer({ post, posts, onClose, onNext, onLike, onComment }: { post
       touchStart.current = null
     }}>{post.image && !isLocalMediaPending(post.image) ? (post.image.startsWith('video:') ? <video src={post.image.slice(6)} controls playsInline /> : <img src={post.image} alt={post.title} />) : <MediaPlaceholder />}</div>
     <button className="viewer-next" onClick={(event) => { event.stopPropagation(); move(1) }} aria-label="Next photo"><ChevronRight size={25} /></button>
-    <div className="viewer-caption"><div><span>{publishedAt ? `Posted ${publishedAt}` : post.date}{post.location ? ` · ${post.location}` : ''}</span><h3>{post.title}</h3><small>Shared by {post.author}</small>{!!post.people?.length && <small className="viewer-people"><UserRound size={12} /> {post.people.join(', ')}</small>}</div><button className={`viewer-like ${post.liked ? 'liked' : ''}`} onClick={(event) => { event.stopPropagation(); onLike() }} aria-label={post.liked ? 'Unlike this memory' : 'Like this memory'}><Heart size={18} fill={post.liked ? 'currentColor' : 'none'} /> {post.likes}</button><button className="viewer-comment" onClick={(event) => { event.stopPropagation(); onComment() }} aria-label="Comment on this memory"><MessageCircle size={17} />{post.comments}</button><button className="viewer-zoom" onClick={(event) => { event.stopPropagation(); setZoomed(!zoomed) }} aria-label="Zoom photo"><ZoomIn size={18} /></button></div>
+    <div className="viewer-caption"><div><span dir="auto">{publishedAt ? `Posted ${publishedAt}` : post.date}{post.location ? ` · ${post.location}` : ''}</span>{hasCaptionText(post.title) && <h3 dir="auto">{post.title}</h3>}<small>Shared by {post.author}</small>{!!post.people?.length && <small className="viewer-people" dir="auto"><UserRound size={12} /> {post.people.join(', ')}</small>}</div><button className={`viewer-like ${post.liked ? 'liked' : ''}`} onClick={(event) => { event.stopPropagation(); onLike() }} aria-label={post.liked ? 'Unlike this memory' : 'Like this memory'}><Heart size={18} fill={post.liked ? 'currentColor' : 'none'} /> {post.likes}</button><button className="viewer-comment" onClick={(event) => { event.stopPropagation(); onComment() }} aria-label="Comment on this memory"><MessageCircle size={17} />{post.comments}</button><button className="viewer-zoom" onClick={(event) => { event.stopPropagation(); setZoomed(!zoomed) }} aria-label="Zoom photo"><ZoomIn size={18} /></button></div>
   </motion.div>
 }
 
@@ -1597,6 +1708,7 @@ function FaceTaggingControls({ file, onPeopleChange }: { file: File | null; onPe
 
 function CommentsModal({ post, onClose, onNotice }: { post: Post; onClose: () => void; onNotice: (message: string) => void }) {
   const [comment, setComment] = useState('')
+  const [sending, setSending] = useState(false)
   const [comments, setComments] = useState<{ id: string; author: string; body: string; date: string; avatarUrl?: string }[]>([])
   const loadComments = useCallback(async () => {
     if (!supabase) return
@@ -1619,22 +1731,34 @@ function CommentsModal({ post, onClose, onNotice }: { post: Post; onClose: () =>
   useEffect(() => { void loadComments() }, [loadComments])
   const sendComment = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (!comment.trim()) return
-    if (supabase) {
-      const { data: user, error: userError } = await supabase.auth.getUser()
-      if (userError || !user.user) { onNotice(`Sign in to leave a comment: ${userError?.message ?? 'Your session has ended.'}`); return }
-      const { error } = await supabase.from('comments').insert({ post_id: post.id, user_id: user.user.id, body: comment.trim() })
-      if (error) { onNotice(`Couldn't send your comment: ${error.message}`); return }
-      await loadComments()
-      onNotice('Your comment is on its way.')
-    } else onNotice('Comments are ready once you connect your private space.')
-    setComment('')
-    onClose()
+    if (sending || !comment.trim()) return
+    setSending(true)
+    try {
+      if (supabase) {
+        const { data: user, error: userError } = await supabase.auth.getUser()
+        if (userError || !user.user) { onNotice(`Sign in to leave a comment: ${userError?.message ?? 'Your session has ended.'}`); return }
+        const { error } = await supabase.from('comments').insert({ post_id: post.id, user_id: user.user.id, body: comment.trim() })
+        if (error) {
+          console.error('Could not send comment:', error)
+          onNotice("Couldn't send your comment. Please try again.")
+          return
+        }
+        await loadComments()
+        onNotice('Your comment is on its way.')
+      } else onNotice('Comments are ready once you connect your private space.')
+      setComment('')
+      onClose()
+    } catch (error) {
+      console.error('Could not send comment:', error)
+      onNotice("Couldn't send your comment. Please try again.")
+    } finally {
+      setSending(false)
+    }
   }
   return <Modal title="Leave a little note" onClose={onClose} aboveViewer>
-    <div className="comment-memory"><div className="comment-thumb">{post.image && !isLocalMediaPending(post.image) ? (post.image.startsWith('video:') ? <video src={post.image.slice(6)} muted /> : <img src={post.image} alt="" />) : <MediaPlaceholder />}</div><div><b>{post.title}</b><span>Shared by {post.author}</span></div></div>
-    <div className="comment-list">{comments.length === 0 ? <div className="comment-placeholder"><MessageCircle size={17} /><span>Be the first to say something lovely.</span></div> : comments.map((item) => <article className="comment-item" key={item.id}><ProfileAvatar url={item.avatarUrl} fallback={item.author.slice(0, 1).toUpperCase()} /><div><b>{item.author} <small>{item.date}</small></b><p>{item.body}</p></div></article>)}</div>
-    <form className="comment-form" onSubmit={(event) => void sendComment(event)}><input value={comment} onChange={(event) => setComment(event.target.value)} maxLength={500} placeholder="Write a little something…" aria-label="Your comment" /><button className="primary-btn" aria-label="Send comment"><Send size={16} /></button></form>
+    <div className="comment-memory"><div className="comment-thumb">{post.image && !isLocalMediaPending(post.image) ? (post.image.startsWith('video:') ? <video src={post.image.slice(6)} muted /> : <img src={post.image} alt="" />) : <MediaPlaceholder />}</div><div><b dir="auto">{post.title}</b><span>Shared by {post.author}</span></div></div>
+    <div className="comment-list">{comments.length === 0 ? <div className="comment-placeholder"><MessageCircle size={17} /><span>Be the first to say something lovely.</span></div> : comments.map((item) => <article className="comment-item" key={item.id}><ProfileAvatar url={item.avatarUrl} fallback={item.author.slice(0, 1).toUpperCase()} /><div><b>{item.author} <small>{item.date}</small></b><p dir="auto">{item.body}</p></div></article>)}</div>
+    <form className="comment-form" onSubmit={(event) => void sendComment(event)}><input dir="auto" value={comment} onChange={(event) => setComment(event.target.value)} maxLength={500} placeholder="Write a little something…" aria-label="Your comment" /><button className="primary-btn" disabled={sending || !comment.trim()} aria-label="Send comment"><Send size={16} /></button></form>
   </Modal>
 }
 
@@ -1648,7 +1772,7 @@ function MemoryNoteModal({ post, value, saving, onChange, onSave, onDelete, onCl
   onClose: () => void
 }) {
   return <Modal title="A note for later" onClose={onClose}>
-    <div className="note-memory-heading"><b>{post.title}</b><span>{formatMemoryDate(post.memoryDate ?? post.createdAt)} · only you can see this</span></div>
+    <div className="note-memory-heading"><b dir="auto">{post.title}</b><span>{formatMemoryDate(post.memoryDate ?? post.createdAt)} · only you can see this</span></div>
     <form className="memory-note-form" onSubmit={onSave}>
       <label className="form-label">Your private note<textarea value={value} onChange={(event) => onChange(event.currentTarget.value)} maxLength={1000} rows={5} placeholder="What would you like your future self to remember?" required /></label>
       <div className="memory-note-footer"><span>{value.length}/1,000</span><div>{value && <button className="text-link" type="button" onClick={onDelete}>Remove note</button>}<button className="primary-btn" disabled={saving}>{saving ? 'Saving…' : 'Save private note'}</button></div></div>
@@ -1667,6 +1791,8 @@ function FriendsPanel({ email, onlineMembers, onSignIn, onNotice, onInvite }: { 
   const [outgoing, setOutgoing] = useState<string[]>([])
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
+  const [friendToRemove, setFriendToRemove] = useState<FriendProfile | null>(null)
+  const [removingFriend, setRemovingFriend] = useState(false)
   const onlineMemberIds = new Set(onlineMembers.map((member) => member.id))
 
   const loadFriends = useCallback(async () => {
@@ -1724,16 +1850,26 @@ function FriendsPanel({ email, onlineMembers, onSignIn, onNotice, onInvite }: { 
     else { onNotice(status === 'accepted' ? 'You’re friends now.' : 'Friend request declined.'); void loadFriends() }
   }
   const removeFriend = async (friend: FriendProfile) => {
-    if (!supabase || !window.confirm(`Remove ${friend.name} from your friends?`)) return
-    const { error } = await supabase.rpc('remove_friendship', { other_user: friend.id })
-    if (error) onNotice(`Couldn't remove this friend: ${error.message}`)
-    else { onNotice(`${friend.name} was removed from your friends.`); void loadFriends() }
+    if (!supabase) return
+    setRemovingFriend(true)
+    try {
+      const { error } = await supabase.rpc('remove_friendship', { other_user: friend.id })
+      if (error) throw error
+      setFriendToRemove(null)
+      onNotice(`${friend.name} was removed from your friends.`)
+      void loadFriends()
+    } catch (error) {
+      console.error('Could not remove friend:', error)
+      onNotice("Couldn't remove this friend. Please try again.")
+    } finally {
+      setRemovingFriend(false)
+    }
   }
   const matchingMembers = members.filter((person) => person.name.toLowerCase().includes(search.toLowerCase()) && !friends.some((friend) => friend.id === person.id))
 
   if (!supabase || !email) return <div className="utility-grid"><section className="utility-card friends-card"><span className="utility-icon"><Users size={20} /></span><p className="eyebrow">YOUR INNER CIRCLE</p><h2>Better, together.</h2><p>Connect your private space to invite friends and share memories with the people you choose.</p><button className="primary-btn" onClick={supabase ? onSignIn : onInvite}>{supabase ? 'Sign in to your private space' : <><Plus size={16} /> Invite a friend</>}</button></section><section className="utility-card friends-list"><p className="eyebrow">YOUR PEOPLE</p><div className="empty-friends"><Users size={20} /><span>Your friends will appear here once they join.</span></div></section></div>
 
-  return <div className="utility-grid"><section className="utility-card friends-card"><span className="utility-icon"><Users size={20} /></span><p className="eyebrow">YOUR INNER CIRCLE</p><h2>Better, together.</h2><p>Find someone already in your private space, or invite a friend to join.</p><button className="primary-btn" onClick={onInvite}><Plus size={16} /> Invite a friend</button>
+  return <><div className="utility-grid"><section className="utility-card friends-card"><span className="utility-icon"><Users size={20} /></span><p className="eyebrow">YOUR INNER CIRCLE</p><h2>Better, together.</h2><p>Find someone already in your private space, or invite a friend to join.</p><button className="primary-btn" onClick={onInvite}><Plus size={16} /> Invite a friend</button>
     <label className="member-search"><Search size={15} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Find someone in your space" /></label>
     <div className="member-list">{loading ? <small>Finding your people…</small> : matchingMembers.length === 0 ? <small>{search ? 'No matching members.' : 'Everyone here is already your friend.'}</small> : matchingMembers.map((person) => {
       const request = requests.find((item) => item.senderId === person.id)
@@ -1742,8 +1878,10 @@ function FriendsPanel({ email, onlineMembers, onSignIn, onNotice, onInvite }: { 
     })}</div>
   </section><section className="utility-card friends-list"><p className="eyebrow">YOUR PEOPLE · {friends.length}</p>
     {requests.length > 0 && <div className="requests-block"><b>Friend requests</b>{requests.map((request) => <div className="member-row" key={request.id}><span className="avatar">{request.name.slice(0, 1).toUpperCase()}</span><div><b className="name-with-presence">{request.name}{onlineMemberIds.has(request.senderId) && <span className="online-dot" role="img" aria-label="Online" />}</b><small>Wants to connect</small></div><button className="secondary-btn" onClick={() => void respond(request.id, 'accepted')}><Check size={14} /> Accept</button><button className="icon-btn tiny" onClick={() => void respond(request.id, 'declined')} aria-label={`Decline ${request.name}'s request`}><X size={15} /></button></div>)}</div>}
-    {friends.length === 0 ? <div className="empty-friends"><Users size={20} /><span>Your friends will show up here.</span></div> : friends.map((friend) => <div className="friend-row" key={friend.id}><span className="avatar">{friend.avatarUrl ? <img src={friend.avatarUrl} alt="" /> : friend.name.slice(0, 1).toUpperCase()}</span><div><b className="name-with-presence">{friend.name}{onlineMemberIds.has(friend.id) && <span className="online-dot" role="img" aria-label="Online" />}</b><small>{onlineMemberIds.has(friend.id) ? 'Online now' : 'Part of your little corner'}</small></div><button className="icon-btn tiny" onClick={() => void removeFriend(friend)} aria-label={`Remove ${friend.name}`}><X size={15} /></button></div>)}
+    {friends.length === 0 ? <div className="empty-friends"><Users size={20} /><span>Your friends will show up here.</span></div> : friends.map((friend) => <div className="friend-row" key={friend.id}><span className="avatar">{friend.avatarUrl ? <img src={friend.avatarUrl} alt="" /> : friend.name.slice(0, 1).toUpperCase()}</span><div><b className="name-with-presence">{friend.name}{onlineMemberIds.has(friend.id) && <span className="online-dot" role="img" aria-label="Online" />}</b><small>{onlineMemberIds.has(friend.id) ? 'Online now' : 'Part of your little corner'}</small></div><button className="icon-btn tiny" onClick={() => setFriendToRemove(friend)} aria-label={`Remove ${friend.name}`}><X size={15} /></button></div>)}
   </section></div>
+    {friendToRemove && <ConfirmDialog title="Remove friend?" message={`Remove ${friendToRemove.name} from your friends?`} confirmLabel="Remove friend" danger busy={removingFriend} aboveViewer onCancel={() => setFriendToRemove(null)} onConfirm={() => removeFriend(friendToRemove)} />}
+  </>
 }
 
 type ChatGroup = { id: string; title: string; created_by: string; memberIds: string[]; memberCount: number }
@@ -1790,6 +1928,8 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
   const [sending, setSending] = useState(false)
   const [editingMessageId, setEditingMessageId] = useState<string | null>(null)
   const [deletingMessageId, setDeletingMessageId] = useState<string | null>(null)
+  const [deleteMessageTarget, setDeleteMessageTarget] = useState<ChatMessage | null>(null)
+  const [messageActionsId, setMessageActionsId] = useState<string | null>(null)
   const [attachmentSelected, setAttachmentSelected] = useState(false)
   const [voiceRecording, setVoiceRecording] = useState(false)
   const [voiceStarting, setVoiceStarting] = useState(false)
@@ -1882,13 +2022,32 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
   useEffect(() => {
     const client = supabase
     if (!client || !currentUserId) return
-    const channel = client.channel(`chat-group-members-${currentUserId}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_group_members' }, () => { void loadGroups(currentUserId) })
-      .subscribe((status) => {
-        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') onNotice('Live group updates are unavailable. Reopen Messages to refresh your groups.')
+    let active = true
+    let channel: ReturnType<typeof client.channel> | undefined
+    let retryTimer: number | undefined
+    const subscribe = (retryAttempt = 0) => {
+      const currentChannel = client.channel(`chat-group-members-${currentUserId}`)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_group_members' }, () => { void loadGroups(currentUserId) })
+      channel = currentChannel
+      currentChannel.subscribe((status) => {
+        if (!active || (status !== 'CHANNEL_ERROR' && status !== 'TIMED_OUT')) return
+        console.warn('Group-members channel failed:', status)
+        if (retryAttempt === 0) {
+          retryTimer = window.setTimeout(() => {
+            if (!active) return
+            void client.removeChannel(currentChannel)
+            subscribe(1)
+          }, 5000)
+        }
       })
-    return () => { void client.removeChannel(channel) }
-  }, [currentUserId, loadGroups, onNotice])
+    }
+    subscribe()
+    return () => {
+      active = false
+      if (retryTimer !== undefined) window.clearTimeout(retryTimer)
+      if (channel) void client.removeChannel(channel)
+    }
+  }, [currentUserId, loadGroups])
 
   const selectedGroupId = selectedGroup?.id
   useEffect(() => {
@@ -1956,18 +2115,36 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
     void loadMessages()
     const client = supabase
     if (!client || !currentUserId || (!selectedFriendId && !selectedGroupId)) return
-    const channel = client.channel(`messages-${currentUserId}-${selectedGroupId || selectedFriendId}`)
-    if (selectedGroupId) {
-      channel.on('postgres_changes', { event: '*', schema: 'public', table: 'chat_group_messages', filter: `group_id=eq.${selectedGroupId}` }, () => { void loadMessages() })
-    } else {
-      channel.on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, () => { void loadMessages() })
-    }
-    channel
-      .subscribe((status) => {
-        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') onNotice('Live chat updates are unavailable. Messages can still be refreshed by reopening this chat.')
+    let active = true
+    let channel: ReturnType<typeof client.channel> | undefined
+    let retryTimer: number | undefined
+    const subscribe = (retryAttempt = 0) => {
+      const currentChannel = client.channel(`messages-${currentUserId}-${selectedGroupId || selectedFriendId}`)
+      if (selectedGroupId) {
+        currentChannel.on('postgres_changes', { event: '*', schema: 'public', table: 'chat_group_messages', filter: `group_id=eq.${selectedGroupId}` }, () => { void loadMessages() })
+      } else {
+        currentChannel.on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, () => { void loadMessages() })
+      }
+      channel = currentChannel
+      currentChannel.subscribe((status) => {
+        if (!active || (status !== 'CHANNEL_ERROR' && status !== 'TIMED_OUT')) return
+        console.warn('Chat messages channel failed:', status)
+        if (retryAttempt === 0) {
+          retryTimer = window.setTimeout(() => {
+            if (!active) return
+            void client.removeChannel(currentChannel)
+            subscribe(1)
+          }, 5000)
+        }
       })
-    return () => { void client.removeChannel(channel) }
-  }, [currentUserId, loadMessages, onNotice, selectedFriendId, selectedGroupId])
+    }
+    subscribe()
+    return () => {
+      active = false
+      if (retryTimer !== undefined) window.clearTimeout(retryTimer)
+      if (channel) void client.removeChannel(channel)
+    }
+  }, [currentUserId, loadMessages, selectedFriendId, selectedGroupId])
   useEffect(() => {
     if (!currentUserId || (!selectedFriendId && !selectedGroupId)) return
     const refresh = window.setInterval(() => { void loadMessages() }, 5000)
@@ -2087,6 +2264,7 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
   const groupMemberLimit = groupDialogMode === 'add' && selectedGroup ? 30 - selectedGroup.memberCount : 29
   const saveGroupMembers = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (savingGroup) return
     const client = supabase
     if (!client || !currentUserId) { onSignIn(); return }
     if (selectedGroupMemberIds.length === 0) { onNotice('Choose at least one friend.'); return }
@@ -2128,6 +2306,7 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
   }
   const selectFriend = (friend: FriendProfile) => {
     discardVoiceRecording()
+    setMessageActionsId(null)
     setSelectedFriend(friend)
     setSelectedGroup(null)
     setMessages([])
@@ -2138,6 +2317,7 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
   }
   const selectGroup = (group: ChatGroup) => {
     discardVoiceRecording()
+    setMessageActionsId(null)
     setSelectedFriend(null)
     setSelectedGroup(group)
     setMessages([])
@@ -2149,6 +2329,7 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
 
   const sendMessage = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (sending) return
     if (voiceRecording || voiceStarting) { onNotice('Stop the voice recording before sending.'); return }
     if (!supabase || !currentUserId || (!selectedFriend && !selectedGroup)) { onSignIn(); return }
     const form = event.currentTarget
@@ -2218,7 +2399,7 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
   }
 
   const deleteMessage = async (message: ChatMessage) => {
-    if (!supabase || message.sender_id !== currentUserId || !window.confirm('Delete this message for everyone in the conversation?')) return
+    if (!supabase || message.sender_id !== currentUserId) return
     setDeletingMessageId(message.id)
     try {
       const messageTable = selectedGroup ? 'chat_group_messages' : 'messages'
@@ -2230,6 +2411,8 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
         setEditingMessageId(null)
         setDraft('')
       }
+      setDeleteMessageTarget(null)
+      setMessageActionsId(null)
       if (message.media_path) {
         const { error: mediaError } = await supabase.storage.from('moments').remove([message.media_path])
         if (mediaError) onNotice(`Message deleted, but its attachment couldn't be removed: ${mediaError.message}`)
@@ -2267,13 +2450,26 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
             {selectedGroup?.created_by === currentUserId && selectedGroup.memberCount < 30 && <button className="secondary-btn chat-add-members" onClick={openAddGroupMembers}><Plus size={14} /> Add people</button>}
           </header>
           <div className="chat-messages">
-            {messages.length === 0 ? <div className="chat-placeholder"><MessageCircle size={19} /><span>A little hello can go a long way.</span></div> : messages.map((message) => {
+            {messages.length === 0 ? <div className="chat-placeholder"><MessageCircle size={19} /><span>A little hello can go a long way.</span></div> : messages.map((message, index) => {
               const isMine = message.sender_id === currentUserId
               const senderName = isMine ? 'You' : selectedGroup ? groupMemberNames[message.sender_id] || 'A friend' : selectedFriend?.name || 'A friend'
               const senderAvatarUrl = isMine ? avatarUrl : selectedGroup ? groupMemberAvatarUrls[message.sender_id] : selectedFriend?.avatarUrl
-              return <div className={`chat-message-row ${isMine ? 'mine' : ''}`} key={message.id}>
-                <ProfileAvatar url={senderAvatarUrl} fallback={senderName.slice(0, 1).toUpperCase()} className="chat-message-avatar" />
-                <div className={`chat-bubble ${isMine ? 'mine' : ''}`}>{selectedGroup && !isMine && <b className="chat-sender">{senderName}</b>}{message.mediaUrl && (message.mediaUrl.startsWith('video:') ? <video src={message.mediaUrl.slice(6)} controls playsInline /> : message.mediaUrl.startsWith('audio:') ? <audio className="chat-audio" src={message.mediaUrl.slice(6)} controls preload="metadata" aria-label="Voice message" /> : <img src={message.mediaUrl} alt="Shared in chat" />)}{message.body && <p>{message.body}</p>}<small>{new Date(message.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}{message.updated_at !== message.created_at && ' · edited'}</small>{isMine && <div className="chat-message-actions">{message.body.trim() && <button className="icon-btn tiny" onClick={() => editMessage(message)} aria-label="Edit message" title="Edit message" disabled={Boolean(deletingMessageId)}><Pencil size={13} /></button>}<button className="icon-btn tiny" onClick={() => void deleteMessage(message)} aria-label="Delete message" title="Delete message" disabled={deletingMessageId === message.id}><Trash2 size={13} /></button></div>}</div>
+              const sameSenderAsPrevious = messages[index - 1]?.sender_id === message.sender_id
+              const actionsOpen = messageActionsId === message.id
+              return <div className={`chat-message-row ${isMine ? 'mine' : ''} ${actionsOpen ? 'actions-open' : ''}`} key={message.id} role="group" tabIndex={isMine ? 0 : undefined} aria-label={`Message from ${senderName}`} aria-expanded={isMine ? actionsOpen : undefined}
+                onClick={(event) => {
+                  if (isMine && !(event.target instanceof Element && event.target.closest('audio,video,button'))) {
+                    setMessageActionsId((current) => current === message.id ? null : message.id)
+                  }
+                }}
+                onKeyDown={(event) => {
+                  if (isMine && event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
+                    event.preventDefault()
+                    setMessageActionsId((current) => current === message.id ? null : message.id)
+                  }
+                }}>
+                {sameSenderAsPrevious ? <span className="chat-message-avatar chat-avatar-spacer" aria-hidden="true" /> : <ProfileAvatar url={senderAvatarUrl} fallback={senderName.slice(0, 1).toUpperCase()} className="chat-message-avatar" />}
+                <div className={`chat-bubble ${isMine ? 'mine' : ''}`}>{selectedGroup && !isMine && !sameSenderAsPrevious && <b className="chat-sender">{senderName}</b>}{message.mediaUrl && (message.mediaUrl.startsWith('video:') ? <video src={message.mediaUrl.slice(6)} controls playsInline /> : message.mediaUrl.startsWith('audio:') ? <audio className="chat-audio" src={message.mediaUrl.slice(6)} controls preload="metadata" aria-label="Voice message" /> : <img src={message.mediaUrl} alt="Shared in chat" />)}{message.body && <p dir="auto">{message.body}</p>}<small>{new Date(message.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}{message.updated_at !== message.created_at && ' · edited'}</small>{isMine && <div className="chat-message-actions" onClick={(event) => event.stopPropagation()}>{message.body.trim() && <button className="icon-btn tiny" onClick={() => editMessage(message)} aria-label="Edit message" title="Edit message" disabled={Boolean(deletingMessageId)}><Pencil size={13} /></button>}<button className="icon-btn tiny" onClick={() => setDeleteMessageTarget(message)} aria-label="Delete message" title="Delete message" disabled={deletingMessageId === message.id}><Trash2 size={13} /></button></div>}</div>
               </div>
             })}<div ref={bottomRef} />
           </div>
@@ -2286,7 +2482,7 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
                 <label className="chat-attach" aria-label="Attach a photo or video"><Plus size={18} /><input ref={attachmentInputRef} type="file" name="attachment" disabled={voiceRecording || voiceStarting} accept=".heic,.heif,image/heic,image/heif,image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime" onChange={(event) => { const hasFile = Boolean(event.currentTarget.files?.length); setAttachmentSelected(hasFile); if (hasFile) setVoiceNote(null) }} /></label>
                 <button type="button" className={`chat-voice-button${voiceRecording ? ' recording' : ''}`} onClick={() => void toggleVoiceRecording()} disabled={sending || voiceStarting} aria-label={voiceRecording ? 'Stop voice recording' : 'Record voice message'} title={voiceRecording ? 'Stop recording' : 'Record a voice message'}>{voiceRecording ? <Square size={15} fill="currentColor" /> : <Mic size={17} />}</button>
               </>}
-            <input value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={4000} placeholder={editingMessageId ? 'Edit your message…' : `Write to ${selectedGroup?.title || selectedFriend?.name}…`} aria-label={editingMessageId ? 'Edit message' : 'Message'} />
+            <input dir="auto" value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={4000} placeholder={editingMessageId ? 'Edit your message…' : `Write to ${selectedGroup?.title || selectedFriend?.name}…`} aria-label={editingMessageId ? 'Edit message' : 'Message'} />
             <button className="primary-btn" disabled={sending || voiceRecording || voiceStarting || (!draft.trim() && !attachmentSelected)} aria-label={editingMessageId ? 'Save message' : 'Send message'}>{editingMessageId ? <Check size={16} /> : <Send size={16} />}</button>
           </form>
         </> : <div className="chat-placeholder"><MessageCircle size={19} /><span>Choose a conversation or create a group chat.</span></div>}
@@ -2322,6 +2518,7 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
         <button className="primary-btn modal-submit" disabled={savingGroup || !selectedGroupMemberIds.length}>{savingGroup ? 'Saving…' : groupDialogMode === 'create' ? 'Create group' : 'Add to group'}</button>
       </form>
     </Modal>}
+    {deleteMessageTarget && <ConfirmDialog title="Delete message?" message="This message will be removed for everyone in the conversation." confirmLabel="Delete message" danger busy={deletingMessageId === deleteMessageTarget.id} aboveViewer onCancel={() => setDeleteMessageTarget(null)} onConfirm={() => deleteMessage(deleteMessageTarget)} />}
   </>
 }
 
@@ -2342,6 +2539,7 @@ function ProfilePanel({ email, avatarUrl, avatarPath, onAvatarChange, onSignIn, 
   const [editing, setEditing] = useState(false)
   const [saving, setSaving] = useState(false)
   const [avatarUploading, setAvatarUploading] = useState(false)
+  const [confirmRemovePhoto, setConfirmRemovePhoto] = useState(false)
 
   useEffect(() => {
     if (!supabase || !email) return
@@ -2447,22 +2645,26 @@ function ProfilePanel({ email, avatarUrl, avatarPath, onAvatarChange, onSignIn, 
       const { error: updateError } = await supabase.from('profiles').update({ avatar_path: null }).eq('id', user.user.id).select('id').single()
       if (updateError) throw updateError
       onAvatarChange(null, null)
+      setConfirmRemovePhoto(false)
       const { error: removeError } = await supabase.storage.from('moments').remove([avatarPath])
       if (removeError) {
+        console.error('Could not remove profile photo file:', removeError)
         onNotice(`Your profile photo was removed, but its stored file couldn't be deleted: ${removeError.message}`)
         return
       }
       onNotice('Your profile photo was removed.')
     } catch (error) {
-      onNotice(`Couldn't remove your profile photo: ${error instanceof Error ? error.message : 'Please try again.'}`)
+      console.error('Could not remove profile photo:', error)
+      onNotice("Couldn't remove your profile photo. Please try again.")
     } finally {
       setAvatarUploading(false)
     }
   }
 
   return <>
-    <div className="profile-card utility-card"><div className="profile-cover"><span>✳</span></div><div className="profile-info"><span className="avatar avatar-user profile-avatar">{avatarUrl ? <img src={avatarUrl} alt={`${name}'s profile`} /> : name.slice(0, 1).toUpperCase()}</span><h2>{name}</h2><p>{bio || email || 'A little about you, if you like.'}</p><div className="profile-actions"><button className="secondary-btn" onClick={email ? () => setEditing(true) : onSignIn}><UserRound size={15} /> {email ? 'Edit profile' : 'Sign in to edit'}</button>{email && <><button type="button" className="secondary-btn profile-photo-button" onClick={() => avatarInputRef.current?.click()} disabled={avatarUploading} aria-label={avatarUploading ? 'Updating profile photo' : avatarUrl ? 'Change profile photo' : 'Add profile photo'}><Upload size={15} /> {avatarUploading ? 'Updating…' : avatarUrl ? 'Change photo' : 'Add photo'}</button><input ref={avatarInputRef} className="profile-photo-input" type="file" accept=".heic,.heif,image/heic,image/heif,image/jpeg,image/png,image/webp,image/gif" onChange={(event) => void uploadAvatar(event)} disabled={avatarUploading} aria-label="Select a profile photo" />{avatarPath && <button className="secondary-btn" onClick={() => void removeAvatar()} disabled={avatarUploading}><Trash2 size={14} /> Remove photo</button>}</>}</div><div className="profile-stats"><span><b>{stats.photos}</b> moments</span><span><b>{stats.albums}</b> albums</span><span><b>{stats.friends}</b> friends</span></div></div></div>
+    <div className="profile-card utility-card"><div className="profile-cover"><span>✳</span></div><div className="profile-info"><span className="avatar avatar-user profile-avatar">{avatarUrl ? <img src={avatarUrl} alt={`${name}'s profile`} /> : name.slice(0, 1).toUpperCase()}</span><h2>{name}</h2><p>{bio || email || 'A little about you, if you like.'}</p><div className="profile-actions"><button className="secondary-btn" onClick={email ? () => setEditing(true) : onSignIn}><UserRound size={15} /> {email ? 'Edit profile' : 'Sign in to edit'}</button>{email && <><button type="button" className="secondary-btn profile-photo-button" onClick={() => avatarInputRef.current?.click()} disabled={avatarUploading} aria-label={avatarUploading ? 'Updating profile photo' : avatarUrl ? 'Change profile photo' : 'Add profile photo'}><Upload size={15} /> {avatarUploading ? 'Updating…' : avatarUrl ? 'Change photo' : 'Add photo'}</button><input ref={avatarInputRef} className="profile-photo-input" type="file" accept=".heic,.heif,image/heic,image/heif,image/jpeg,image/png,image/webp,image/gif" onChange={(event) => void uploadAvatar(event)} disabled={avatarUploading} aria-label="Select a profile photo" />{avatarPath && <button className="secondary-btn" onClick={() => setConfirmRemovePhoto(true)} disabled={avatarUploading}><Trash2 size={14} /> Remove photo</button>}</>}</div><div className="profile-stats"><span><b>{stats.photos}</b> moments</span><span><b>{stats.albums}</b> albums</span><span><b>{stats.friends}</b> friends</span></div></div></div>
     {editing && <Modal title="A little about you" onClose={() => setEditing(false)}><form className="auth-form" onSubmit={(event) => void saveProfile(event)}><label className="form-label">Display name<input name="display_name" maxLength={60} defaultValue={name} required /></label><label className="form-label">A little bio<textarea className="profile-bio-input" name="bio" maxLength={240} defaultValue={bio} placeholder="What should your friends know about you?" /></label><button className="primary-btn modal-submit" disabled={saving}>{saving ? 'Saving…' : 'Save profile'}</button></form></Modal>}
+    {confirmRemovePhoto && <ConfirmDialog title="Remove profile photo?" message="Your profile will show your initials instead." confirmLabel="Remove photo" danger busy={avatarUploading} aboveViewer onCancel={() => setConfirmRemovePhoto(false)} onConfirm={removeAvatar} />}
   </>
 }
 
