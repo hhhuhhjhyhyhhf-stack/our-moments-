@@ -555,7 +555,7 @@
 }
 
 .app-shell { font-size: 14px; }
-.app-shell :is(p, span, button, label, div, article, section, aside, header, footer, b, strong, li, a) {
+.app-shell :is(p, button, label, li, a) {
   font-size: 14px !important;
 }
 .app-shell :is(small, time) { font-size: 12px !important; }
@@ -563,14 +563,14 @@
 .app-shell :is(input, textarea, select) { font-size: 16px !important; }
 .app-shell .game-card-details>b { font-size: 19px !important; }
 .modal-card { font-size: 14px; }
-.modal-card :is(p, span, button, label, div, article, section, aside, header, footer, b, strong, li, a) {
+.modal-card :is(p, button, label, li, a) {
   font-size: 14px !important;
 }
 .modal-card :is(small, time) { font-size: 12px !important; }
 .modal-card .eyebrow { font-size: 11px !important; }
 .modal-card :is(input, textarea, select) { font-size: 16px !important; }
 .auth-access-screen { font-size: 14px; }
-.auth-access-screen :is(p, span, button, label, div, b, strong, small) { font-size: 14px !important; }
+.auth-access-screen :is(p, button, label) { font-size: 14px !important; }
 .auth-access-screen .eyebrow { font-size: 11px !important; }
 .auth-access-screen h1 { font-size: clamp(24px, 5vw, 34px) !important; }
 
