@@ -246,6 +246,7 @@ function App() {
   const [phoneAlertsEnabled, setPhoneAlertsEnabled] = useState(false)
   const [phoneAlertsBusy, setPhoneAlertsBusy] = useState(false)
   const [phonePushConfig, setPhonePushConfig] = useState<{ enabled: boolean; publicKey: string | null } | null>(null)
+  const [chatCallsDatabaseReady, setChatCallsDatabaseReady] = useState<boolean | null>(null)
   const [authLoading, setAuthLoading] = useState(Boolean(supabase))
   const [passwordRecovery, setPasswordRecovery] = useState(false)
   const [commentsFor, setCommentsFor] = useState<Post | null>(null)
@@ -1384,7 +1385,7 @@ function App() {
         </div>
       </aside>
 
-      <ChatCallCenter onNotice={setNotice} />
+      <ChatCallCenter onNotice={setNotice} onAvailabilityChange={setChatCallsDatabaseReady} />
       <main className="main-content">
         <header className="topbar">
           <button className="icon-btn mobile-menu" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle menu"><Menu size={20} /></button>
@@ -1544,7 +1545,7 @@ function App() {
             {memoryCollections.length > 0 && <div className="memory-collection-chips">{memoryCollections.map((collection) => <button className={selectedMemoryCollection === collection.id ? 'active' : ''} key={collection.id} onClick={() => setSelectedMemoryCollection((current) => current === collection.id ? 'all' : collection.id)}>{collection.title}<span>{collection.postIds.length}</span></button>)}</div>}
           </section>}
 
-          {['Friends', 'Messages', 'Profile', 'Settings'].includes(activeView) && <UtilityPanel view={activeView} email={sessionEmail} onlineMembers={onlineMembers} avatarUrl={profileAvatarUrl} avatarPath={profileAvatarPath} onAvatarChange={(url, path) => { if (sessionEmail) setProfileAvatar({ email: sessionEmail, url, path }) }} onSignIn={() => setAuthOpen(true)} onNotice={setNotice} onInvite={() => void inviteFriend()} onFriends={() => selectView('Friends')} />}
+          {['Friends', 'Messages', 'Profile', 'Settings'].includes(activeView) && <UtilityPanel view={activeView} email={sessionEmail} onlineMembers={onlineMembers} avatarUrl={profileAvatarUrl} avatarPath={profileAvatarPath} chatCallsDatabaseReady={chatCallsDatabaseReady} onAvatarChange={(url, path) => { if (sessionEmail) setProfileAvatar({ email: sessionEmail, url, path }) }} onSignIn={() => setAuthOpen(true)} onNotice={setNotice} onInvite={() => void inviteFriend()} onFriends={() => selectView('Friends')} />}
 
           {activeView !== 'Friends' && activeView !== 'Messages' && activeView !== 'Profile' && activeView !== 'Settings' && activeView !== 'Games' && <>
             {postsLoading
@@ -2126,7 +2127,7 @@ async function signChatAttachments(client: NonNullable<typeof supabase>, rows: C
   }))
 }
 
-function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, onFriends }: { email: string | null; avatarUrl: string | null; onlineMembers: OnlineMember[]; onSignIn: () => void; onNotice: (message: string) => void; onFriends: () => void }) {
+function MessagesPanel({ email, avatarUrl, onlineMembers, chatCallsDatabaseReady, onSignIn, onNotice, onFriends }: { email: string | null; avatarUrl: string | null; onlineMembers: OnlineMember[]; chatCallsDatabaseReady: boolean | null; onSignIn: () => void; onNotice: (message: string) => void; onFriends: () => void }) {
   const [currentUserId, setCurrentUserId] = useState('')
   const [friends, setFriends] = useState<FriendProfile[]>([])
   const [groups, setGroups] = useState<ChatGroup[]>([])
@@ -2847,7 +2848,7 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
     const client = supabase
     const conversationType = selectedGroup ? 'group' : 'direct'
     const conversationId = selectedGroup?.id ?? selectedFriend?.id
-    if (!client || !currentUserId || !conversationId || callActionBusy) return
+    if (!client || !currentUserId || !conversationId || callActionBusy || chatCallsDatabaseReady !== true) return
     setCallActionBusy(true)
     try {
       const { data, error } = await client.rpc('create_chat_call', {
@@ -3313,8 +3314,8 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
             {selectedGroup ? <ProfileAvatar url={selectedGroup.avatarUrl} fallback="G" className="chat-group-avatar" /> : <ProfileAvatar url={selectedFriend?.avatarUrl} fallback={selectedFriend?.name.slice(0, 1).toUpperCase() || 'A'} />}
             <div className="chat-header-copy"><b>{selectedGroup?.title || selectedFriend?.name}</b><small>{selectedGroup ? `${selectedGroup.memberCount} members · group chat` : 'Your private conversation'}</small></div>
             <div className="chat-header-tools">
-              <button type="button" className="icon-btn tiny" onClick={() => void startChatCall('audio')} disabled={!callServiceAvailable || callActionBusy} aria-label={callServiceAvailable ? 'Start audio call' : 'Audio calls unavailable'} title={callServiceAvailable ? 'Start audio call' : 'Calls are unavailable right now'}><Phone size={16} /></button>
-              <button type="button" className="icon-btn tiny" onClick={() => void startChatCall('video')} disabled={!callServiceAvailable || callActionBusy} aria-label={callServiceAvailable ? 'Start video call' : 'Video calls unavailable'} title={callServiceAvailable ? 'Start video call' : 'Calls are unavailable right now'}><Video size={16} /></button>
+              <button type="button" className="icon-btn tiny" onClick={() => void startChatCall('audio')} disabled={!callServiceAvailable || chatCallsDatabaseReady !== true || callActionBusy} aria-label={callServiceAvailable && chatCallsDatabaseReady ? 'Start audio call' : 'Audio calls unavailable'} title={callServiceAvailable && chatCallsDatabaseReady ? 'Start audio call' : 'Calls are unavailable right now'}><Phone size={16} /></button>
+              <button type="button" className="icon-btn tiny" onClick={() => void startChatCall('video')} disabled={!callServiceAvailable || chatCallsDatabaseReady !== true || callActionBusy} aria-label={callServiceAvailable && chatCallsDatabaseReady ? 'Start video call' : 'Video calls unavailable'} title={callServiceAvailable && chatCallsDatabaseReady ? 'Start video call' : 'Calls are unavailable right now'}><Video size={16} /></button>
               <button type="button" className={`icon-btn tiny${inboxFor(selectedGroup ? 'group' : 'direct', selectedGroup?.id ?? selectedFriend!.id)?.pinned ? ' pinned' : ''}`} onClick={() => void toggleCurrentChatPin()} aria-label={inboxFor(selectedGroup ? 'group' : 'direct', selectedGroup?.id ?? selectedFriend!.id)?.pinned ? 'Unpin conversation' : 'Pin conversation'} title="Pin conversation"><Bookmark size={16} /></button>
               <button type="button" className="icon-btn tiny" onClick={() => { setMessageSearchOpen((open) => !open); setSearchResults([]) }} aria-label="Search messages" title="Search messages"><Search size={16} /></button>
               {selectedGroup && <button type="button" className="icon-btn tiny" onClick={openGroupDetails} aria-label="Group details and members" title="Group details"><Users size={16} /></button>}
@@ -3473,12 +3474,13 @@ function MessagesPanel({ email, avatarUrl, onlineMembers, onSignIn, onNotice, on
   </>
 }
 
-function ChatCallCenter({ onNotice }: { onNotice: (message: string) => void }) {
+function ChatCallCenter({ onNotice, onAvailabilityChange }: { onNotice: (message: string) => void; onAvailabilityChange: (available: boolean) => void }) {
   const [userId, setUserId] = useState<string | null>(null)
   const [activeCall, setActiveCall] = useState<ChatCall | null>(null)
   const [incomingCall, setIncomingCall] = useState<ChatCall | null>(null)
   const [participantNames, setParticipantNames] = useState<Record<string, string>>({})
   const [actionBusy, setActionBusy] = useState(false)
+  const [callSchemaReady, setCallSchemaReady] = useState<boolean | null>(null)
 
   useEffect(() => {
     let active = true
@@ -3500,11 +3502,24 @@ function ChatCallCenter({ onNotice }: { onNotice: (message: string) => void }) {
     const client = supabase
     if (!client || !userId) return
     const { data, error } = await client.rpc('read_my_chat_calls')
+    if (error && isMissingChatRpc(error)) {
+      console.warn('Call status RPC is unavailable until the chat database migration is applied.', error)
+      setCallSchemaReady(false)
+      onAvailabilityChange(false)
+      setActiveCall(null)
+      setIncomingCall(null)
+      setParticipantNames({})
+      return
+    }
     if (error || !Array.isArray(data)) {
+      setCallSchemaReady(true)
+      onAvailabilityChange(true)
       console.error('Could not refresh chat calls:', error ?? 'The server returned incomplete data.')
       onNotice("Couldn't refresh call status. Please try again.")
       return
     }
+    setCallSchemaReady(true)
+    onAvailabilityChange(true)
     const calls = data.filter(isChatCall)
     if (calls.length !== data.length) {
       console.error('The server returned an invalid call record.')
@@ -3532,11 +3547,17 @@ function ChatCallCenter({ onNotice }: { onNotice: (message: string) => void }) {
       return
     }
     setParticipantNames({ ...Object.fromEntries(names), [userId]: 'You' })
-  }, [onNotice, userId])
+  }, [onAvailabilityChange, onNotice, userId])
+
+  useEffect(() => {
+    if (!userId || callSchemaReady !== null) return
+    // oxlint-disable-next-line react/set-state-in-effect
+    void refreshCalls()
+  }, [callSchemaReady, refreshCalls, userId])
 
   useEffect(() => {
     const client = supabase
-    if (!client || !userId) return
+    if (!client || !userId || callSchemaReady !== true) return
     let active = true
     let channel: ReturnType<typeof client.channel> | undefined
     let retryTimer: number | undefined
@@ -3557,8 +3578,6 @@ function ChatCallCenter({ onNotice }: { onNotice: (message: string) => void }) {
         }
       })
     }
-    // oxlint-disable-next-line react/set-state-in-effect
-    void refreshCalls()
     subscribe()
     const refresh = window.setInterval(() => { void refreshCalls() }, 30000)
     return () => {
@@ -3567,7 +3586,7 @@ function ChatCallCenter({ onNotice }: { onNotice: (message: string) => void }) {
       if (retryTimer !== undefined) window.clearTimeout(retryTimer)
       if (channel) void client.removeChannel(channel)
     }
-  }, [refreshCalls, userId])
+  }, [callSchemaReady, refreshCalls, userId])
 
   const respond = async (response: 'accepted' | 'declined') => {
     const client = supabase
@@ -3624,9 +3643,9 @@ function ChatCallCenter({ onNotice }: { onNotice: (message: string) => void }) {
   </>
 }
 
-function UtilityPanel({ view, email, onlineMembers, avatarUrl, avatarPath, onAvatarChange, onSignIn, onNotice, onInvite, onFriends }: { view: View; email: string | null; onlineMembers: OnlineMember[]; avatarUrl: string | null; avatarPath: string | null; onAvatarChange: (url: string | null, path: string | null) => void; onSignIn: () => void; onNotice: (message: string) => void; onInvite: () => void; onFriends: () => void }) {
+function UtilityPanel({ view, email, onlineMembers, avatarUrl, avatarPath, chatCallsDatabaseReady, onAvatarChange, onSignIn, onNotice, onInvite, onFriends }: { view: View; email: string | null; onlineMembers: OnlineMember[]; avatarUrl: string | null; avatarPath: string | null; chatCallsDatabaseReady: boolean | null; onAvatarChange: (url: string | null, path: string | null) => void; onSignIn: () => void; onNotice: (message: string) => void; onInvite: () => void; onFriends: () => void }) {
   if (view === 'Friends') return <FriendsPanel email={email} onlineMembers={onlineMembers} onSignIn={onSignIn} onNotice={onNotice} onInvite={onInvite} />
-  if (view === 'Messages') return <MessagesPanel email={email} avatarUrl={avatarUrl} onlineMembers={onlineMembers} onSignIn={onSignIn} onNotice={onNotice} onFriends={onFriends} />
+  if (view === 'Messages') return <MessagesPanel email={email} avatarUrl={avatarUrl} onlineMembers={onlineMembers} chatCallsDatabaseReady={chatCallsDatabaseReady} onSignIn={onSignIn} onNotice={onNotice} onFriends={onFriends} />
   if (view === 'Profile') return <ProfilePanel email={email} avatarUrl={avatarUrl} avatarPath={avatarPath} onAvatarChange={onAvatarChange} onSignIn={onSignIn} onNotice={onNotice} />
   return <div className="settings-list">{settingItems.map(({ title, detail, icon: Icon }) => {
     return <button className="settings-row" key={title} onClick={() => title === 'Appearance' ? document.querySelector<HTMLButtonElement>('.theme-toggle')?.click() : onNotice(title === 'Your privacy' ? email ? 'Shared moments are visible to your accepted friends only.' : 'Your device-only preview is not published to anyone.' : 'Thanks for reaching out. Your private space is still being set up.')}><span className="utility-icon"><Icon size={18} /></span><span><b>{title}</b><small>{detail}</small></span><ChevronRight size={17} /></button>
