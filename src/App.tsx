@@ -213,7 +213,10 @@ function App() {
   const [selectedMemoryMonth, setSelectedMemoryMonth] = useState('all')
   const [selectedMemoryCollection, setSelectedMemoryCollection] = useState('all')
   const [savedMemoriesOnly, setSavedMemoriesOnly] = useState(false)
-  const [isDark, setIsDark] = useState(() => localStorage.getItem('our-moments-theme') === 'dark')
+  const [isDark, setIsDark] = useState(() => {
+    const savedTheme = localStorage.getItem('our-moments-theme')
+    return savedTheme ? savedTheme === 'dark' : true
+  })
   const [menuOpen, setMenuOpen] = useState(false)
   const [gameOpen, setGameOpen] = useState(false)
   const [selectedGameId, setSelectedGameId] = useState('laabati')
