@@ -65,3 +65,52 @@ button { color: inherit; }
 button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; box-shadow: 0 0 0 5px var(--neon-soft); }
 ::selection { color: var(--ink); background: rgba(255, 179, 107, .45); }
 #root { min-height: 100vh; }
+
+/* Premium social/luxury theme overrides. */
+:root {
+  color: #1C1B18;
+  background: #F7F6F2;
+  --ink: #1C1B18;
+  --brown: #51472F;
+  --burnt: #A88650;
+  --orange: #B69762;
+  --peach: #D8C9A9;
+  --cream: #FAF8F3;
+  --canvas: #F7F6F2;
+  --surface: #FFFFFF;
+  --surface-soft: #F1EFE8;
+  --surface-tint: #EAE4D8;
+  --line: rgba(43, 38, 29, .12);
+  --muted: #716C62;
+  --subtle: #8C806B;
+  --shadow: 0 18px 55px rgba(28, 27, 24, .08);
+  --shadow-card: 0 8px 28px rgba(28, 27, 24, .06);
+  --neon-soft: rgba(182, 151, 98, .16);
+  --neon-strong: rgba(182, 151, 98, .28);
+  --action-start: #B69762;
+  --action-end: #D1B985;
+  --action-ink: #171512;
+}
+
+:root[data-theme="dark"] {
+  --ink: #F4F1EA;
+  --brown: #D7C7A8;
+  --burnt: #C0A370;
+  --orange: #C0A370;
+  --peach: #8F8064;
+  --cream: #171715;
+  --canvas: #11110F;
+  --surface: #191918;
+  --surface-soft: #20201D;
+  --surface-tint: #29271F;
+  --line: rgba(244, 241, 234, .13);
+  --muted: #BDB7AA;
+  --subtle: #9B927E;
+  --shadow: 0 18px 55px rgba(0, 0, 0, .32);
+  --shadow-card: 0 8px 28px rgba(0, 0, 0, .28);
+  --neon-soft: rgba(192, 163, 112, .18);
+  --neon-strong: rgba(192, 163, 112, .34);
+  --action-start: #C0A370;
+  --action-end: #DBC79D;
+  --action-ink: #151412;
+}
