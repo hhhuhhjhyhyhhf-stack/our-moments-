@@ -214,8 +214,7 @@ function App() {
   const [selectedMemoryCollection, setSelectedMemoryCollection] = useState('all')
   const [savedMemoriesOnly, setSavedMemoriesOnly] = useState(false)
   const [isDark, setIsDark] = useState(() => {
-    const savedTheme = localStorage.getItem('our-moments-theme')
-    return savedTheme ? savedTheme === 'dark' : true
+    return localStorage.getItem('our-moments-theme') === 'dark'
   })
   const [menuOpen, setMenuOpen] = useState(false)
   const [gameOpen, setGameOpen] = useState(false)
