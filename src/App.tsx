@@ -3503,11 +3503,56 @@ function ChatCallCenter({ onNotice, onAvailabilityChange }: { onNotice: (message
     if (!client || !userId) return
     const { data, error } = await client.rpc('read_my_chat_calls')
     if (error && isMissingChatRpc(error)) {
-      console.warn('Call status RPC is unavailable until the chat database migration is applied.', error)
-      setCallSchemaReady(false)
-      onAvailabilityChange(false)
-      setActiveCall(null)
-      setIncomingCall(null)
+      const { data: participantRows, error: participantError } = await client
+        .from('chat_call_participants')
+        .select('call_id,participant_status')
+        .eq('user_id', userId)
+
+      if (participantError || !Array.isArray(participantRows) || participantRows.length === 0) {
+        console.warn('Call status RPC and direct call fallback are unavailable.', error ?? participantError)
+        setCallSchemaReady(false)
+        onAvailabilityChange(false)
+        setActiveCall(null)
+        setIncomingCall(null)
+        setParticipantNames({})
+        return
+      }
+
+      const callIds = [...new Set(participantRows.map((row) => row.call_id).filter((callId): callId is string => typeof callId === 'string'))]
+      const { data: callRows, error: callsError } = await client
+        .from('chat_calls')
+        .select('id,room_name,initiator_id,conversation_type,conversation_id,media_type,status,created_at')
+        .in('id', callIds)
+        .in('status', ['ringing', 'active'])
+
+      if (callsError || !Array.isArray(callRows)) {
+        console.warn('Direct call status fallback failed.', callsError)
+        setCallSchemaReady(false)
+        onAvailabilityChange(false)
+        setActiveCall(null)
+        setIncomingCall(null)
+        setParticipantNames({})
+        return
+      }
+
+      const participantByCall = new Map(participantRows.map((row) => [row.call_id, row.participant_status]))
+      const fallbackCalls = callRows.map((call) => ({
+        call_id: call.id,
+        room_name: call.room_name,
+        initiator_id: call.initiator_id,
+        conversation_type: call.conversation_type,
+        conversation_id: call.conversation_id,
+        media_type: call.media_type,
+        call_status: call.status,
+        participant_status: participantByCall.get(call.id),
+        created_at: call.created_at,
+      })).filter(isChatCall)
+      setCallSchemaReady(true)
+      onAvailabilityChange(true)
+      const activeCall = fallbackCalls.find((call) => call.participant_status === 'accepted') ?? null
+      const incomingCall = fallbackCalls.find((call) => call.participant_status === 'ringing' && call.initiator_id !== userId) ?? null
+      setActiveCall(activeCall)
+      setIncomingCall(incomingCall)
       setParticipantNames({})
       return
     }
